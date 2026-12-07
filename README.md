@@ -16,6 +16,8 @@ Kubernetes 网络故障诊断与**证据化排查实验室**，面向 SRE / 平�
 
 [学习导航与统一验收标准](docs/learning-path/README.md)
 
+[独立技术教案与 Jupyter Notebook](docs/teaching/)（补充课程资料，不属于 Kubernetes 网络故障实验）。
+
 ## 目录
 
 ~~~text
