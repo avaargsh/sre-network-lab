@@ -30,6 +30,19 @@ class MathSlidesTest(unittest.TestCase):
                 self.assertEqual(len(re.findall(r"^# ", deck, re.M)),
                                  len(re.findall(r"^<!--", deck, re.M)))
 
+    def test_integrated_reading_page_links(self):
+        with tempfile.TemporaryDirectory() as temp:
+            out = pathlib.Path(temp) / "dist"
+            subprocess.run([sys.executable, str(COURSE / "courseware" / "build.py"),
+                            "--with-slides", "--output", str(out)], check=True,
+                           capture_output=True, text=True, timeout=30)
+            self.assertIn('slides/#/contents', (out / "index.html").read_text())
+            for n in range(1, 19):
+                page = (out / f"lesson-{n:02}.html").read_text()
+                self.assertIn(f'slides/#/lesson-{n:02}', page)
+                self.assertIn(f'slides/#/presenter/lesson-{n:02}', page)
+                self.assertNotIn('id="presentation"', page)
+
     def test_prepare_uses_exact_notebooks_and_valid_svg(self):
         with tempfile.TemporaryDirectory() as temp:
             root = pathlib.Path(temp)

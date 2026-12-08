@@ -1,0 +1,35 @@
+name: Math courseware
+on:
+  pull_request:
+    paths:
+      - 'courses/math-for-programmers/**'
+      - 'tests/test_math*.py'
+      - '.github/workflows/math-courseware.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'courses/math-for-programmers/**'
+      - 'tests/test_math*.py'
+      - '.github/workflows/math-courseware.yml'
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: courses/math-for-programmers/slides/package-lock.json
+      - run: python3 -m unittest discover -s tests -p 'test_math*.py' -v
+      - run: npm ci
+        working-directory: courses/math-for-programmers/slides
+      - run: npm run build:site
+        working-directory: courses/math-for-programmers/slides
+      - run: npm run dry-run:site
+        working-directory: courses/math-for-programmers/slides

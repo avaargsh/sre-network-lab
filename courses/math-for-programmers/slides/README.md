@@ -34,6 +34,8 @@ npm run dev
 
 ## Cloudflare Workers 静态托管
 
+推荐使用[统一授课站点](../README.md#推荐统一授课站点slidev--notebook)，将阅读页、Notebook 下载和 Slidev 放在同一个 Worker。下列独立部署方式继续保留，方便只发布投屏课件。
+
 这是独立的 Slidev SPA，使用单独的 Worker 名称，避免覆盖原来的网页阅读版。
 
 ```bash

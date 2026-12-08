@@ -69,6 +69,32 @@ npm ci
 npm run dev
 ```
 
+## 推荐：统一授课站点（Slidev + Notebook）
+
+从同一个站点访问课程目录、Slidev 原理课件、详细阅读页与 Notebook 下载。幻灯片沿用 [Slidev 授课版](slides/README.md) 的同一组源文件，无需重复维护。
+
+```bash
+cd courses/math-for-programmers/slides
+npm ci
+npm run build:site
+npm run preview:site          # http://localhost:8080/
+npm run dry-run:site          # 仅验证打包
+```
+
+从课程首页选择「打开 Slidev 授课版」，或从任一阅读页选择「打开 Slidev 课件」或「讲师模式」。例如控制理论为 `/slides/#/lesson-17`。Slidev 内可开启讲师模式与页面概览，Notebook 仍用本地 Jupyter/VS Code 运行。
+
+Cloudflare Workers Git 集成（Node.js ≥22.12，Python 3）：
+
+| 配置 | 值 |
+| --- | --- |
+| Root directory | `courses/math-for-programmers` |
+| Build command | `npm ci --prefix slides && npm run build:site --prefix slides` |
+| Deploy command | `npm run deploy:site --prefix slides` |
+| Config | `wrangler.jsonc` |
+| Output directory | `dist` |
+
+统一版使用 hash 路由，避免 SPA 回退吞掉阅读页、下载或不存在的地址。仍可选择下方原有独立阅读版部署，或单独部署 Slidev；使用不同 Worker 名称，不必同时部署两套。发布前确认目标账户与 Worker 名称。
+
 ## 网页课件（自主阅读版）
 
 ```bash
@@ -126,7 +152,7 @@ npx --yes wrangler@4.171.1 deploy --dry-run
 ```text
 notebooks/         # 18 个可独立运行的 .ipynb
 courseware/        # Python 阅读版构建器、图形、静态样式/交互
-slides/            # Slidev 投屏课件（独立的 npm 与 Workers 配置）
+slides/            # Slidev 投屏课件、统一站点构建和独立部署
 wrangler.jsonc     # Workers Static Assets
 dist/              # 生成物（git 忽略）
 ```
@@ -137,5 +163,7 @@ dist/              # 生成物（git 忽略）
 python3 -m unittest discover -s tests -p 'test_math_course.py' -v
 python3 -m unittest discover -s tests -v
 ```
+
+以后大模型课程可沿用同样的双源结构：每课 Slidev 保留开场问题、公式、数字算例、流程图、工程重点与讲师备注；Jupyter 保留完整推导、最小实现、参数实验、复述与课后练习。
 
 自动测试检查 Notebook 结构、每个课次的独立 Python 代码执行、网页构建、导航/下载完整性与 HTML 转义。可选的绘图依赖及 Jupyter kernel 安装由使用者决定；标准库离线测试不等同于真实 Cloudflare 部署验证。
