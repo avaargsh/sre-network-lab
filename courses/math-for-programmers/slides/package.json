@@ -1,0 +1,21 @@
+{
+  "name": "math-studio-slidev",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.12.0" },
+  "scripts": {
+    "dev": "python3 prepare.py && slidev slides.md",
+    "build": "python3 prepare.py && slidev build slides.md",
+    "preview": "vite preview --host 127.0.0.1",
+    "export": "python3 prepare.py && slidev export slides.md",
+    "deploy:dry-run": "npm run build && wrangler deploy --dry-run",
+    "deploy": "npm run build && wrangler deploy"
+  },
+  "dependencies": {
+    "@slidev/cli": "53.2.1",
+    "@slidev/theme-default": "0.25.0",
+    "vue": "^3.5.0"
+  },
+  "devDependencies": { "wrangler": "4.171.1" }
+}

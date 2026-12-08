@@ -54,7 +54,22 @@ jupyter lab notebooks/
 
 也可用 VS Code 的 Jupyter 扩展打开单个 `.ipynb`，选择 Python 3 kernel，然后执行 Run All。每课自包含，不依赖从其他 Notebook 拷贝执行状态。
 
-## 网页课件
+## Slidev 授课幻灯片（推荐投屏）
+
+[Slidev 上课与部署指南](slides/README.md) · [Markdown 课件入口](slides/slides.md)
+
+- 18 节精简的原理课件：工程问题、重点公式、图解、预测问题和讲师备注。
+- 通过课程地图选课，实验页直接下载对应 Notebook；不要在 PPT 上展示所有实验代码。
+- 使用 **Slidev 讲原理 → Jupyter Notebook 做实验 → 复述结果** 的教学节奏。
+- 独立构建并部署到 Workers Static Assets，保留下面的网页阅读版。
+
+```bash
+cd courses/math-for-programmers/slides
+npm ci
+npm run dev
+```
+
+## 网页课件（自主阅读版）
 
 ```bash
 cd courses/math-for-programmers
@@ -71,7 +86,7 @@ python3 -m http.server 8080 --directory dist
 - 学习完成状态仅保存到当前浏览器 localStorage；不是账号同步或服务端记录。
 - 网页不执行 Python；实际运行由本地 Jupyter 负责。
 
-## Cloudflare Workers 部署
+## Cloudflare Workers 网页阅读版部署
 
 本模块使用 [Workers Static Assets](https://developers.cloudflare.com/workers/static-assets/)，**不需要 Worker JavaScript 后端、数据库、KV 或其他绑定**。配置仅位于此目录，避免影响仓库网络实验。静态站点部署内容为生成的 `dist/`，其中包含 HTML、CSS、JavaScript 与 Notebook 下载文件，不会部署仓库的实验脚本或本地 evidence。
 
@@ -106,11 +121,12 @@ npx --yes wrangler@4.171.1 deploy --dry-run
 
 ## 内容维护与验收
 
-`notebooks/` 是教学内容唯一来源；网页课件生成器读取 Notebook Markdown/代码单元，不执行其中的代码。修改内容时维护 level-two headings 作为讲课页分隔符，保留 `metadata.course` 的编号、模块、标题和 slug。Markdown 渲染支持本课程使用的标题、段落、列表、引用、表格、加粗、行内代码、代码块；不解释原始 HTML。新增不受支持的 Markdown 格式需要同步扩展渲染器。
+`notebooks/` 是完整实验、模型参数和详细教案的来源。独立的 Slidev 授课版由 `slides/lessons/*.md` 精简组织，变更实验时应同步核对相应幻灯片；网页阅读版生成器读取 Notebook Markdown/代码单元，不执行其中的代码。修改内容时维护 level-two headings 作为讲课页分隔符，保留 `metadata.course` 的编号、模块、标题和 slug。Markdown 渲染支持本课程使用的标题、段落、列表、引用、表格、加粗、行内代码、代码块；不解释原始 HTML。新增不受支持的 Markdown 格式需要同步扩展渲染器。
 
 ```text
 notebooks/         # 18 个可独立运行的 .ipynb
-courseware/        # Python 构建器、图形、静态样式/交互
+courseware/        # Python 阅读版构建器、图形、静态样式/交互
+slides/            # Slidev 投屏课件（独立的 npm 与 Workers 配置）
 wrangler.jsonc     # Workers Static Assets
 dist/              # 生成物（git 忽略）
 ```
