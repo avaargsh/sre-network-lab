@@ -1,0 +1,33 @@
+name: AI Foundations courseware
+on:
+  pull_request:
+    paths:
+      - 'courses/ai-foundations/**'
+      - 'tests/test_ai_foundations.py'
+      - '.github/workflows/ai-foundations.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'courses/ai-foundations/**'
+      - 'tests/test_ai_foundations.py'
+      - '.github/workflows/ai-foundations.yml'
+permissions:
+  contents: read
+jobs:
+  courseware:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python3 -m unittest discover -s tests -p 'test_ai_foundations.py' -v
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: courses/ai-foundations/slides/package-lock.json
+      - run: npm ci
+        working-directory: courses/ai-foundations/slides
+      - run: npm run build
+        working-directory: courses/ai-foundations/slides

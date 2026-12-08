@@ -48,7 +48,7 @@ jupyter lab notebooks/
 
 ```bash
 cd courses/ai-foundations/slides
-npm install
+npm ci
 npm run dev
 # 构建静态文件（可选）
 npm run build
@@ -62,7 +62,7 @@ npm run build
 python3 -m unittest discover -s tests -p 'test_ai_foundations.py' -v
 ```
 
-测试检查 Notebook 结构、元数据、清空输出、导航、每课独立标准库执行和课件覆盖。它不是 Jupyter 界面渲染、Slidev 构建或 Cloudflare 发布证明。
+测试检查 Notebook 结构、元数据、清空输出、导航、每课独立标准库执行和课件覆盖。它不是 Jupyter 界面渲染或 Cloudflare 发布证明。独立的 AI Foundations CI 同时使用锁文件编译 Slidev；实际结果以对应 GitHub Actions run 为准。
 
 ## 教材与补充路线
 

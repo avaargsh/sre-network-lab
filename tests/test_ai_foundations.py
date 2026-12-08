@@ -64,6 +64,8 @@ class AIFoundationsTest(unittest.TestCase):
         self.assertEqual(slides.count("routeAlias: lesson-"), 11)
         manifest = json.loads((COURSE / "slides" / "package.json").read_text())
         self.assertIn("@slidev/cli", manifest["dependencies"])
+        lock = json.loads((COURSE / "slides" / "package-lock.json").read_text())
+        self.assertEqual(lock["packages"][""]["dependencies"], manifest["dependencies"])
 
 
 if __name__ == "__main__":
