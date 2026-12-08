@@ -86,7 +86,10 @@ class MathCourseTest(unittest.TestCase):
             page=(out/"lesson-17.html").read_text()
             for label in ("Bode 幅频图","Bode 相频图","Nyquist 频率轨迹","data-slide","17-control.ipynb"):
                 self.assertIn(label,page)
-            self.assertIn("assets",json.loads((COURSE/"wrangler.jsonc").read_text()))
+            worker_config=json.loads((COURSE/"wrangler.jsonc").read_text())
+            self.assertEqual(worker_config["name"],"sre-lab")
+            self.assertEqual(worker_config["assets"]["directory"],"./dist")
+            self.assertEqual(worker_config["assets"]["not_found_handling"],"404-page")
             self.assertNotIn("evidence/", "\n".join(str(p.relative_to(out)) for p in out.rglob("*")))
 
     def test_markdown_escapes_html(self):
