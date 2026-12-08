@@ -16,6 +16,12 @@ Kubernetes 网络故障诊断与**证据化排查实验室**，面向 SRE / 平�
 
 [学习导航与统一验收标准](docs/learning-path/README.md)
 
+## 程序员数学通识课 · Math Studio
+
+[18 课课程导航、Slidev 授课版、Jupyter Notebook 与 Cloudflare Workers 阅读版](courses/math-for-programmers/README.md)。
+
+独立的数学学习模块，从函数、浮点误差、微积分和线性代数，到概率、傅里叶变换、Bode/Nyquist 与机器学习。每课使用 Python 验证数学概念；无需启动 Kubernetes 或修改网络。Slidev 用于重点原理与图解，Notebook 用于实验验证；网页阅读版由 Notebook 生成，支持代码复制、下载与本地学习进度。
+
 ## 目录
 
 ~~~text

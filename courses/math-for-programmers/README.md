@@ -1,0 +1,169 @@
+# Math Studio · 程序员数学通识课
+
+**先讲为什么，再讲是什么，最后用代码证明理解。** 面向具备编程基础的学习者，每课约 25–30 分钟。不是刷题课程，而是培养数学直觉、工程表达与数值实验能力。
+
+本模块与 SRE Network Lab 的 Kubernetes 网络实验独立：所有核心代码仅使用 Python 标准库，不需要 Kubernetes、Docker、root 或外部服务。
+
+## 学习路线
+
+| 课次 | Jupyter Notebook | 工程关联 |
+| --- | --- | --- |
+| 01 | [变量、函数与分段模型](notebooks/01-functions.ipynb) | 业务规则、API |
+| 02 | [数字表示与浮点误差](notebooks/02-numbers.ipynb) | 精度、测试 |
+| 03 | [方程与数值求解](notebooks/03-equations.ipynb) | 二分法、阈值搜索 |
+| 04 | [指数、对数与复杂度](notebooks/04-exponents.ipynb) | 算法复杂度、dB |
+| 05 | [三角函数与圆周运动](notebooks/05-trigonometry.ipynb) | 旋转、周期 |
+| 06 | [复数与欧拉公式](notebooks/06-complex.ipynb) | 相位、振动 |
+| 07 | [极限与收敛](notebooks/07-limits.ipynb) | 数值近似 |
+| 08 | [导数与差分](notebooks/08-derivatives.ipynb) | 变化率、梯度 |
+| 09 | [积分与累积](notebooks/09-integrals.ipynb) | 速度积分、计量 |
+| 10 | [微分方程与动态系统](notebooks/10-ode.ipynb) | 电机、热系统 |
+| 11 | [向量、点积与矩阵](notebooks/11-vectors.ipynb) | Embedding、线性层 |
+| 12 | [线性变换与特征值](notebooks/12-eigenvalues.ipynb) | 坐标变换 |
+| 13 | [概率、条件概率与 Bayes](notebooks/13-probability.ipynb) | 告警、分类 |
+| 14 | [统计量与数据分布](notebooks/14-statistics.ipynb) | SRE 延迟、P95 |
+| 15 | [优化与梯度下降](notebooks/15-optimization.ipynb) | 模型训练 |
+| 16 | [采样、DFT 与傅里叶思想](notebooks/16-fourier.ipynb) | 频谱 |
+| 17 | [拉普拉斯、传递函数与频率响应](notebooks/17-control.ipynb) | Bode/Nyquist |
+| 18 | [数学建模与机器学习](notebooks/18-machine-learning.ipynb) | 线性回归与推理 |
+
+### 教学节奏
+
+1. 用现实或工程问题开场（3 分钟）。
+2. 画图、手算、猜结果（5 分钟）。
+3. 说明公式中每个符号的实际意义（5 分钟）。
+4. 在 Notebook 中逐个执行代码单元（8 分钟）。
+5. 修改参数，先预测结果再验证（4 分钟）。
+6. 让听众不看讲义，复述关键概念（5 分钟）。
+
+第一课保留了完整口述讲稿，后续每课都是独立教学卡和代码；数学推导、实验假设及数值计算边界均在相应 Notebook 中描述。课堂实验是简化模型，不是生产系统验证。
+
+## 本地运行 Notebook
+
+从仓库根目录进入本模块：
+
+```bash
+cd courses/math-for-programmers
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install jupyterlab
+# 可选：用于第一课、控制理论课的绘图；未安装时自动跳过绘图单元
+python -m pip install matplotlib
+jupyter lab notebooks/
+```
+
+也可用 VS Code 的 Jupyter 扩展打开单个 `.ipynb`，选择 Python 3 kernel，然后执行 Run All。每课自包含，不依赖从其他 Notebook 拷贝执行状态。
+
+## Slidev 授课幻灯片（推荐投屏）
+
+[Slidev 上课与部署指南](slides/README.md) · [Markdown 课件入口](slides/slides.md)
+
+- 18 节精简的原理课件：工程问题、重点公式、图解、预测问题和讲师备注。
+- 通过课程地图选课，实验页直接下载对应 Notebook；不要在 PPT 上展示所有实验代码。
+- 使用 **Slidev 讲原理 → Jupyter Notebook 做实验 → 复述结果** 的教学节奏。
+- 独立构建并部署到 Workers Static Assets，保留下面的网页阅读版。
+
+```bash
+cd courses/math-for-programmers/slides
+npm ci
+npm run dev
+```
+
+## 推荐：统一授课站点（Slidev + Notebook）
+
+从同一个站点访问课程目录、Slidev 原理课件、详细阅读页与 Notebook 下载。幻灯片沿用 [Slidev 授课版](slides/README.md) 的同一组源文件，无需重复维护。
+
+```bash
+cd courses/math-for-programmers/slides
+npm ci
+npm run build:site
+npm run preview:site          # http://localhost:8080/
+npm run dry-run:site          # 仅验证打包
+```
+
+从课程首页选择「打开 Slidev 授课版」，或从任一阅读页选择「打开 Slidev 课件」或「讲师模式」。例如控制理论为 `/slides/#/lesson-17`。Slidev 内可开启讲师模式与页面概览，Notebook 仍用本地 Jupyter/VS Code 运行。
+
+Cloudflare Workers Git 集成（Node.js ≥22.12，Python 3）：
+
+| 配置 | 值 |
+| --- | --- |
+| Root directory | `courses/math-for-programmers` |
+| Build command | `npm ci --prefix slides && npm run build:site --prefix slides` |
+| Deploy command | `npm run deploy:site --prefix slides` |
+| Config | `wrangler.jsonc` |
+| Output directory | `dist` |
+
+统一版使用 hash 路由，避免 SPA 回退吞掉阅读页、下载或不存在的地址。仍可选择下方原有独立阅读版部署，或单独部署 Slidev；使用不同 Worker 名称，不必同时部署两套。发布前确认目标账户与 Worker 名称。
+
+## 网页课件（自主阅读版）
+
+```bash
+cd courses/math-for-programmers
+python3 courseware/build.py
+python3 -m http.server 8080 --directory dist
+```
+
+浏览 http://localhost:8080/ 。功能：
+
+- 6 模块 / 18 节课程目录，逐课展示公式、讲解、Python 代码。
+- 计算绘制的函数、导数、阶跃响应、梯度下降、DFT 和频率响应示意图。
+- **讲课模式**：逐页展示，左右方向键翻页，Esc 退出；长代码可以滚动。
+- 支持手机阅读、打印、复制代码以及下载对应 Notebook。
+- 学习完成状态仅保存到当前浏览器 localStorage；不是账号同步或服务端记录。
+- 网页不执行 Python；实际运行由本地 Jupyter 负责。
+
+## Cloudflare Workers 网页阅读版部署
+
+本模块使用 [Workers Static Assets](https://developers.cloudflare.com/workers/static-assets/)，**不需要 Worker JavaScript 后端、数据库、KV 或其他绑定**。配置仅位于此目录，避免影响仓库网络实验。静态站点部署内容为生成的 `dist/`，其中包含 HTML、CSS、JavaScript 与 Notebook 下载文件，不会部署仓库的实验脚本或本地 evidence。
+
+本地构建与部署（需要 Cloudflare 账户、Node.js/npm；部署前可在 wrangler.jsonc 修改 Worker 名称）：
+
+```bash
+cd courses/math-for-programmers
+python3 courseware/build.py
+npx --yes wrangler@4.171.1 login
+npx --yes wrangler@4.171.1 deploy
+```
+
+本地预览 Worker（Wrangler 版本与已验证的打包版本一致）：
+
+```bash
+python3 courseware/build.py
+npx --yes wrangler@4.171.1 dev
+# 只检查打包，不部署、不上传
+npx --yes wrangler@4.171.1 deploy --dry-run
+```
+
+通过 Cloudflare Workers Git 集成部署时，连接本仓库并设置：
+
+| 配置 | 值 |
+| --- | --- |
+| Root directory | `courses/math-for-programmers` |
+| Build command | `python3 courseware/build.py` |
+| Deploy command | `npx --yes wrangler@4.171.1 deploy` |
+| Config | 此目录的 `wrangler.jsonc` |
+
+生产分支由部署者选择。部署前请确认 Worker 名称不会覆盖其他同名站点。不需要填写 API key 或把任何凭据写入仓库。
+
+## 内容维护与验收
+
+`notebooks/` 是完整实验、模型参数和详细教案的来源。独立的 Slidev 授课版由 `slides/lessons/*.md` 精简组织，变更实验时应同步核对相应幻灯片；网页阅读版生成器读取 Notebook Markdown/代码单元，不执行其中的代码。修改内容时维护 level-two headings 作为讲课页分隔符，保留 `metadata.course` 的编号、模块、标题和 slug。Markdown 渲染支持本课程使用的标题、段落、列表、引用、表格、加粗、行内代码、代码块；不解释原始 HTML。新增不受支持的 Markdown 格式需要同步扩展渲染器。
+
+```text
+notebooks/         # 18 个可独立运行的 .ipynb
+courseware/        # Python 阅读版构建器、图形、静态样式/交互
+slides/            # Slidev 投屏课件、统一站点构建和独立部署
+wrangler.jsonc     # Workers Static Assets
+dist/              # 生成物（git 忽略）
+```
+
+仓库根目录运行：
+
+```bash
+python3 -m unittest discover -s tests -p 'test_math_course.py' -v
+python3 -m unittest discover -s tests -v
+```
+
+以后大模型课程可沿用同样的双源结构：每课 Slidev 保留开场问题、公式、数字算例、流程图、工程重点与讲师备注；Jupyter 保留完整推导、最小实现、参数实验、复述与课后练习。
+
+自动测试检查 Notebook 结构、每个课次的独立 Python 代码执行、网页构建、导航/下载完整性与 HTML 转义。可选的绘图依赖及 Jupyter kernel 安装由使用者决定；标准库离线测试不等同于真实 Cloudflare 部署验证。
