@@ -83,17 +83,19 @@ npm run dry-run:site          # 仅验证打包
 
 从课程首页选择「打开 Slidev 授课版」，或从任一阅读页选择「打开 Slidev 课件」或「讲师模式」。例如控制理论为 `/slides/#/lesson-17`。Slidev 内可开启讲师模式与页面概览，Notebook 仍用本地 Jupyter/VS Code 运行。
 
-Cloudflare Workers Git 集成（Node.js ≥22.12，Python 3）：
+Cloudflare Workers Git 集成（Node.js ≥22.12，Python 3）。Cloudflare 的生产分支独立于 GitHub 默认分支；本项目固定由 `main` 触发部署。Workers Builds 的 Root directory 决定命令执行目录，不能保留 `/` 再使用相对 `slides/` 的命令，否则会在仓库根目录查找不存在的 `slides/package-lock.json`。
 
 | 配置 | 值 |
 | --- | --- |
-| Root directory | `courses/math-for-programmers` |
+| Git branch | `main`（Cloudflare Workers Builds 的生产分支） |
+| Root directory | `courses/math-for-programmers`（相对仓库根目录，不带前导斜杠） |
 | Build command | `npm ci --prefix slides && npm run build:site --prefix slides` |
 | Deploy command | `npm run deploy:site --prefix slides` |
+| Worker name | `sre-lab`（与现有 Cloudflare Worker 服务一致） |
 | Config | `wrangler.jsonc` |
 | Output directory | `dist` |
 
-统一版使用 hash 路由，避免 SPA 回退吞掉阅读页、下载或不存在的地址。仍可选择下方原有独立阅读版部署，或单独部署 Slidev；使用不同 Worker 名称，不必同时部署两套。发布前确认目标账户与 Worker 名称。
+统一版使用 hash 路由，避免 SPA 回退吞掉阅读页、下载或不存在的地址。该配置部署到已有的 `sre-lab` Worker；不要改用 `slides/wrangler.jsonc`，它是独立 Slidev 站点的另一套配置。仍可选择下方原有独立阅读版部署，或单独部署 Slidev，但应使用不同 Worker 名称，不要覆盖 `sre-lab`。
 
 ## 网页课件（自主阅读版）
 
