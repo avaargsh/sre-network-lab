@@ -100,7 +100,7 @@ def lesson_page(lesson, lessons, with_slides=False):
     prev=f'<a href="{href(lessons[n-2])}">← 上一课</a>' if n>1 else '<a href="index.html">← 课程目录</a>'
     next_=f'<a href="{href(lessons[n])}">下一课 →</a>' if n<len(lessons) else '<a href="index.html">返回课程目录 →</a>'
     if with_slides:
-        presentation_link = f'<div class="lesson-actions"><a class="primary" href="slides/#/lesson-{n:02d}">打开 Slidev 课件 ↗</a><a class="secondary" href="slides/#/presenter/lesson-{n:02d}">讲师模式</a></div>'
+        presentation_link = f'<div class="lesson-actions"><a class="primary" href="slides/#/lesson-{n:02d}">打开 Slidev 课件 ↗</a><a class="secondary" href="slides/#/derive-{n:02d}">Slidev 分步推导</a><a class="secondary" href="slides/#/presenter/lesson-{n:02d}">讲师模式</a></div>'
         presentation_controls = ""
     else:
         presentation_link = '<button class="secondary" type="button" id="presentation" aria-pressed="false">进入讲课模式</button>'

@@ -47,6 +47,10 @@ def verify():
         page = (DIST / f"lesson-{n}.html").read_text(encoding="utf-8")
         assert f'slides/#/lesson-{n}"' in page
         assert f'slides/#/presenter/lesson-{n}"' in page
+        assert f'slides/#/derive-{n}"' in page
+        derivation=(ROOT/"derivations"/f"{n}.md").read_text(encoding="utf-8")
+        assert f"routeAlias: derive-{n}" in derivation
+        assert derivation.count("v-click>")==4
         assert (DIST / "notebooks" / nb.name).read_bytes() == nb.read_bytes()
     assert "slides/#/contents" in (DIST / "index.html").read_text(encoding="utf-8")
     print("Verified integrated site assets and all 18 lesson links")

@@ -60,3 +60,23 @@ print(f"Prepared {len(list(NB.glob('*.ipynb')))} notebooks and {len(list(GRAPH.g
 (PUBLIC / "favicon.svg").write_text(
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#0f2843"/><path d="M14 44V20l18 17 18-17v24" fill="none" stroke="#86efdc" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     encoding="utf-8")
+
+# Reuse the reading site's authored derivations; one source of truth.
+import json
+from html import escape
+guides=json.loads((ROOT.parent/"courseware/lesson_guides.json").read_text(encoding="utf-8"))
+assert [g["number"] for g in guides]==list(range(1,19))
+derivations=ROOT/"derivations"
+derivations.mkdir(exist_ok=True)
+for guide in guides:
+    number=guide["number"]
+    steps="\n".join(f'<li v-click>{escape(step)}</li>' for step in guide["steps"])
+    markdown=(
+        f"---\nrouteAlias: derive-{number:02d}\n---\n\n"
+        f"# 第 {number:02d} 课 · 逐步推导\n\n"
+        f"<p>{escape(guide['title'])}</p>\n\n"
+        f'<ol class="space-y-3 text-lg">\n{steps}\n</ol>\n\n'
+        f"<Link to=\"lesson-{number:02d}\">返回本课开场</Link> · <Link to=\"contents\">课程目录</Link>\n"
+    )
+    (derivations/f"{number:02d}.md").write_text(markdown,encoding="utf-8")
+print("Prepared 18 Slidev derivations from the shared guide data")
