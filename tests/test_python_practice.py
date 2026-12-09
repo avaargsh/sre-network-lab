@@ -18,6 +18,8 @@ class ExerciseTests(unittest.TestCase):
             ("ai-infra",4), ("ai-infra",6), ("ai-infra",13),
             ("deep-learning",13), ("deep-learning",14), ("llm-studio",2),
             ("llm-studio",5), ("llm-studio",10), ("post-training",3),
+            ("post-training",1), ("post-training",4), ("post-training",5),
+            ("post-training",6), ("post-training",8), ("post-training",9),
         })
         for (slug,n),e in EXERCISES.items():
             with self.subTest(slug=slug,n=n):

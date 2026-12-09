@@ -192,6 +192,92 @@ EXERCISES.update({
     ),
 })
 
+EXERCISES.update({
+    ("post-training",1):make(
+        "SFT 下一 Token 监督标签",
+        "实现 labels(ids, supervised)。ids 与布尔监督标记等长，标记对应原始 token 位置；PAD=93 永远忽略。返回 ids[1:] 对应的标签列表，非监督或 PAD 位置用 -100。空序列和单 token 返回空列表。",
+        "目标与监督标记都从索引 1 开始；不能使用输入 token 位置的掩码。",
+        "labels",
+        "def labels(ids, supervised):\n    # TODO: 对齐下一 token 与监督掩码\n    raise NotImplementedError\n",
+        "def labels(ids, supervised):\n    return [t if ok and t!=93 else -100 for t,ok in zip(ids[1:],supervised[1:])]\n",
+        "def labels(ids, supervised):\n    return [t if ok and t!=93 else -100 for t,ok in zip(ids[1:],supervised[:-1])]\n",
+        [("助手正文与 EOS",([90,1,91,3,92,93],[False,False,False,True,True,True]),[-100,-100,3,92,-100]),
+         ("首位不作目标",([8,9],[True,False]),[-100]),
+         ("全监督但忽略 PAD",([1,2,93],[True,True,True]),[2,-100]),
+         ("无监督",([1,2,3],[False,False,False]),[-100,-100]),
+         ("单 token",([92],[True]),[])]
+    ),
+    ("post-training",4):make(
+        "均匀 INT4 编码与打包",
+        "实现 pack_int4(weights, scale)。weights 为有限数值列表，scale 为正数。按 Python round 最近偶数舍入，裁剪至 [-7,7]，code=q+7；高 nibble 在前，奇数长度低 nibble 补 7。返回字节整数列表。仅为均匀 INT4，不是 NF4。",
+        "先量化得到 0..14 的 code，再每两个 code 合成一个 byte，高位乘16。",
+        "pack_int4",
+        "def pack_int4(weights, scale):\n    # TODO: 舍入、裁剪、编码、打包\n    raise NotImplementedError\n",
+        "def pack_int4(weights, scale):\n    codes = [max(-7,min(7,round(w/scale)))+7 for w in weights]\n    if len(codes)%2:\n        codes.append(7)\n    return [16*codes[i]+codes[i+1] for i in range(0,len(codes),2)]\n",
+        "def pack_int4(weights, scale):\n    return [max(-7,min(7,round(w/scale)))+7 for w in weights]\n",
+        [("零值",([0,0],1),[119]),("两端",([-7,7],1),[14]),
+         ("奇数补位",([1,-1,2],1),[134,151]),
+         ("最近偶数舍入",([0.5,1.5,-0.5,-1.5],1),[121,117]),
+         ("裁剪与 scale",([-10,10],0.5),[14])]
+    ),
+    ("post-training",5):make(
+        "Bradley–Terry 成对偏好概率",
+        "实现 preference(chosen, rejected, wq, wl, bias)。chosen/rejected 为 (正确性,长度) 数值对，权重和 bias 为有限数值；返回线性奖励下 chosen 优于 rejected 的 sigmoid 概率。输入仅为合成特征，要求大正负差值也能稳定计算。",
+        "共同 bias 抵消；用差值而不是单个绝对奖励。负差值可用 exp(delta)/(1+exp(delta))。",
+        "preference",
+        "def preference(chosen, rejected, wq, wl, bias):\n    # TODO: 成对差值与稳定 sigmoid\n    raise NotImplementedError\n",
+        "def preference(chosen, rejected, wq, wl, bias):\n    import math\n    d = wq*(chosen[0]-rejected[0])+wl*(chosen[1]-rejected[1])\n    if d>=0:\n        return 1/(1+math.exp(-d))\n    e=math.exp(d)\n    return e/(1+e)\n",
+        "def preference(chosen, rejected, wq, wl, bias):\n    import math\n    return 1/(1+math.exp(-(wq*chosen[0]+wl*chosen[1]+bias)))\n",
+        [("平局",((1,2),(1,2),2,1,0),0.5),
+         ("共同 bias 不影响",((1,0),(0,0),2,0,100),0.8807970779778823),
+         ("长度捷径反转",((1,0),(0,6),2,1,0),0.01798620996209156),
+         ("大正差",((1,0),(0,0),1000,0,0),1.0),
+         ("大负差",((0,0),(1,0),1000,0,0),0.0)]
+    ),
+    ("post-training",6):make(
+        "DPO 相对参考策略损失",
+        "实现 dpo_loss(pc, pr, rc, rr, beta)。pc/pr 为当前策略 chosen/rejected 响应的 log-prob 和，rc/rr 为参考策略对应值；beta>=0。返回稳定的 -log(sigmoid(beta*((pc-pr)-(rc-rr))))。不执行模型训练。",
+        "计算 policy 与 reference 的偏好差之差。softplus(x) 可用 max(x,0)+log1p(exp(-abs(x)))。",
+        "dpo_loss",
+        "def dpo_loss(pc, pr, rc, rr, beta):\n    # TODO: 相对 margin 与稳定 softplus\n    raise NotImplementedError\n",
+        "def dpo_loss(pc, pr, rc, rr, beta):\n    import math\n    x=-beta*((pc-pr)-(rc-rr))\n    return max(x,0)+math.log1p(math.exp(-abs(x)))\n",
+        "def dpo_loss(pc, pr, rc, rr, beta):\n    import math\n    x=-beta*(pc-pr)\n    return max(x,0)+math.log1p(math.exp(-abs(x)))\n",
+        [("policy 等于 reference",(-2,-1,-2,-1,0.4),0.6931471805599453),
+         ("相对偏好增强",(-1,-5,-3,-3,0.4),0.1839007408883388),
+         ("beta 为零",(-2,-1,-4,-3,0),0.6931471805599453),
+         ("大负 margin",(-1001,-1,-1,-1,1),1000.0),
+         ("大正 margin",(-1,-1001,-1,-1,1),0.0)]
+    ),
+    ("post-training",8):make(
+        "PPO 有符号裁剪代理目标",
+        "实现 ppo_objective(ratio, advantage, eps)。ratio 为正概率比，advantage 可正可负，0<=eps<1。返回最大化目标 min(ratio*A, clip(ratio,1-eps,1+eps)*A)，不是负号后的 actor loss。",
+        "先裁剪 ratio，再分别乘以 advantage，比较两个有符号结果，不能先取较小 ratio 再乘负优势。",
+        "ppo_objective",
+        "def ppo_objective(ratio, advantage, eps):\n    # TODO: 有符号双分支最小值\n    raise NotImplementedError\n",
+        "def ppo_objective(ratio, advantage, eps):\n    clipped=max(1-eps,min(1+eps,ratio))\n    return min(ratio*advantage,clipped*advantage)\n",
+        "def ppo_objective(ratio, advantage, eps):\n    return max(1-eps,min(1+eps,ratio))*advantage\n",
+        [("正优势高比率",(1.5,2,0.2),2.4),
+         ("负优势低比率",(0.5,-2,0.2),-1.6),
+         ("负优势高比率",(1.5,-2,0.2),-3.0),
+         ("正优势低比率",(0.5,2,0.2),1.0),
+         ("零优势",(1.5,0,0.2),0.0)]
+    ),
+    ("post-training",9):make(
+        "GRPO 组内标准化优势",
+        "实现 group_advantage(rewards, index, eps)。rewards 是同一 prompt 的非空有限奖励列表，index 为合法下标，eps>0。返回指定响应的 (r-mean)/(总体标准差+eps)。不混合不同 prompt，不执行策略更新。",
+        "总体方差除以 G，而非 G-1；全组奖励相同时分子为零。",
+        "group_advantage",
+        "def group_advantage(rewards, index, eps):\n    # TODO: 总体方差与组内优势\n    raise NotImplementedError\n",
+        "def group_advantage(rewards, index, eps):\n    mu=sum(rewards)/len(rewards)\n    std=(sum((v-mu)**2 for v in rewards)/len(rewards))**0.5\n    return (rewards[index]-mu)/(std+eps)\n",
+        "def group_advantage(rewards, index, eps):\n    mu=sum(rewards)/len(rewards)\n    return rewards[index]-mu\n",
+        [("正优势",([1,0,1,0],0,0.5),0.5),
+         ("负优势",([1,0,1,0],1,0.1),-5/6),
+         ("全相同",([0.5,0.5],1,1e-8),0.0),
+         ("单响应",([3],0,1e-8),0.0),
+         ("不同尺度",([2,6],1,0.5),0.8)]
+    ),
+})
+
 def get_exercise(course,number):
     return EXERCISES.get((course,number))
 
