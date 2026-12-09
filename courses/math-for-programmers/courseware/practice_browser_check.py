@@ -69,6 +69,11 @@ def main():
                         expect(editor).to_have_value(original+"\n# example draft")
                         mode.select_option("practice")
                         expect(editor).to_have_value(e["solution"])
+                    page.reload()
+                    if not standalone:
+                        page.locator("[data-python-mode]").select_option("practice")
+                    expect(editor).to_have_value(e["solution"])
+                    expect(page.locator("[data-practice-record]")).to_contain_text("尝试 3 次 · 通过 1 次")
                     page.locator("[data-python-reset]").click()
                     expect(editor).to_have_value(e["starter"])
                     if not standalone:
@@ -79,7 +84,8 @@ def main():
                     if not standalone:
                         page.locator("[data-python-mode]").select_option("practice")
                     expect(page.locator("[data-practice-record]")).to_contain_text("尝试 3 次 · 通过 1 次")
-                    print(f"{slug} {n:02d} L{level}: starter fail / misconception fail / solution 5/5 / download / drafts / persisted outcomes PASS",flush=True)
+                    expect(editor).to_have_value(e["starter"])
+                    print(f"{slug} {n:02d} L{level}: starter fail / misconception fail / solution 5/5 / download / persistent drafts / persisted outcomes PASS",flush=True)
                 assert not errors,errors
                 assert not external,external
                 browser.close()
