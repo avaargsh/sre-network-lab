@@ -236,3 +236,5 @@ LLM Studio 第 10 讲新增 KV payload 与矩形因果掩码账本；Post-Traini
 Post-Training 第 06、08 讲新增 DPO 相对冻结参考的单 token 概率与稳定 loss 计算，以及 PPO 有符号裁剪曲线和两步 GAE。DPO 保留原本地 PyTorch 训练；PPO 保留标准库在线 Notebook。A 滑块与 GAE 算例独立，避免误把手动参数当作训练输出；网页不执行梯度更新或承诺 KL 约束。验收使用独立 Python DPO 参考、原 PPO Notebook 函数对照及真实 Chromium。
 
 AI Infra 第 04、06 讲新增 Roofline 双对数理论上界、GEMM/GEMV 流量与分项训练显存账本。默认计算对照原标准库 Notebook；两个 Notebook 保留真实浏览器 Python 执行与下载。峰值和带宽为假设，账本不是实测显存峰值，也不自动推断分片或保证训练成功。新增真实 Chromium 控件、复位、测验和移动端检查。
+
+LLM Studio 第 12 讲新增静态/连续批处理双时间轴、请求级 TTFT/E2E/TPOT、makespan 和槽位工作利用率。可调整 1–4 槽位以及 A 的 prefill/decode 工作量；320 组参数与原 Notebook schedule() 对照（两种策略）。保留真实标准库 Python 执行。离散 tick 与槽位利用率均非真实 GPU 吞吐、延迟或利用率。

@@ -9,10 +9,10 @@ assert.deepEqual(m.continuous.metrics.C,{ttft:3,e2e:4,tpot:1,admitted:2,first:4,
 assert.equal(m.continuous.metrics.B.tpot,null);
 assert.equal(m.continuous.metrics.D.tpot,null);
 assert.deepEqual(m.static.metrics.A,m.continuous.metrics.A);
-for(const slots of [1,4]) {
- const x=batchingLab(slots,4,5);
- assert.deepEqual(x.static.metrics,x.continuous.metrics);
-}
+const single=batchingLab(1,4,5);
+assert.deepEqual(single.static.metrics,single.continuous.metrics);
+const four=batchingLab(4,4,5);
+assert.ok(four.continuous.metrics.C.ttft<four.static.metrics.C.ttft);
 for(let slots=1;slots<=4;slots++) for(let prompt=1;prompt<=8;prompt++) for(let count=1;count<=10;count++){
  const x=batchingLab(slots,prompt,count);
  for(const policy of [x.static,x.continuous]){
