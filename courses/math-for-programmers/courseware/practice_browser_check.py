@@ -6,6 +6,7 @@ import threading
 from pathlib import Path
 from playwright.sync_api import sync_playwright,expect
 from exercises import EXERCISES
+from tiered_exercises import TIERED_EXERCISES
 from online_browser_check import Assets
 
 DIST=Path(sys.argv[1]).resolve()
@@ -22,8 +23,10 @@ def main():
                 errors=[];external=[]
                 page.on("pageerror",lambda e:errors.append(str(e)))
                 page.on("request",lambda r:external.append(r.url) if not r.url.startswith((origin+"/","blob:","data:")) else None)
-                for (slug,n),e in EXERCISES.items():
-                    page.goto(f"{origin}/{slug}-lesson-{n:02d}.html")
+                entries=[(slug,n,1,e) for (slug,n),e in EXERCISES.items()]+[(slug,n,level,e) for (slug,n,level),e in TIERED_EXERCISES.items()]
+                for slug,n,level,e in entries:
+                    route=f"{slug}-lesson-{n:02d}.html" if level==1 else f"practice-{slug}-{n:02d}-l{level}.html"
+                    page.goto(f"{origin}/{route}")
                     mode=page.locator("[data-python-mode]")
                     editor=page.locator("[data-python-editor]")
                     run=page.locator("[data-python-run]")
@@ -33,7 +36,10 @@ def main():
                     standalone=mode.input_value()=="practice"
                     if standalone:
                         expect(mode.locator("option")).to_have_count(1)
-                        expect(page.get_by_text("本地真实 PyTorch CPU 实验",exact=True)).to_be_visible()
+                        if level==1:
+                            expect(page.get_by_text("本地真实 PyTorch CPU 实验",exact=True)).to_be_visible()
+                        else:
+                            expect(page.locator("[data-exercise-id]")).to_have_attribute("data-exercise-id",f"{slug}:{n:02d}:l{level}")
                     else:
                         editor.fill(original+"\n# example draft")
                         mode.select_option("practice")
@@ -50,6 +56,8 @@ def main():
                     expect(output).not_to_contain_text("FAIL:")
                     with page.expect_download() as download:
                         page.locator("[data-python-download]").click()
+                    if level>1:
+                        assert download.value.suggested_filename==f"{slug}-{n:02d}-l{level}.py"
                     source=Path(download.value.path()).read_text()
                     assert e["solution"] in source and "_practice_cases" in source
                     if not standalone:
@@ -63,11 +71,11 @@ def main():
                         mode.select_option("example")
                         page.locator("[data-python-reset]").click()
                         expect(editor).to_have_value(original)
-                    print(f"{slug} {n:02d}: starter fail / misconception fail / solution 5/5 / download / drafts PASS",flush=True)
+                    print(f"{slug} {n:02d} L{level}: starter fail / misconception fail / solution 5/5 / download / drafts PASS",flush=True)
                 assert not errors,errors
                 assert not external,external
                 browser.close()
-                print(f"{len(EXERCISES)} real Wasm coding exercises, {3*len(EXERCISES)} grading runs, zero external requests PASS")
+                print(f"{len(entries)} real Wasm coding exercises, {3*len(entries)} grading runs, zero external requests PASS")
         finally:
             server.shutdown();thread.join(timeout=5)
 if __name__=="__main__":main()
