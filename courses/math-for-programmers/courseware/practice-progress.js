@@ -172,6 +172,37 @@
       catch{root.document.querySelector("[data-mastery-summary]").textContent="无法读取本地学习记录；仍可打开题目练习。";}
     };
     render();
+    const dashboard=root.document.querySelector("[data-practice-dashboard]");
+    if(dashboard){
+      const status=dashboard.querySelector("[data-progress-backup-status]");
+      const ids=()=>Array.from(root.document.querySelectorAll("[data-practice-entry]"),a=>a.dataset.practiceEntry);
+      const file=dashboard.querySelector("[data-progress-file]");
+      const restore=dashboard.querySelector("[data-progress-import]");
+      dashboard.querySelector("[data-progress-export]").addEventListener("click",()=>{
+        try{
+          const storage=root.localStorage;
+          storage.getItem(PREFIX+"probe");
+          const backup=exportPractice(ids(),createProgressStore(storage));
+          const url=root.URL.createObjectURL(new Blob([JSON.stringify(backup,null,2)+"\n"],{type:"application/json"}));
+          const a=root.document.createElement("a");
+          a.href=url;a.download="sre-lab-practice-progress.json";a.click();
+          root.setTimeout(()=>root.URL.revokeObjectURL(url),1000);
+          status.textContent="已生成 "+backup.records.length+" 条本地答题记录的备份。";
+        }catch{status.textContent="无法读取或导出学习记录。";}
+      });
+      restore.addEventListener("click",async()=>{
+        const selected=file.files[0];
+        if(!selected){status.textContent="请先选择 JSON 备份文件。";return;}
+        if(selected.size>262144){status.textContent="备份文件超过 256 KiB，已拒绝。";return;}
+        restore.disabled=true;
+        try{
+          const result=importPractice(await selected.text(),ids(),root.localStorage);
+          status.textContent="恢复 "+result.imported+" 条 · 保留已有 "+result.skipped+" 条 · 写入失败 "+result.failed+" 条。";
+          render();
+        }catch{status.textContent="备份无效、版本不兼容或存储不可用；未接受此备份。";}
+        finally{restore.disabled=false;}
+      });
+    }
     root.addEventListener("pageshow",render);
     root.addEventListener("storage",render);
   }
