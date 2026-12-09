@@ -31,7 +31,13 @@ def prepare_entry(slug, source, lessons):
     generated=generated.replace("\n---\n\n# 课程地图","\n---\nrouteAlias: contents\n---\n\n# 课程地图",1)
     # Add a static return link on the cover, leaving the authored teaching notes intact.
     cover=generated.index("\n---\nrouteAlias: contents")
-    generated=generated[:cover].rstrip()+f'\n\n<a href="/course-{slug}.html">返回课程目录</a>\n\n'+generated[cover:]
+    cover_text=generated[:cover].rstrip()
+    note=cover_text.rfind('<!--')
+    if note>=0 and cover_text.endswith('-->'):
+        cover_text=cover_text[:note].rstrip()+f'\n\n<a href="/course-{slug}.html">返回课程目录</a>\n\n'+cover_text[note:]
+    else:
+        cover_text+=f'\n\n<a href="/course-{slug}.html">返回课程目录</a>'
+    generated=cover_text+'\n'+generated[cover:]
     for row in lessons:
         token=chr(96)+"notebooks/"+row["notebook"]+chr(96)
         if generated.count(token)!=1:
