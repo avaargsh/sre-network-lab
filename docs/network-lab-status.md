@@ -15,7 +15,7 @@
 | LAB-04 | Calico Policy / 同 Worker 应用 Pod | 历史真实 E2E | [策略验收](verification/2026-11-21-calico-policy-e2e.md) · [实验](../scenarios/network-policy/) | 跨节点策略、Cilium |
 | LAB-05 | Envoy 503 | 设计说明 | [实验设计](../scenarios/envoy-503/) | 独立自动化、实际响应标志与恢复 |
 | LAB-06 | Istio mTLS | 设计说明 | [实验设计](../scenarios/istio-mtls/) | 实际身份/TLS、恢复 |
-| LAB-07 | Cilium / Hubble | Provider、Local Observer、Relay 聚合健康历史验收通过；离线 CLI、格式回归、教学样本已交付 | [独立环境](../environments/kind/cilium.md) · [实验](../scenarios/cilium-policy/) · [Provider/Relay CI](https://github.com/avaargsh/sre-network-lab/actions/runs/48239018192) · [离线课堂 CI](https://github.com/avaargsh/sre-network-lab/actions/runs/48229273585) | 真实策略/Service E2E、流采集与请求关联、恢复 |
+| LAB-07 | Cilium / Hubble | Provider、Local Observer、Relay 聚合健康及正常业务三路径历史验收通过；离线 CLI、格式回归、教学样本已交付 | [独立环境](../environments/kind/cilium.md) · [实验](../scenarios/cilium-policy/) · [Provider/Relay CI](https://github.com/avaargsh/sre-network-lab/actions/runs/48239018192) · [正常业务 CI](https://github.com/avaargsh/sre-network-lab/actions/runs/48247563735) · [离线课堂 CI](https://github.com/avaargsh/sre-network-lab/actions/runs/48229273585) | 跨节点、策略、流采集与请求关联、恢复 |
 
 保留 LAB-05/06 原编号；新增 Cilium 实验不得占用已有编号。所有状态更新需指向可核验的实现或报告，不以教学笔记、mock、组件 Ready 或 CI 配置文件代替数据面验收。
 
@@ -98,7 +98,7 @@ python3 scripts/report_lab_evidence.py "evidence/$RUN_ID" --format markdown > /t
 1. 文档与场景状态一致（本次变更）。
 2. 固化现有证据契约与生命周期兼容测试。
 3. 独立 Cilium Provider、Local Observer、Relay 聚合健康已通过历史验收，离线摘要器与教学测试已交付；真实 Hubble 采集和请求关联仍待实现。
-4. 用一次性 Kind 环境验证 Cilium policy/Service；单独标明历史与当前真实 CI 结果。
+4. 一次性 Kind 正常业务 PodIP、ClusterIP、Service DNS 已通过历史 CI；策略对照、流证据关联与恢复仍待实现。
 5. 按原编号完成 Envoy 与 Istio 的自动化闭环。
 
 Kind 快速路径保持不变；Containerlab、独立 VM 与课程构建属于后续独立交付。数学及 AI 课程从 [课程导航](../courses/README.md) 进入，不依赖网络实验集群。
