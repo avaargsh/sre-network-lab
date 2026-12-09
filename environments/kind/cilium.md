@@ -1,0 +1,30 @@
+# Cilium 独立 Kind Provider（Day 4）
+
+本阶段只验证 Provider 安装与组件健康，不是 NetworkPolicy、Hubble Flow 或 Service 数据面的 E2E。
+
+| 组件 | 候选基线 |
+| --- | --- |
+| Kind | v0.33.0 |
+| Kubernetes | v1.36.4，节点镜像 digest 固定 |
+| Cilium Helm chart | 1.20.5 |
+| 集群 | sre-cilium-lab，1 Control Plane + 2 Workers |
+| CNI | disableDefaultCNI: true；仅 Cilium |
+| IPAM | Kubernetes PodCIDR |
+| Service proxy | 保留 kube-proxy（iptables），replacement=false |
+| Hubble | agent + Relay；UI 不启用，不暴露外部入口 |
+
+仅在专用可回收 Linux 实验机器或 GitHub-hosted runner 使用。Kind 节点共享宿主机内核；不得在生产节点、已有 Cilium 宿主机或不满足内核要求的主机上执行。先检查 Docker、内核与 cgroup 环境、资源和网段冲突。不要叠加 Calico/kindnet，不要改宿主机 BPF/cgroup 配置来强行通过。
+
+[拓扑](cilium.yaml) · [Helm values](cilium-values.yaml) · [Provider smoke workflow](../../.github/workflows/cilium-kind-smoke.yml)
+
+CI 使用一次性集群并明确限定 kubectl/Helm context；节点启动时未安装 CNI 导致 NotReady 是预期现象，不能在安装 Cilium 前等待节点 Ready。安装后检查三节点与 Cilium DaemonSet、Operator、CoreDNS、kube-proxy、Hubble Relay 就绪，以及实际 ConfigMap 模式与 Relay EndpointSlice。仅收集合成环境中的版本、配置和组件状态，不采集外部网络流量或凭证。最终清理该临时集群。
+
+成功输出 PROVIDER_READY_ONLY；不代表已验证真实应用连通性、Hubble 流或策略。失败不得继续执行后续实验。CI 结果必须按具体提交与运行记录确认。
+
+## 后续验收
+
+1. 单独建设实验命名空间中的合成请求、允许/拒绝及恢复矩阵。
+2. 在限定观测窗口内关联源/目的及实际请求结果，保存 Hubble 原始结构化流与观测状态；不能仅凭没有 DROPPED 判定成功。
+3. 单独创建 kube-proxy replacement profile，核对 cgroup v2、节点隔离、API server 直连和实际 Service 行为；不得把本阶段结果移用到 replacement。
+
+参考：[Cilium Kind 安装](https://docs.cilium.io/en/stable/installation/kind/) · [Hubble](https://docs.cilium.io/en/stable/observability/hubble/setup/) · [Kind release images](https://github.com/kubernetes-sigs/kind/releases) · [Kubernetes compatibility](https://docs.cilium.io/en/stable/network/kubernetes/compatibility/).
