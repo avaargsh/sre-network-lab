@@ -49,6 +49,16 @@ routeAlias: lesson-14
 
 ---
 
+# 进阶理解 · 总体方差、样本方差与分位数
+
+<div class="prompt">100 个 1ms 请求加一个 1000ms 请求，全局 P95 是多少？</div>
+
+若 n 个值是全部总体，方差使用 1/n；若 IID 样本用于估计总体方差，通常用 1/(n−1) 的样本方差（n≥2）。标准差与方差单位不同。nearest-rank 分位数取排序后第 ceil(pn) 项，0<p≤1。聚合 P95 需要原始数据或兼容直方图，不是平均局部 P95。
+
+<!-- 参考答案：nearest-rank 为 1ms；局部 P95 的平均 500.5ms 不等于全局 P95。 -->
+
+---
+
 # 动手验证 · Notebook
 
 <div class="eyebrow">LAB 14 / 先预测，再运行</div>
