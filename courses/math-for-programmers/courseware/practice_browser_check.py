@@ -30,8 +30,13 @@ def main():
                     status=page.locator("[data-python-status]")
                     output=page.locator("[data-python-output]")
                     original=editor.input_value()
-                    editor.fill(original+"\n# example draft")
-                    mode.select_option("practice")
+                    standalone=mode.input_value()=="practice"
+                    if standalone:
+                        expect(mode.locator("option")).to_have_count(1)
+                        expect(page.get_by_text("本地真实 PyTorch CPU 实验",exact=True)).to_be_visible()
+                    else:
+                        editor.fill(original+"\n# example draft")
+                        mode.select_option("practice")
                     expect(run).to_have_text("运行自测")
                     expect(editor).to_have_value(e["starter"])
                     run.click();expect(status).to_contain_text("自测未通过",timeout=110000)
@@ -47,15 +52,17 @@ def main():
                         page.locator("[data-python-download]").click()
                     source=Path(download.value.path()).read_text()
                     assert e["solution"] in source and "_practice_cases" in source
-                    mode.select_option("example")
-                    expect(editor).to_have_value(original+"\n# example draft")
-                    mode.select_option("practice")
-                    expect(editor).to_have_value(e["solution"])
+                    if not standalone:
+                        mode.select_option("example")
+                        expect(editor).to_have_value(original+"\n# example draft")
+                        mode.select_option("practice")
+                        expect(editor).to_have_value(e["solution"])
                     page.locator("[data-python-reset]").click()
                     expect(editor).to_have_value(e["starter"])
-                    mode.select_option("example")
-                    page.locator("[data-python-reset]").click()
-                    expect(editor).to_have_value(original)
+                    if not standalone:
+                        mode.select_option("example")
+                        page.locator("[data-python-reset]").click()
+                        expect(editor).to_have_value(original)
                     print(f"{slug} {n:02d}: starter fail / misconception fail / solution 5/5 / download / drafts PASS",flush=True)
                 assert not errors,errors
                 assert not external,external

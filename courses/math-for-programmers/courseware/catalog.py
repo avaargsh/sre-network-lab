@@ -6,6 +6,7 @@ import shutil
 from pathlib import Path
 
 from online import lab
+from exercises import get_exercise
 from core_ai import sections as core_ai_sections
 from render import markdown, code_block
 
@@ -62,6 +63,8 @@ def render_lesson(slug,title,rows,row,page,with_slides=False):
         experiment='<section class="slide" id="practice"><h2>在线 Python · 编辑与运行</h2>'+editor+'</section>'
     else:
         experiment=f'<section class="slide" id="practice"><h2>本地真实 PyTorch CPU 实验</h2><p>本课依赖 PyTorch，不在当前标准库 Wasm 环境运行。下载原始 Notebook，按模块 README 安装 CPU PyTorch 后运行全部单元。不能用浏览器数值模拟替代真实训练或张量验证。</p><a class="primary" href="{H(row["download"])}" download>下载 Notebook ↓</a></section>'
+        if get_exercise(slug,n) is not None:
+            experiment += '<section class="slide" id="coding-practice"><h2>独立在线编程自测</h2>'+lab({"number":n,"course":slug},practice_only=True)+'</section>'
     last_code=max(i for i,c in enumerate(row["nb"]["cells"]) if c["cell_type"]=="code")
     blocks.insert(last_code+1,experiment)
     intro,review=core_ai_sections(slug,n)

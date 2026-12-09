@@ -6,6 +6,7 @@ import sys
 import threading
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
+from exercises import get_exercise
 
 DIST=Path(sys.argv[1]).resolve()
 class Assets(http.server.SimpleHTTPRequestHandler):
@@ -43,7 +44,11 @@ def main():
                         expect(page.locator("h1")).to_have_text(row["title"])
                         assert page.request.get(origin+"/"+row["download"]).ok
                         if row["runtime"]=="local":
-                            expect(page.locator("[data-python-run]")).to_have_count(0)
+                            exercise=get_exercise(module["id"],row["number"])
+                            expect(page.locator("[data-python-run]")).to_have_count(1 if exercise else 0)
+                            if exercise:
+                                expect(page.locator("[data-python-mode]")).to_have_value("practice")
+                                expect(page.locator("[data-python-editor]")).to_have_value(exercise["starter"])
                             expect(page.locator("#practice")).to_contain_text("本地真实 PyTorch CPU")
                             local+=1
                             continue

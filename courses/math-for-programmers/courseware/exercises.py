@@ -105,18 +105,108 @@ EXERCISES.update({
     ),
 })
 
+EXERCISES.update({
+    ("deep-learning",13):make(
+        "因果注意力的标量输出",
+        "实现 attend(scores, values, query_index)。scores 为单个 query 已缩放的有限分数，values 为等长标量 value，query_index 是合法的零基位置。仅使用索引不大于 query_index 的 key，返回稳定 Softmax 加权和。",
+        "先截取可见分数与 value，减去可见最大分数，再指数化、归一化和加权。",
+        "attend",
+        "def attend(scores, values, query_index):\n    # TODO: 因果掩码与稳定 Softmax\n    raise NotImplementedError\n",
+        "def attend(scores, values, query_index):\n    import math\n    s = scores[:query_index+1]\n    w = [math.exp(x-max(s)) for x in s]\n    return sum(a*b for a,b in zip(w,values))/sum(w)\n",
+        "def attend(scores, values, query_index):\n    import math\n    w = [math.exp(x-max(scores)) for x in scores]\n    return sum(a*b for a,b in zip(w,values))/sum(w)\n",
+        [("首 token 无未来信息",([0,0],[2,8],0),2.0),
+         ("等权",([1,1],[2,8],1),5.0),
+         ("大分数稳定性",([1000,1000],[4,8],1),6.0),
+         ("未来高分被屏蔽",([0,0,1000],[2,6,99],1),4.0),
+         ("非均匀权重",([0,0.6931471805599453],[0,9],1),6.0)]
+    ),
+    ("deep-learning",14):make(
+        "Pre-Norm 首 token 残差分量",
+        "实现 residual_component(x, i, eps)。x 为非空有限数值向量，i 为合法下标，eps 大于零。在首 token 只关注自身且 Q/K/V 和输出投影为单位矩阵的教学模型中，返回第一残差 U 的第 i 分量。LayerNorm 无仿射，使用总体方差。",
+        "先求向量均值、总体方差，再求第 i 项归一化值，最后加回原输入分量。",
+        "residual_component",
+        "def residual_component(x, i, eps):\n    # TODO: LayerNorm 与残差\n    raise NotImplementedError\n",
+        "def residual_component(x, i, eps):\n    mean = sum(x)/len(x)\n    var = sum((v-mean)**2 for v in x)/len(x)\n    return x[i]+(x[i]-mean)/(var+eps)**0.5\n",
+        "def residual_component(x, i, eps):\n    mean = sum(x)/len(x)\n    var = sum((v-mean)**2 for v in x)/len(x)\n    return (x[i]-mean)/(var+eps)**0.5\n",
+        [("正分量",([1,0,0,1],0,0.75),1.5),
+         ("负分量",([1,0,0,1],1,0.75),-0.5),
+         ("常量向量",([3,3,3],1,1e-5),3.0),
+         ("非零均值",([2,4],1,3),4.5),
+         ("单元素",([7],0,1e-5),7.0)]
+    ),
+    ("llm-studio",2):make(
+        "BPE 单轮非重叠合并",
+        "实现 merge_pair(ids, pair, new_id)。ids 为 token ID 列表，pair 为两个 ID 的元组，new_id 为新 ID。返回从左到右非重叠替换后的新列表；单轮不重新匹配新生成的 ID，也不修改输入。",
+        "用下标扫描；匹配相邻两个 ID 时输出新 ID 并前进两位，否则复制一个 ID。",
+        "merge_pair",
+        "def merge_pair(ids, pair, new_id):\n    # TODO: 非重叠扫描\n    raise NotImplementedError\n",
+        "def merge_pair(ids, pair, new_id):\n    out = []\n    i = 0\n    while i < len(ids):\n        if i+1 < len(ids) and (ids[i],ids[i+1]) == pair:\n            out.append(new_id)\n            i += 2\n        else:\n            out.append(ids[i])\n            i += 1\n    return out\n",
+        "def merge_pair(ids, pair, new_id):\n    return [new_id if i+1 < len(ids) and (v,ids[i+1]) == pair else v for i,v in enumerate(ids)]\n",
+        [("三个相同字节",([97,97,97],(97,97),256),[256,97]),
+         ("两个独立匹配",([1,2,1,2],(1,2),256),[256,256]),
+         ("不匹配",([1,3],(1,2),256),[1,3]),
+         ("空输入",([],(1,2),256),[]),
+         ("不递归合并",([1,2,2],(1,2),256),[256,2])]
+    ),
+    ("llm-studio",5):make(
+        "二维 RoPE 相对位置点积",
+        "实现 rope_dot(q, k, m, n, theta)。q 和 k 是二维有限向量，m/n 为位置，theta 为每步旋转弧度。返回 R(m*theta)q 与 R(n*theta)k 的点积。",
+        "可直接旋转两向量，也可只将 k 旋转 (n-m)*theta 后与 q 点积。",
+        "rope_dot",
+        "def rope_dot(q, k, m, n, theta):\n    # TODO: 旋转与相对位置\n    raise NotImplementedError\n",
+        "def rope_dot(q, k, m, n, theta):\n    import math\n    a = (n-m)*theta\n    c,s = math.cos(a),math.sin(a)\n    return q[0]*(k[0]*c-k[1]*s)+q[1]*(k[0]*s+k[1]*c)\n",
+        "def rope_dot(q, k, m, n, theta):\n    import math\n    a = (m+n)*theta\n    c,s = math.cos(a),math.sin(a)\n    return q[0]*(k[0]*c-k[1]*s)+q[1]*(k[0]*s+k[1]*c)\n",
+        [("零位差",((2,3),(4,5),0,0,1),23.0),
+         ("四分之一圈",((1,0),(1,0),0,1,1.5707963267948966),0.0),
+         ("共同平移",((1,0),(1,0),1,2,1.5707963267948966),0.0),
+         ("正位差",((0,1),(1,0),0,1,1.5707963267948966),1.0),
+         ("反向位差",((0,1),(1,0),1,0,1.5707963267948966),-1.0)]
+    ),
+    ("llm-studio",10):make(
+        "KV Cache 账本与矩形掩码",
+        "实现 kv_stats(layers, batch, total, heads, dim, bytes_per, chunk)。所有维度为正整数，1<=chunk<=total。返回 (K/V payload 字节数, 单个注意力矩阵可见元素数)，不计 allocator 或临时张量。",
+        "K 和 V 各一份。当前 query 的绝对位置从 total-chunk 开始，每行可见元素数为绝对位置加一。",
+        "kv_stats",
+        "def kv_stats(layers, batch, total, heads, dim, bytes_per, chunk):\n    # TODO: KV 容量与 offset\n    raise NotImplementedError\n",
+        "def kv_stats(layers, batch, total, heads, dim, bytes_per, chunk):\n    payload = 2*layers*batch*total*heads*dim*bytes_per\n    return payload, sum(total-chunk+i+1 for i in range(chunk))\n",
+        "def kv_stats(layers, batch, total, heads, dim, bytes_per, chunk):\n    return 2*layers*batch*total*heads*dim*bytes_per, chunk*(chunk+1)//2\n",
+        [("原课程 chunk", (2,2,7,4,8,4,3),(7168,18)),
+         ("单 token decode",(2,2,7,4,8,4,1),(7168,7)),
+         ("完整 prefill",(2,2,7,4,8,4,7),(7168,28)),
+         ("更少 KV heads 与字节",(2,2,7,2,8,2,3),(1792,18)),
+         ("最小矩阵",(1,1,1,1,1,2,1),(4,1))]
+    ),
+    ("post-training",3):make(
+        "Rank-1 LoRA 前向",
+        "实现 lora_forward(w, a, b, x, alpha)。w 为 dout×din 整数矩阵，a 为长度 din 的 rank-1 行向量，b 为长度 dout 的列向量，x 长度 din，alpha 为整数。返回列表 W*x+alpha*b*(a*x)。不训练参数、不修改输入。",
+        "先计算标量 a*x，再按输出维度分别计算基础路径与低秩增量；rank=1 所以缩放为 alpha。",
+        "lora_forward",
+        "def lora_forward(w, a, b, x, alpha):\n    # TODO: 基础前向与低秩增量\n    raise NotImplementedError\n",
+        "def lora_forward(w, a, b, x, alpha):\n    ax = sum(v*t for v,t in zip(a,x))\n    return [sum(v*t for v,t in zip(row,x))+alpha*bi*ax for row,bi in zip(w,b)]\n",
+        "def lora_forward(w, a, b, x, alpha):\n    ax = sum(v*t for v,t in zip(a,x))\n    return [alpha*bi*ax for bi in b]\n",
+        [("基础与增量",([[1,0],[0,1]],[1,2],[2,3],[1,2],2),[21,32]),
+         ("B 零初始化",([[1,0],[0,1]],[1,2],[0,0],[1,2],2),[1,2]),
+         ("零缩放",([[2,3]],[1,2],[4],[1,2],0),[8]),
+         ("负增量",([[1]],[2],[-3],[4],1),[-20]),
+         ("非方阵",([[1,2,3],[0,1,0]],[1,0,1],[1,2],[1,2,3],1),[18,10])]
+    ),
+})
+
 def get_exercise(course,number):
     return EXERCISES.get((course,number))
 
-def practice_controls(exercise):
+def practice_controls(exercise, practice_only=False):
     if exercise is None:
         return ""
     h=escape
+    options = '<option value="practice" selected>编程填空与自测</option>' if practice_only else '<option value="example">完整实验</option><option value="practice">编程填空与自测</option>'
+    hidden = "" if practice_only else " hidden"
+    draft_note = "" if practice_only else "切换模式保留本次页面的两个编辑草稿。"
     return f'''<section class="practice-choice">
-<label>学习模式<select data-python-mode aria-label="Python 学习模式"><option value="example">完整实验</option><option value="practice">编程填空与自测</option></select></label>
-<div data-python-practice hidden><h3>{h(exercise["title"])}</h3><p>{h(exercise["task"])}</p>
+<label>学习模式<select data-python-mode aria-label="Python 学习模式">{options}</select></label>
+<div data-python-practice{hidden}><h3>{h(exercise["title"])}</h3><p>{h(exercise["task"])}</p>
 <details><summary>查看提示</summary><p>{h(exercise["hint"])}</p></details>
-<p class="muted">运行公开测试，反馈每组输入的通过或失败。只供学习自测，不是防作弊考试或服务端认证。切换模式保留本次页面的两个编辑草稿。</p></div>
+<p class="muted">运行公开测试，反馈每组输入的通过或失败。只供学习自测，不是防作弊考试或服务端认证。{draft_note}</p></div>
 <textarea hidden data-python-starter>{h(exercise["starter"])}</textarea>
 <textarea hidden data-python-checks>{h(exercise["checks"])}</textarea>
 </section>'''

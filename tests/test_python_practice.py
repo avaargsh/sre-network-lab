@@ -16,6 +16,8 @@ class ExerciseTests(unittest.TestCase):
         self.assertEqual(set(EXERCISES), {
             ("llm-studio",12), ("ai-infra",7), ("post-training",7),
             ("ai-infra",4), ("ai-infra",6), ("ai-infra",13),
+            ("deep-learning",13), ("deep-learning",14), ("llm-studio",2),
+            ("llm-studio",5), ("llm-studio",10), ("post-training",3),
         })
         for (slug,n),e in EXERCISES.items():
             with self.subTest(slug=slug,n=n):
@@ -35,9 +37,20 @@ class ExerciseTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             out=Path(tmp)/"dist"
             subprocess.run([sys.executable,str(COURSE/"courseware/build.py"),"--output",str(out)],check=True,timeout=60)
+            manifest=json.loads((out/"course-manifest.json").read_text())
+            runtimes={(m["id"],row["number"]):row["runtime"] for m in manifest["modules"] for row in m["lessons"]}
+            self.assertEqual(manifest["local_lessons"],11)
+            self.assertEqual(manifest["browser_lessons"],77)
             for (slug,n),e in EXERCISES.items():
                 page=(out/f"{slug}-lesson-{n:02d}.html").read_text()
-                self.assertEqual(page.count("data-python-run "),1)
+                self.assertEqual(page.count("data-python-run "),1, f"{slug}/{n}")
+                if runtimes[(slug,n)]=="local":
+                    self.assertIn("本地真实 PyTorch CPU 实验",page)
+                    self.assertIn('value="practice" selected',page)
+                    self.assertNotIn('value="example"',page)
+                    self.assertIn("仅标准库编程自测",page)
+                else:
+                    self.assertIn('value="example"',page)
                 self.assertIn("data-python-mode",page)
                 self.assertIn("data-python-checks",page)
                 self.assertIn("data-python-starter",page)
