@@ -196,7 +196,17 @@
     }
     return {p,chunkBytes,payload:p*chunkBytes,sentBytes:2*(p-1)*chunkBytes,rows,reduced,frames};
   }
-  if(typeof module!=="undefined"&&module.exports)module.exports={attention,transformer,grpo,bpe,rope,kvCache,lora,dpo,ppo,rooflineLab,memoryLab,batchingLab,ddpLab,tpLab,ppLab,ringLab};
+  function zeroLab(n=8,world=8,layer=1,activation=4,workspace=0,capacity=24){
+    if(![n,world,layer,activation,workspace,capacity].every(Number.isFinite)||!Number.isInteger(n)||n<1||n>16||![1,2,4,8,16].includes(world)||layer<0||layer>n||activation<0||activation>32||workspace<0||workspace>32||capacity<8||capacity>192)throw new RangeError("ZeRO input");
+    const params=n*1e9,stages=Array.from({length:4},(_,stage)=>{
+      const parts={weights:2*params/(stage>=3?world:1),gradients:2*params/(stage>=2?world:1),optimizer:12*params/(stage>=1?world:1)};
+      const persistent=Object.values(parts).reduce((a,b)=>a+b,0),gather=stage===3&&world>1?2*layer*1e9:0;
+      const total=persistent+gather+(activation+workspace)*1e9,headroom=capacity*1e9-total;
+      return {stage,parts,persistent,gather,total,headroom,fits:headroom>=0};
+    });
+    return {n,world,layer,activation,workspace,capacity,stages};
+  }
+  if(typeof module!=="undefined"&&module.exports)module.exports={attention,transformer,grpo,bpe,rope,kvCache,lora,dpo,ppo,rooflineLab,memoryLab,batchingLab,ddpLab,tpLab,ppLab,ringLab,zeroLab};
   if(typeof document==="undefined")return;
   const fmt=v=>Math.abs(v)<.0000005?"0":v.toFixed(3);
   function matrix(title,rows,heat=false){
@@ -405,6 +415,26 @@
         if(f.moves.length){visual.append(matrix("本轮发送：源 rank / 目标 rank / 分片 ID",f.moves.map(v=>[v.from,v.to,v.chunk])));}
         const result=document.createElement("p");result.textContent="全局 SUM 参考："+m.reduced.join(", ")+"。";visual.append(result);
         output.textContent=phaseNames[f.phase]+"；轮次 "+step+" / "+(m.frames.length-1)+"；每 rank payload "+m.payload+" B；每 rank 总发送 "+m.sentBytes+" B，接收相同。已完成 "+f.cells.flat().filter(c=>c.contributors.length===m.p).length+" / "+(m.p*m.p)+" 分片副本。";
+      }else if(el.dataset.coreAi==="zero"){
+        const n=vals[0],layer=Math.min(n,vals[2]);params[2].max=String(n);params[2].value=String(layer);
+        params[2].closest("label").querySelector("output").textContent=String(layer);
+        const m=zeroLab(n,2**vals[1],layer,vals[3],vals[4],vals[5]),gb=1e9;
+        params[1].closest("label").querySelector("output").textContent=String(m.world)+" ranks";
+        const names=["DDP / ZeRO-0","ZeRO-1","ZeRO-2","ZeRO-3 / FULL_SHARD 概念"];
+        const colors=["#176e69","#375b99","#a14b27","#8465a7","#557d8b","#849a97"];
+        const scale=Math.max(m.capacity,...m.stages.map(s=>s.total/gb));
+        for(const s of m.stages){
+          const heading=document.createElement("h4");heading.textContent=names[s.stage]+" · "+fmt(s.total/gb)+" GB";visual.append(heading);
+          const track=document.createElement("div");track.className="memory-track";track.setAttribute("role","img");track.setAttribute("aria-label",names[s.stage]+" 分项预算");
+          const parts=[s.parts.weights/gb,s.parts.gradients/gb,s.parts.optimizer/gb,s.gather/gb,m.activation,m.workspace];
+          const labels=["权重","梯度","master + Adam","额外完整层","激活","额外空间"];
+          parts.forEach((v,i)=>{const bar=document.createElement("span");bar.style.width=(100*v/scale)+"%";bar.style.backgroundColor=colors[i];bar.title=labels[i]+" "+fmt(v)+" GB";track.append(bar);});
+          const marker=document.createElement("span");marker.className="memory-capacity";marker.style.left=(100*m.capacity/scale)+"%";track.append(marker);visual.append(track);
+          const list=document.createElement("dl");list.className="memory-parts";
+          parts.forEach((v,i)=>{const dt=document.createElement("dt"),dd=document.createElement("dd"),dot=document.createElement("span");dot.style.backgroundColor=colors[i];dt.append(dot,document.createTextNode(labels[i]));dd.textContent=fmt(v)+" GB";list.append(dt,dd);});visual.append(list);
+          const note=document.createElement("p");note.textContent="持久 "+fmt(s.persistent/gb)+" GB；剩余 "+fmt(s.headroom/gb)+" GB；"+(s.fits?"理论预算内":"理论预算不足");visual.append(note);
+        }
+        output.textContent="持久 GB ["+m.stages.map(s=>fmt(s.persistent/gb)).join(", ")+"]；ZeRO-3 保守总预算 "+fmt(m.stages[3].total/gb)+" GB；"+(m.stages[3].fits?"理论预算内":"理论预算不足")+"。";
       }else if(el.dataset.coreAi==="grpo"){
         const m=grpo(...vals);
         visual.append(matrix("四个回答的奖励",[m.rewards]),matrix("组内相对优势",[m.advantages]));
@@ -417,7 +447,7 @@
       }
     }
     el.addEventListener("input",render);el.addEventListener("change",render);
-    el.querySelector("[data-ai-reset]").addEventListener("click",()=>{params.forEach(p=>{if(el.dataset.coreAi==="kv-cache"&&p===params[1])p.max="32";if(el.dataset.coreAi==="ring"&&p===params[2])p.max="14";p.value=p.defaultValue;});el.querySelectorAll("[data-kv-heads],[data-kv-bytes],[data-tp-mode]").forEach(s=>s.selectedIndex=0);if(check)check.checked=check.defaultChecked;if(stage)stage.selectedIndex=0;const sample=el.querySelector("[data-bpe-sample]");if(sample)sample.selectedIndex=0;render();});
+    el.querySelector("[data-ai-reset]").addEventListener("click",()=>{params.forEach(p=>{if(el.dataset.coreAi==="kv-cache"&&p===params[1])p.max="32";if(el.dataset.coreAi==="ring"&&p===params[2])p.max="14";if(el.dataset.coreAi==="zero"&&p===params[2])p.max="16";p.value=p.defaultValue;});el.querySelectorAll("[data-kv-heads],[data-kv-bytes],[data-tp-mode]").forEach(s=>s.selectedIndex=0);if(check)check.checked=check.defaultChecked;if(stage)stage.selectedIndex=0;const sample=el.querySelector("[data-bpe-sample]");if(sample)sample.selectedIndex=0;render();});
     el.querySelector("[data-ai-controls]").hidden=false;render();
   });
 })();
