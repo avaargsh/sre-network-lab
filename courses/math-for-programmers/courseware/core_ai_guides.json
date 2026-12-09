@@ -870,5 +870,47 @@
     "exercise": "比较双轮与单轮、关闭掩码和缩短上限；改变助手正确 logit，解释同一模型概率下不同 mask 的分母。",
     "answer": "双轮有5个助手目标，单轮3个；关闭掩码双轮有13个非 padding 目标。双轮至少13个预测位置，低于此值拒绝。固定验证掩码才可比较模型。",
     "model_note": "输入及默认标签严格沿用第01讲 format_chat；CE 为新增独立四候选教学算例，第02讲真实 CPU 训练保留。"
+  },
+  {
+    "module": "post-training",
+    "number": 4,
+    "title": "QLoRA 概念：分组 INT4、反量化与元数据",
+    "lab": "qlora",
+    "hook": "权重用四位保存，不等于训练时所有计算和所有显存都只占四位。",
+    "diagram": [
+      "分组最大绝对值 → scale",
+      "round/clamp → 4-bit code → nibble packing",
+      "反量化 → 误差与实际存储账本"
+    ],
+    "steps": [
+      "按原 Notebook 对称均匀 INT4：每组 scale=max(|w|)/7，全零组取1。",
+      "q=clip(round(w/scale),−7,7)，code=q+7；Python round 使用最近偶数处理精确半整数。",
+      "每两个 code 打包一个 byte；奇数长度补低 nibble=7，但反量化仅取真实 count。",
+      "从 packed 解码并计算 w_hat=(code−7)×scale；最近舍入使单组绝对误差≤scale/2（浮点容差）。",
+      "每组 packed ceil(n/2) B + 4 B scale；另有长度、布局等未计元数据。冻结低位基座、训练独立高精度 adapter 是 QLoRA 的概念路径，本实验不实现 NF4。"
+    ],
+    "worked": "原向量 [-1.2,-0.3,0,0.26,1.0,1.4,-0.9]，全组 scale≈0.2。7个 FP32 权重28 B，packed4 B，加一个 scale 共8 B（不含长度/布局）。若每个权重单独成组，7个 packed 字节加28 B scale，共35 B。",
+    "pre": {
+      "question": "4-bit 权重是否意味着矩阵乘法必然使用 4-bit 算术？",
+      "options": [
+        "是",
+        "否"
+      ],
+      "correct": 1,
+      "explanation": "存储 dtype 与计算 dtype 是两件事，反量化及计算精度另行决定。"
+    },
+    "post": {
+      "question": "缩小每组权重数量，是否一定进一步节省总存储？",
+      "options": [
+        "是",
+        "否"
+      ],
+      "correct": 1,
+      "explanation": "scale 数与每组尾部填充可能增加。"
+    },
+    "boundary": "复用原均匀 INT4（-7..7，15个有效 code），非 NF4 或实际 bitsandbytes；未实现 double quantization、真实 adapter 训练、GPU kernel 或显存峰值。scale 用浮点数计算，仅以4 B 记预算；真实 scale 精度、长度、对齐和工作区另计。",
+    "exercise": "将离群值倍率调到5，比较全组与细分组的误差、packed 和 scale 字节；验证全零权重。",
+    "answer": "全组的最大值上升可能放大其他项误差；较细分组可减小部分步长却增加元数据。全零组 scale=1，反量化全零。",
+    "model_note": "单组默认与原 quantize/dequantize 一致；分组扩展仅用于教学。"
   }
 ]
