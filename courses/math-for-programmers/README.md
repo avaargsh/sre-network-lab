@@ -252,3 +252,5 @@ AI Infra 第 10 讲新增 ZeRO-0/1/2/3 持久状态分片对照、最大完整�
 AI Infra 第13讲新增 Paged KV 物理块映射、接纳拒绝、释放重用、尾部舍入与生成预留预算。180组输入（1080个状态）对照原 Notebook Pool；固定32层、8 KV heads、16 tokens/block。保留原在线 Python；不模拟真实 vLLM/Paged Attention kernel、GPU 或生产调度。
 
 AI Infra 第14讲新增 SGLang 前缀 trie、共享分支、最长连续 token 匹配、tenant/model/adapter 命名空间及每请求 token 命中率。96组设置与原 Notebook Prefix 对照，保留在线 Python 与下载。仅为逐 token trie，不是压缩 radix tree、真实 KV 生命周期或实际 SGLang 性能；作用域演示不等同生产授权边界。
+
+AI Infra 第18讲加入综合推理调度实验：预热共享前缀、KV 私有预算、FIFO 队首阻塞、动态接纳、逐 tick prefill/decode、拒绝与请求指标。原发布与恢复 gate 代码不变；新增独立 Python 时间戳参考，176 组设置全状态对照，在线 Python 同时执行两段。模拟 tick 禁止作为真实发布延迟证据。
