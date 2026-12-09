@@ -254,3 +254,5 @@ AI Infra 第13讲新增 Paged KV 物理块映射、接纳拒绝、释放重用�
 AI Infra 第14讲新增 SGLang 前缀 trie、共享分支、最长连续 token 匹配、tenant/model/adapter 命名空间及每请求 token 命中率。96组设置与原 Notebook Prefix 对照，保留在线 Python 与下载。仅为逐 token trie，不是压缩 radix tree、真实 KV 生命周期或实际 SGLang 性能；作用域演示不等同生产授权边界。
 
 AI Infra 第18讲加入综合推理调度实验：预热共享前缀、KV 私有预算、FIFO 队首阻塞、动态接纳、逐 tick prefill/decode、拒绝与请求指标。原发布与恢复 gate 代码不变；新增独立 Python 时间戳参考，176 组设置全状态对照，在线 Python 同时执行两段。模拟 tick 禁止作为真实发布延迟证据。
+
+Post-Training 第01讲新增 Chat Template 因果位移、助手正文/EOS 掩码、padding、拒绝截断、有效目标 CE 交互。272 组设置对照原 format_chat 与独立四候选概率参考，保留第01讲标准库在线 Python 与第02讲原本地真实 CPU GRU 训练。四候选 CE 不代表真实模型输出。
