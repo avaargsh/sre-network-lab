@@ -60,6 +60,51 @@ EXERCISES={
     )
 }
 
+EXERCISES.update({
+    ("ai-infra",4):make(
+        "Roofline 理论吞吐上界",
+        "实现 roofline(m, n, k, b, peak, bw)。输入正整数矩阵维度和每元素字节数、正数峰值 TFLOP/s 与带宽 GB/s。假设 A/B 各读一次、C 写一次且不读旧 C，返回理论上界 TFLOP/s。",
+        "F=2*m*n*k，Q=(m*k+k*n+m*n)*b；带宽乘算术强度后除以 1000，再与峰值取较小值。",
+        "roofline",
+        "def roofline(m, n, k, b, peak, bw):\n    # TODO: 统一单位并计算上界\n    raise NotImplementedError\n",
+        "def roofline(m, n, k, b, peak, bw):\n    intensity = 2*m*n*k / ((m*k+k*n+m*n)*b)\n    return min(peak, bw*intensity/1000)\n",
+        "def roofline(m, n, k, b, peak, bw):\n    intensity = 2*m*n*k / ((m*k+k*n+m*n)*b)\n    return min(peak, bw*intensity)\n",
+        [("计算受限",(1024,1024,1024,2,100,1000),100.0),
+         ("小矩阵带宽受限",(2,2,2,2,100,1000),2/3),
+         ("FP32 流量翻倍",(2,2,2,4,100,1000),1/3),
+         ("交点",(3,3,3,2,1,1000),1.0),
+         ("非方阵",(1,2,4,2,100,500),2/7)]
+    ),
+    ("ai-infra",6):make(
+        "单 Rank Adam 训练显存预算",
+        "实现 budget(params, grad_bytes, master, activation_gib, extra_gib)。params 为非负整数参数个数，grad_bytes 为 2 或 4，master 为是否保留 FP32 master 权重；BF16 权重 2 B，Adam m/v 各 4 B。返回加上非负激活与额外预算后的 GiB。",
+        "按字节汇总每参数持久状态，除以 2**30，再加已用 GiB 表示的两项预算。此结果不是实测峰值。",
+        "budget",
+        "def budget(params, grad_bytes, master, activation_gib, extra_gib):\n    # TODO: 分项账本和单位转换\n    raise NotImplementedError\n",
+        "def budget(params, grad_bytes, master, activation_gib, extra_gib):\n    persistent = params*(2+grad_bytes+8+(4 if master else 0))\n    return persistent/2**30 + activation_gib + extra_gib\n",
+        "def budget(params, grad_bytes, master, activation_gib, extra_gib):\n    return params*(2+grad_bytes+8+(4 if master else 0))/10**9 + activation_gib + extra_gib\n",
+        [("默认 7B",(7_000_000_000,2,True,0,0),112_000_000_000/2**30),
+         ("无 master",(2**30,2,False,0,0),12.0),
+         ("FP32 梯度",(2**30,4,True,0,0),18.0),
+         ("激活与额外预算",(2**30,2,True,2,1),19.0),
+         ("零参数",(0,2,False,0.5,1),1.5)]
+    ),
+    ("ai-infra",13):make(
+        "Paged KV 块容量接纳",
+        "实现 admit(prompt, reserve, free_blocks)。输入非负整数 prompt/reserve token 数和空闲块数；每块 16 tokens。容量足够时返回 (需要块数, 剩余块数)，不足返回 None。零 token 需要零块。只计算教学账本，不分配真实 GPU 显存。",
+        "先把 prompt 与生成预留相加，向上取整；一次比较总需求和空闲块数，不允许部分接纳。",
+        "admit",
+        "def admit(prompt, reserve, free_blocks):\n    # TODO: 计算需要块数并判断容量\n    raise NotImplementedError\n",
+        "def admit(prompt, reserve, free_blocks):\n    need = (prompt+reserve+15)//16\n    return (need, free_blocks-need) if need <= free_blocks else None\n",
+        "def admit(prompt, reserve, free_blocks):\n    need = (prompt+reserve)//16\n    return (need, free_blocks-need) if need <= free_blocks else None\n",
+        [("33 tokens",(33,0,8),(3,5)),
+         ("预留生成",(33,32,8),(5,3)),
+         ("恰好填满",(64,16,5),(5,0)),
+         ("容量不足",(16,1,1),None),
+         ("零 token",(0,0,0),(0,0))]
+    ),
+})
+
 def get_exercise(course,number):
     return EXERCISES.get((course,number))
 

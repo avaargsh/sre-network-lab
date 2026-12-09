@@ -60,7 +60,7 @@ def main():
                 assert not errors,errors
                 assert not external,external
                 browser.close()
-                print("3 real Wasm coding exercises, 9 grading runs, zero external requests PASS")
+                print(f"{len(EXERCISES)} real Wasm coding exercises, {3*len(EXERCISES)} grading runs, zero external requests PASS")
         finally:
             server.shutdown();thread.join(timeout=5)
 if __name__=="__main__":main()
