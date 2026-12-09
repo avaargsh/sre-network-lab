@@ -17,7 +17,11 @@ def lab(g):
     elif kind=="transformer":
         stages=["输入 X","第一次 LayerNorm","Head 1","Head 2","拼接与输出投影","第一残差 U","第二次 LayerNorm","FFN 增量","最终输出 Y"]
         controls=control("FFN 增量缩放",0,2,.1,1)+'<label>计算阶段<select data-ai-stage>'+''.join(f'<option value="{i}">{H(s)}</option>' for i,s in enumerate(stages))+'</select></label>'
-    else:
+    elif kind=="bpe":
+        controls=control("训练合并轮数",0,8,1,8)+'<label>测试文本<select data-bpe-sample><option>low lower</option><option>slow</option><option>低🧠</option><option value="">空字符串</option></select></label>'
+    elif kind=="rope":
+        controls=control("Query 位置 m",0,110,1,0)+control("Key 位置 n",0,110,1,5)
+    elif kind=="grpo":
         controls=''.join(control(f"回答 {i+1} 奖励",0,1,.1,v) for i,v in enumerate([1,0,1,0]))
     return f'<div class="math-lab" data-core-ai="{kind}"><p>先预测变化，再调整参数。默认设置与原 Notebook 数值一致。</p><div data-ai-controls hidden>{controls}<button type="button" data-ai-reset>重置</button></div><div class="ai-visual" data-ai-visual></div><p data-ai-result aria-live="polite">启用 JavaScript 查看交互计算，或运行原 Notebook。</p><p class="muted">{H(g["boundary"])}</p></div>'
 

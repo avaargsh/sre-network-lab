@@ -34,7 +34,50 @@
     const m=mean(rewards),sd=Math.sqrt(mean(rewards.map(r=>(r-m)**2)));
     return {rewards,mean:m,std:sd,advantages:rewards.map(r=>(r-m)/(sd+1e-8))};
   }
-  if(typeof module!=="undefined"&&module.exports)module.exports={attention,transformer,grpo};
+  function bpe(steps=8,text="low lower"){
+    if(!Number.isInteger(steps)||steps<0||steps>8||typeof text!=="string"||text.length>200)throw new RangeError("BPE input");
+    const enc=new TextEncoder(),dec=new TextDecoder(),bytes=s=>Array.from(enc.encode(s));
+    const vocab=Array.from({length:256},(_,i)=>[i]);
+    let docs=[...Array(6).fill("low lower lowest"),...Array(3).fill("slow low")].map(bytes);
+    const merges=[],history=[];
+    function merge(seq,pair,id){
+      const out=[];
+      for(let i=0;i<seq.length;){
+        if(seq[i]===pair[0]&&seq[i+1]===pair[1]){out.push(id);i+=2;}
+        else out.push(seq[i++]);
+      }
+      return out;
+    }
+    for(let step=0;step<steps;step++){
+      const counts=new Map();
+      docs.forEach(seq=>{for(let i=0;i+1<seq.length;i++){const key=seq[i]+","+seq[i+1];counts.set(key,(counts.get(key)||0)+1);}});
+      const ranked=[...counts].map(([key,count])=>({pair:key.split(",").map(Number),count})).sort((a,b)=>b.count-a.count||a.pair[0]-b.pair[0]||a.pair[1]-b.pair[1]);
+      if(!ranked.length)break;
+      const {pair,count}=ranked[0],id=256+step;
+      vocab[id]=vocab[pair[0]].concat(vocab[pair[1]]);
+      const before=docs.reduce((n,s)=>n+s.length,0);
+      docs=docs.map(s=>merge(s,pair,id));
+      merges.push([pair,id]);history.push({pair,id,count,before,after:docs.reduce((n,s)=>n+s.length,0)});
+    }
+    const original=bytes(text);let ids=original;
+    for(const [pair,id] of merges)ids=merge(ids,pair,id);
+    return {merges,history,ids,original,decoded:dec.decode(Uint8Array.from(ids.flatMap(id=>vocab[id]))),tokens:ids.map(id=>({id,bytes:vocab[id]}))};
+  }
+  function rope(m=0,n=5){
+    if(!Number.isInteger(m)||!Number.isInteger(n)||Math.abs(m)>200||Math.abs(n)>200)throw new RangeError("position");
+    const q=[1,2,-1,.3],k=[.7,-1,4,.2];
+    const rotate=(v,pos)=>{
+      const out=[];
+      for(let i=0;i<v.length;i+=2){
+        const angle=pos/10000**(i/v.length),c=Math.cos(angle),s=Math.sin(angle);
+        out.push(v[i]*c-v[i+1]*s,v[i]*s+v[i+1]*c);
+      }
+      return out;
+    };
+    const qr=rotate(q,m),kr=rotate(k,n);
+    return {q,k,qr,kr,score:dot(qr,kr),relative:dot(q,rotate(k,n-m)),delta:n-m};
+  }
+  if(typeof module!=="undefined"&&module.exports)module.exports={attention,transformer,grpo,bpe,rope};
   if(typeof document==="undefined")return;
   const fmt=v=>Math.abs(v)<.0000005?"0":v.toFixed(3);
   function matrix(title,rows,heat=false){
@@ -63,7 +106,31 @@
         const states=[["输入 X",m.x],["第一次 LayerNorm",m.normalized],["Head 1",m.heads[0]],["Head 2",m.heads[1]],["拼接与单位输出投影",m.mixed],["残差 U=X+MHA",m.residual],["第二次 LayerNorm",m.normalized2],["FFN 增量",m.ffn],["最终 Y=U+FFN",m.output]];
         visual.append(matrix(states[Number(stage.value)][0],states[Number(stage.value)][1]));
         output.textContent="第一个 token 的最终输出："+m.output[0].map(fmt).join(", ")+"；FFN 缩放："+vals[0]+"。";
-      }else{
+      }else if(el.dataset.coreAi==="bpe"){
+        const sample=el.querySelector("[data-bpe-sample]").value;
+        const m=bpe(vals[0],sample);
+        if(m.history.length)visual.append(matrix("训练合并记录：左 ID / 右 ID / 新 ID / 频次 / 合并前后 token 数",m.history.map(r=>[...r.pair,r.id,r.count,r.before,r.after])));
+        const tokens=document.createElement("div");tokens.className="bpe-tokens";
+        m.tokens.forEach(t=>{const s=document.createElement("span");s.textContent="ID "+t.id+" · "+t.bytes.map(b=>b.toString(16).padStart(2,"0")).join(" ");tokens.append(s);});
+        visual.append(tokens);
+        output.textContent="原始 UTF-8 字节 "+m.original.length+"；编码 token "+m.ids.length+"；解码："+m.decoded;
+      }else if(el.dataset.coreAi==="rope"){
+        const m=rope(...vals);
+        visual.append(matrix("旋转后的 Q / K（两组二维分量）",[m.qr,m.kr]));
+        const ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg");
+        svg.setAttribute("viewBox","0 0 300 220");svg.setAttribute("role","img");svg.setAttribute("aria-label","第一组二维 Q K 旋转向量");
+        const shape=(tag,attrs)=>{const e=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,v));svg.append(e);return e;};
+        shape("line",{x1:20,y1:110,x2:280,y2:110,stroke:"#849a97"});
+        shape("line",{x1:150,y1:10,x2:150,y2:210,stroke:"#849a97"});
+        [[m.q,"#176e69",true],[m.k,"#a14b27",true],[m.qr,"#176e69",false],[m.kr,"#a14b27",false]].forEach(([v,color,dash])=>{
+          const x=150+v[0]*40,y=110-v[1]*40;
+          shape("line",{x1:150,y1:110,x2:x,y2:y,stroke:color,"stroke-width":dash?1.5:3,"stroke-dasharray":dash?"4 4":"none"});
+          shape("circle",{cx:x,cy:y,r:dash?2:4,fill:color});
+        });
+        visual.append(svg);
+        const caption=document.createElement("p");caption.textContent="绿色 Q、棕色 K；虚线为原始向量，实线为旋转向量。图仅展示第一对分量，点积使用完整四维。";visual.append(caption);
+        output.textContent="位差 n−m="+m.delta+"；旋转点积 "+fmt(m.score)+"；相对旋转点积 "+fmt(m.relative)+"。";
+      }else if(el.dataset.coreAi==="grpo"){
         const m=grpo(...vals);
         visual.append(matrix("四个回答的奖励",[m.rewards]),matrix("组内相对优势",[m.advantages]));
         const bars=document.createElement("div");bars.className="ai-bars";
@@ -75,7 +142,7 @@
       }
     }
     el.addEventListener("input",render);el.addEventListener("change",render);
-    el.querySelector("[data-ai-reset]").addEventListener("click",()=>{params.forEach(p=>p.value=p.defaultValue);if(check)check.checked=check.defaultChecked;if(stage)stage.selectedIndex=0;render();});
+    el.querySelector("[data-ai-reset]").addEventListener("click",()=>{params.forEach(p=>p.value=p.defaultValue);if(check)check.checked=check.defaultChecked;if(stage)stage.selectedIndex=0;const sample=el.querySelector("[data-bpe-sample]");if(sample)sample.selectedIndex=0;render();});
     el.querySelector("[data-ai-controls]").hidden=false;render();
   });
 })();
