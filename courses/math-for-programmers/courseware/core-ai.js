@@ -206,7 +206,27 @@
     });
     return {n,world,layer,activation,workspace,capacity,stages};
   }
-  if(typeof module!=="undefined"&&module.exports)module.exports={attention,transformer,grpo,bpe,rope,kvCache,lora,dpo,ppo,rooflineLab,memoryLab,batchingLab,ddpLab,tpLab,ppLab,ringLab,zeroLab};
+  function pagedLab(n=8,a=33,b=80,c=1,retry=48,reserve=0){
+    if(![n,a,b,c,retry,reserve].every(Number.isInteger)||n<2||n>16||![a,b,c,retry].every(v=>v>=1&&v<=128)||reserve<0||reserve>32)throw new RangeError("paged input");
+    const perToken=2*32*8*128*2,block=16,blockBytes=block*perToken;
+    const held={},frames=[];
+    function snapshot(status,message){
+      const state=Object.fromEntries(Object.entries(held).map(([k,v])=>[k,{tokens:v.tokens,blocks:[...v.blocks]}]));
+      const used=Object.values(state).reduce((s,r)=>s+r.blocks.length,0),tokens=Object.values(state).reduce((s,r)=>s+r.tokens,0);
+      frames.push({status,message,held:state,free:n-used,unused:used*block-tokens,allocatedBytes:used*blockBytes,payloadBytes:tokens*perToken});
+    }
+    function admit(key,tokens){
+      if(held[key]){snapshot("skipped",key+" 已持有分片，不重复接纳");return;}
+      const occupied=new Set(Object.values(held).flatMap(r=>r.blocks)),free=Array.from({length:n},(_,i)=>i).filter(i=>!occupied.has(i)),need=Math.ceil(tokens/block);
+      if(need>free.length){snapshot("rejected",key+" 需 "+need+" 块，可用 "+free.length+" 块：未接纳");return;}
+      held[key]={tokens,blocks:free.slice(0,need)};snapshot("admitted",key+" 接纳 "+need+" 块");
+    }
+    snapshot("initial","初始空池");admit("a",a+reserve);admit("b",b+reserve);admit("c",c+reserve);
+    if(held.a){delete held.a;snapshot("released","释放 a 的全部块");}else snapshot("skipped","a 未被接纳，无块可释放");
+    admit("c",retry+reserve);
+    return {n,perToken,block,blockBytes,frames};
+  }
+  if(typeof module!=="undefined"&&module.exports)module.exports={attention,transformer,grpo,bpe,rope,kvCache,lora,dpo,ppo,rooflineLab,memoryLab,batchingLab,ddpLab,tpLab,ppLab,ringLab,zeroLab,pagedLab};
   if(typeof document==="undefined")return;
   const fmt=v=>Math.abs(v)<.0000005?"0":v.toFixed(3);
   function matrix(title,rows,heat=false){
@@ -435,6 +455,23 @@
           const note=document.createElement("p");note.textContent="持久 "+fmt(s.persistent/gb)+" GB；剩余 "+fmt(s.headroom/gb)+" GB；"+(s.fits?"理论预算内":"理论预算不足");visual.append(note);
         }
         output.textContent="持久 GB ["+m.stages.map(s=>fmt(s.persistent/gb)).join(", ")+"]；ZeRO-3 保守总预算 "+fmt(m.stages[3].total/gb)+" GB；"+(m.stages[3].fits?"理论预算内":"理论预算不足")+"。";
+      }else if(el.dataset.coreAi==="paged"){
+        const m=pagedLab(vals[0],vals[1],vals[2],vals[3],vals[4],vals[5]),f=m.frames[vals[6]];
+        const events=document.createElement("ol");events.className="paged-events";
+        m.frames.forEach((event,i)=>{const li=document.createElement("li");li.textContent=event.message;if(i===vals[6])li.setAttribute("aria-current","step");events.append(li);});visual.append(events);
+        const pool=document.createElement("div");pool.className="paged-blocks";pool.setAttribute("aria-label","物理 KV 块池");
+        for(let i=0;i<m.n;i++){
+          const item=document.createElement("div"),entry=Object.entries(f.held).find(([,r])=>r.blocks.includes(i));
+          item.className="paged-block";item.dataset.owner=entry?entry[0]:"free";
+          let slots=0;if(entry){const r=entry[1];slots=Math.min(m.block,r.tokens-r.blocks.indexOf(i)*m.block);}
+          const label=document.createElement("strong");label.textContent="P"+i+" · "+(entry?entry[0].toUpperCase():"空闲");
+          const detail=document.createElement("span");detail.textContent=slots+"/"+m.block+" 预算槽";
+          const bar=document.createElement("div"),fill=document.createElement("span");bar.className="paged-fill";fill.style.width=100*slots/m.block+"%";bar.append(fill);
+          item.append(label,detail,bar);pool.append(item);
+        }
+        visual.append(pool);
+        const map=document.createElement("ul");Object.entries(f.held).forEach(([key,r])=>{const li=document.createElement("li");li.textContent=key.toUpperCase()+" 逻辑块 → "+r.blocks.map(id=>"P"+id).join(", ")+"；预算 "+r.tokens+" tokens";map.append(li);});visual.append(map);
+        output.textContent="第 "+vals[6]+" 步："+f.message+"；已分配 "+(m.n-f.free)+" / "+m.n+" 块；空闲 "+f.free+"；尾部未用 "+f.unused+" token 槽；分配 "+fmt(f.allocatedBytes/2**20)+" MiB；每 token "+m.perToken/1024+" KiB。";
       }else if(el.dataset.coreAi==="grpo"){
         const m=grpo(...vals);
         visual.append(matrix("四个回答的奖励",[m.rewards]),matrix("组内相对优势",[m.advantages]));
