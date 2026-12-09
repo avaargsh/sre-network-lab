@@ -263,7 +263,27 @@
     }
     return {pool,slots,cache,compatible,pinned,requests,frames,makespan:clock,peakBlocks};
   }
-  if(typeof module!=="undefined"&&module.exports)module.exports={attention,transformer,grpo,bpe,rope,kvCache,lora,dpo,ppo,rooflineLab,memoryLab,batchingLab,ddpLab,tpLab,ppLab,ringLab,zeroLab,pagedLab,prefixLab,servingLab};
+  function sftLab(multi=1,limit=16,score=0,mask=true){
+    if(![0,1].includes(multi)||!Number.isInteger(limit)||limit<4||limit>20||!Number.isInteger(score)||score<0||score>3||typeof mask!=="boolean")throw new RangeError("SFT input");
+    const turns=[["user",[1,2]],["assistant",[3,4]],...(multi?[["user",[7]],["assistant",[8]]]:[])];
+    const ids=[],supervised=[],roles=[];
+    for(const [role,body] of turns){
+      ids.push(role==="user"?90:91,...body,92);
+      supervised.push(false,...Array(body.length+1).fill(role==="assistant"));
+      roles.push("role",...Array(body.length).fill(role),role+" EOS");
+    }
+    const required=ids.length-1;
+    if(required>limit)return {rejected:true,required,rows:[],labels:[],valid:0,loss:null};
+    while(ids.length<limit+1){ids.push(93);supervised.push(false);roles.push("padding");}
+    const rows=ids.slice(0,-1).map((input,i)=>{
+      const next=ids[i+1],assistant=supervised[i+1],keep=mask?assistant:next!==93;
+      const targetScore=assistant?score:0,loss=keep?Math.log1p(3*Math.exp(-targetScore)):null;
+      return {input,next,role:roles[i+1],label:keep?next:-100,loss};
+    });
+    const labels=rows.map(r=>r.label),valid=labels.filter(v=>v!==-100).length;
+    return {rejected:false,required,rows,labels,valid,loss:rows.reduce((s,r)=>s+(r.loss??0),0)/valid};
+  }
+  if(typeof module!=="undefined"&&module.exports)module.exports={attention,transformer,grpo,bpe,rope,kvCache,lora,dpo,ppo,rooflineLab,memoryLab,batchingLab,ddpLab,tpLab,ppLab,ringLab,zeroLab,pagedLab,prefixLab,servingLab,sftLab};
   if(typeof document==="undefined")return;
   const fmt=v=>Math.abs(v)<.0000005?"0":v.toFixed(3);
   function matrix(title,rows,heat=false){
@@ -546,6 +566,21 @@
         const rb=results.createTBody();m.requests.forEach(r=>{const tr=rb.insertRow();[r.id,r.hit,r.blocks,r.rejected?"拒绝":r.admitted,r.ttft??"—",r.end===null?"—":r.end-r.arrival].forEach(v=>{tr.insertCell().textContent=String(v);});});visual.append(results);
         const hits=m.requests.filter(r=>!r.rejected).reduce((s,r)=>s+r.hit,0),prompt=m.requests.filter(r=>!r.rejected).reduce((s,r)=>s+r.prompt,0);
         output.textContent="总时长 "+m.makespan+" ticks；峰值 "+m.peakBlocks+"/"+m.pool+" 块；完成 "+m.requests.filter(r=>r.end!==null).length+" / "+m.requests.length+"；已接纳请求 prompt 命中 "+hits+" / "+prompt+" tokens。";
+      }else if(el.dataset.coreAi==="sft"){
+        const m=sftLab(vals[0],vals[1],vals[2],check.checked);
+        if(m.rejected){
+          output.textContent="拒绝截断：至少需要 "+m.required+" 个预测位置；有效标签 0；loss 未定义。";
+        }else{
+          const table=document.createElement("table");table.className="batch-metrics";table.setAttribute("aria-label","因果位移后的监督标签");
+          const head=table.createTHead().insertRow();
+          ["位置","输入","下一 token","目标角色","label","CE"].forEach(v=>{const th=document.createElement("th");th.textContent=v;th.scope="col";head.append(th);});
+          const body=table.createTBody();
+          m.rows.forEach((r,i)=>{const tr=body.insertRow();tr.dataset.supervised=String(r.label!==-100);
+            [i,r.input,r.next,r.role,r.label,r.loss===null?"—":fmt(r.loss)].forEach(v=>{const td=tr.insertCell();td.textContent=String(v);});});
+          const scroll=document.createElement("div");scroll.className="batch-scroll";scroll.append(table);visual.append(scroll);
+          const note=document.createElement("p");note.textContent="90=USER、91=ASSISTANT、92=EOS、93=PAD。CE 使用独立四候选教学分布：目标 logit 为滑块值（仅助手目标），其余三个为0。此分布不是原 GRU 的输出。";visual.append(note);
+          output.textContent="有效标签 "+m.valid+" / "+m.rows.length+"；平均 CE "+fmt(m.loss)+"；标签序列 ["+m.labels.filter(v=>v!==-100).join(", ")+"]。";
+        }
       }else if(el.dataset.coreAi==="grpo"){
         const m=grpo(...vals);
         visual.append(matrix("四个回答的奖励",[m.rewards]),matrix("组内相对优势",[m.advantages]));
