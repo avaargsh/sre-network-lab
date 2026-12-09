@@ -69,6 +69,8 @@ def render_lesson(slug,title,rows,row,page,with_slides=False):
     prev=f'<a href="{rows[n-2]["page"]}">← 上一课</a>' if n>1 else f'<a href="course-{slug}.html">← 模块目录</a>'
     nxt=f'<a href="{rows[n]["page"]}">下一课 →</a>' if n<len(rows) else f'<a href="course-{slug}.html">模块目录 →</a>'
     presentation=(f'<div class="lesson-actions"><a class="primary" href="decks/{slug}/#/lesson-{n:02d}">打开 Slidev 课件 ↗</a><a class="secondary" href="decks/{slug}/#/presenter/lesson-{n:02d}">讲师模式</a></div>' if with_slides else '')
+    if with_slides and intro:
+        presentation+=f'<div class="lesson-actions"><a class="primary" href="decks/{slug}/#/derive-{n:02d}">逐步推导课件</a><a class="secondary" href="decks/{slug}/#/presenter/derive-{n:02d}">推导讲师模式</a><a class="secondary" href="decks/{slug}/#/worked-{n:02d}">手算与课堂检测</a></div>'
     body=f'''<div class="lesson-layout"><aside class="sidebar"><a class="back" href="learning-path.html">← 全部课程</a><a class="back" href="course-{slug}.html">← {H(title)}</a><p class="eyebrow">LESSON {n:02d} / {len(rows)}</p><h2>{H(row["title"])}</h2><p>{H(badge(row["runtime"]))}</p><a class="download" href="{H(row["download"])}" download>↓ 下载原始 Notebook</a><p><a href="#practice">跳到实验 ↓</a></p></aside>
 <main id="main" class="lesson-main"><div class="lesson-top"><div><p class="eyebrow">{H(title)} / 第 {n:02d} 课</p><h1>{H(row["title"])}</h1><p class="muted">{H(row["module"])} · {H(badge(row["runtime"]))}</p></div>{presentation}</div>
 {"".join(blocks)}<div class="lesson-end"><button type="button" class="primary" id="complete" aria-pressed="false">标记本课完成</button><nav aria-label="前后课程">{prev}{nxt}</nav></div></main></div>'''

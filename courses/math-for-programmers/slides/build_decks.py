@@ -18,6 +18,39 @@ DIST=SLIDES.parent/"dist"
 COURSES=SLIDES.parent.parent
 SPECS={"ai-foundations":11,"deep-learning":16,"llm-studio":13,"post-training":12,"ai-infra":18}
 
+def teaching_guides(slug):
+    rows=json.loads((SLIDES.parent/"courseware/core_ai_guides.json").read_text(encoding="utf-8"))
+    selected=[g for g in rows if g["module"]==slug]
+    if len({g["number"] for g in selected})!=len(selected):
+        raise ValueError(f"duplicate core AI teaching guide: {slug}")
+    return {g["number"]:g for g in selected}
+
+def guide_slides(g,row):
+    """Append two teaching slides without changing lesson/practice ordering."""
+    tag=f'{g["number"]:02d}'
+    steps="\n".join(f'<li v-click>{escape(step)}</li>' for step in g["steps"])
+    quiz=g["post"]
+    choices=" · ".join(f'{i+1}. {escape(option)}' for i,option in enumerate(quiz["options"]))
+    answer=escape(quiz["options"][quiz["correct"]])
+    return (
+        f'\n\n---\nrouteAlias: derive-{tag}\n---\n\n'
+        f'# {tag}｜逐步推导\n\n'
+        f'<p class="text-base">{escape(g["title"])}</p>\n\n'
+        f'<ol data-core-ai-derivation="{tag}" class="space-y-2 text-base leading-snug">\n{steps}\n</ol>\n\n'
+        f'<Link to="worked-{tag}">手算与检测 →</Link> · <Link to="lesson-{tag}">返回本课</Link>\n\n'
+        f'<!-- 讲师：先提出问题，每次只揭示一步；请学生先预测下一步。{escape(g["hook"])} -->'
+        f'\n\n---\nrouteAlias: worked-{tag}\n---\n\n'
+        f'# {tag}｜手算与检测\n\n'
+        f'<div data-core-ai-worked="{tag}" class="text-base leading-snug">\n'
+        f'<p>{escape(g["worked"])}</p>\n'
+        f'<p><strong>课堂检测：</strong>{escape(quiz["question"])}</p>\n'
+        f'<p>{choices}</p>\n'
+        f'<p v-click data-core-ai-answer><strong>答案：</strong>{answer}。{escape(quiz["explanation"])}</p>\n'
+        f'</div>\n\n'
+        f'<a href="/{escape(row["page"],quote=True)}#practice">阅读与运行实验</a> · <Link to="derive-{tag}">返回推导</Link> · <Link to="contents">课程目录</Link>\n\n'
+        f'<!-- 讲师：请学生作答再揭示答案。迁移练习：{escape(g["exercise"])} 参考：{escape(g["answer"])} 边界：{escape(g["boundary"])} -->\n'
+    )
+
 def prepare_entry(slug, source, lessons):
     if slug not in SPECS or len(lessons)!=SPECS[slug]:
         raise ValueError("invalid module")
@@ -39,13 +72,20 @@ def prepare_entry(slug, source, lessons):
     else:
         cover_text+=f'\n\n<a href="/course-{slug}.html">返回课程目录</a>'
     generated=cover_text+'\n'+generated[cover:]
+    guides=teaching_guides(slug)
+    if not set(guides)<=set(headings): raise ValueError(f"unknown guide lesson: {slug}")
+    supplemental=[]
     for row in lessons:
         token=chr(96)+"notebooks/"+row["notebook"]+chr(96)
         if generated.count(token)!=1:
             raise ValueError(f"expected one canonical notebook reference: {row['notebook']}")
         link=f'<a href="/{escape(row["download"],quote=True)}" download>下载 Notebook</a> · <a href="/{escape(row["page"],quote=True)}#practice">阅读与运行实验</a>'
+        n=row["number"]
+        if n in guides:
+            link+=f' · <Link to="derive-{n:02d}">逐步推导</Link>'
+            supplemental.append(guide_slides(guides[n],row))
         generated=generated.replace(token,link)
-    return generated,headings
+    return generated.rstrip()+"".join(supplemental)+"\n",headings
 
 class Assets(HTMLParser):
     def __init__(self,base):
@@ -90,7 +130,9 @@ def build(destination):
             reading=(destination/row["page"]).read_text(encoding="utf-8")
             for route in (f"decks/{slug}/#/lesson-{n:02d}",f"decks/{slug}/#/presenter/lesson-{n:02d}"):
                 if route not in reading: raise ValueError(f"missing reading link {route}")
-        index[slug]={"headings":headings,"entry":f"decks/{slug}/#/contents"}
+        guides=teaching_guides(slug)
+        index[slug]={"headings":headings,"entry":f"decks/{slug}/#/contents",
+                     "derivations":{str(n):len(g["steps"]) for n,g in guides.items()}}
     (destination/"deck-manifest.json").write_text(json.dumps(index,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     print(f"Built {len(index)} additional Slidev decks; {sum(len(d['headings']) for d in index.values())} lesson aliases")
 
