@@ -126,7 +126,7 @@ def build(destination, with_slides=False):
     write_guides(destination)
     local_bundle(destination)
     (destination/"projects.html").write_text(page("阶段综合实验",projects_body()),encoding="utf-8")
-    build_catalog(destination,page,lessons)
+    build_catalog(destination,page,lessons,with_slides)
     (destination/"index.html").write_text(home(lessons, with_slides),encoding="utf-8")
     for l in lessons:
         (destination/href(l)).write_text(lesson_page(l,lessons,with_slides),encoding="utf-8")

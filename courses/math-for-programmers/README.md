@@ -220,6 +220,7 @@ npm run deploy:site
 
 ## 统一学习站点
 
-完整仓库构建时，learning-path.html 根据六个课程目录中的 Notebook 自动生成 88 讲阅读页面（数学 18 讲保持原路径）。77 讲标准库实验共用本站 Python/Wasm 执行器，11 讲 PyTorch CPU 实验只提供原始 Notebook、本地安装指南和源码，不虚构浏览器训练。每模块进度分开存储，课程 ID 避免同号课次冲突。其他模块暂提供 Slidev 源课件下载，不声称全部课件已经在线投屏。数学课程独立 ZIP 缺少其他模块时仍可独立构建，并显示仓库入口。
+完整仓库构建时，learning-path.html 根据六个课程目录中的 Notebook 自动生成 88 讲阅读页面（数学 18 讲保持原路径）。77 讲标准库实验共用本站 Python/Wasm 执行器，11 讲 PyTorch CPU 实验只提供原始 Notebook、本地安装指南和源码，不虚构浏览器训练。每模块进度分开存储，课程 ID 避免同号课次冲突。完整仓库的 build:site 同时生成六门 Slidev 投屏课件；其他五门使用 decks/<模块>/ 子路径与 hash 路由，逐讲链接到阅读页、讲师模式、Notebook 与在线/本地实验入口。原始独立课件保留不变。数学课程独立 ZIP 缺少其他模块时仍可独立构建，并显示仓库入口。
 
 本轮仍使用现有 npm run build:site 与 Cloudflare 静态资源配置，无新增服务或云密钥。原有 Math Studio 的阅读、进度、Slidev 路径保持不变。
+\n\n统一投屏验收：python3 -m unittest discover -s tests -p 'test_unified_decks.py' -v；完整构建后运行 slides/deck_browser_check.py dist（需 Playwright Chromium）。纯阅读构建不展示未生成的课件链接。\n

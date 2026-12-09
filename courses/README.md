@@ -22,3 +22,7 @@
 - 可复验：固定条件、断言、实验边界、参考来源。
 - 独立运行：先 CPU、再考虑硬件；不要把合成模型结果表述为生产性能。
 - 依赖复用：AI Foundations、Deep Learning Studio、LLM Studio、Post-Training Studio 与 AI Infra Studio 共用已锁定的 Slidev 工具链；Math Studio 保留其当前统一网页部署。
+
+## 统一在线学习站点
+
+在完整仓库的 courses/math-for-programmers/slides 目录运行 npm ci、npm run build:site、npm run preview:site，打开本地 learning-path.html。六门课程共享阅读页面、Python/Wasm 和本地下载；统一构建同时生成六门 Slidev 课件，保留数学原有 /slides/ 路径，其他课程使用 /decks/<模块>/。课件和阅读页互链；11 讲 PyTorch CPU 与真实 GPU/集群实验仍需要本地或授权环境。Cloudflare 发布须由现有 Worker 的授权维护者执行，不把构建或 dry-run 当作已上线。
