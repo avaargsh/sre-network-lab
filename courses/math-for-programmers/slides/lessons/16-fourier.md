@@ -50,6 +50,16 @@ $$
 
 ---
 
+# 进阶理解 · 采样率、逆变换与混叠
+
+<div class="prompt">32Hz 采样时，为什么 37Hz 的正弦与 5Hz 样本相同？</div>
+
+采样率 fₛ 已知时，bin k 对应 k fₛ/N，负频率按周期索引解释。实信号单边幅值的非 DC、非 Nyquist bin 用 2|X[k]|/N，DC 和偶数 N 的 Nyquist 不翻倍。逆 DFT 用正指数并除以 N；Parseval：Σ|x|²=Σ|X|²/N。
+
+<!-- 参考答案：采样点相位相差整数倍 2π；采样前应限制带宽以减少混叠。 -->
+
+---
+
 # 动手验证 · Notebook
 
 <div class="eyebrow">LAB 16 / 先预测，再运行</div>

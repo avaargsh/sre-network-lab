@@ -1,0 +1,60 @@
+name: Math Studio online Python and Cloudflare package
+
+on:
+  pull_request:
+    paths: ['courses/math-for-programmers/**', 'tests/test_math_online.py', '.github/workflows/math-online.yml']
+  push:
+    branches: [main]
+    paths: ['courses/math-for-programmers/**', 'tests/test_math_online.py', '.github/workflows/math-online.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  online-python:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python -m unittest discover -s tests -p 'test_math_online.py' -v
+      - run: python -m pip install playwright==1.51.0
+      - run: python -m playwright install --with-deps chromium
+      - run: python courses/math-for-programmers/courseware/build.py
+      - run: python courses/math-for-programmers/courseware/stage_runtime.py --output courses/math-for-programmers/dist
+      - run: python courses/math-for-programmers/courseware/online_browser_check.py courses/math-for-programmers/dist
+  cloudflare-package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: courses/math-for-programmers/slides/package-lock.json
+      - run: npm ci
+        working-directory: courses/math-for-programmers/slides
+      - run: npm run build:site
+        working-directory: courses/math-for-programmers/slides
+      - run: npm run dry-run:site
+        working-directory: courses/math-for-programmers/slides
+      - run: |
+          python - <<'PY'
+          from pathlib import Path
+          root=Path('courses/math-for-programmers/dist')
+          files=[p for p in root.rglob('*') if p.is_file()]
+          assert files and all(p.stat().st_size<=25*1024*1024 for p in files)
+          assert (root/'python-runtime/pyodide.asm.wasm').is_file()
+          assert (root/'math-studio-local.zip').is_file()
+          print('Static files:',len(files),'largest asset bytes:',max(p.stat().st_size for p in files))
+          PY

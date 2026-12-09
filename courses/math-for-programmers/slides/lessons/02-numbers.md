@@ -58,6 +58,16 @@ $$
 
 ---
 
+# 进阶理解 · 表示误差与容差
+
+<div class="prompt">为什么 isclose(1e-12,0) 默认返回 False？</div>
+
+binary64 有 53 位有效二进制精度（含隐含位）。0.1 不能有限二进制表示，而 0.5 可以。isclose 的判据是 |a−b| ≤ max(rel_tol × max(|a|,|b|), abs_tol)。近零必须按业务尺度选择 abs_tol。Decimal 从字符串构造，避免继承已舍入的 float。
+
+<!-- 参考答案：默认绝对容差为零；相对容差不足以跨越零。 -->
+
+---
+
 # 动手验证 · Notebook
 
 <div class="eyebrow">LAB 02 / 先预测，再运行</div>
