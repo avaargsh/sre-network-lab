@@ -15,7 +15,7 @@
 | LAB-04 | Calico Policy / 同 Worker 应用 Pod | 历史真实 E2E | [策略验收](verification/2026-11-21-calico-policy-e2e.md) · [实验](../scenarios/network-policy/) | 跨节点策略、Cilium |
 | LAB-05 | Envoy 503 | 设计说明 | [实验设计](../scenarios/envoy-503/) | 独立自动化、实际响应标志与恢复 |
 | LAB-06 | Istio mTLS | 设计说明 | [实验设计](../scenarios/istio-mtls/) | 实际身份/TLS、恢复 |
-| Day 4 扩展（编号待定） | Cilium / Hubble | 教学与只读观测说明 | [第 4 天](learning-path/day-04-cilium.md) | 独立环境、策略/Service E2E、结构化流证据 |
+| LAB-07 | Cilium / Hubble | Provider 安装与组件就绪历史验收通过；策略实验设计 | [独立环境](../environments/kind/cilium.md) · [实验](../scenarios/cilium-policy/) · [Provider CI](https://github.com/avaargsh/sre-network-lab/actions/runs/48226029232) | 策略/Service E2E、结构化流证据、恢复 |
 
 保留 LAB-05/06 原编号；新增 Cilium 实验不得占用已有编号。所有状态更新需指向可核验的实现或报告，不以教学笔记、mock、组件 Ready 或 CI 配置文件代替数据面验收。
 

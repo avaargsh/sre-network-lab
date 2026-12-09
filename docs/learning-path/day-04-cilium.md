@@ -57,3 +57,6 @@ kubectl -n kube-system exec ds/cilium -- cilium-dbg service list
 **90 秒口述**：“我先确认是否启用 kube-proxy replacement、采用哪些 Hook，再用 Service/EndpointSlice 与 BPF 映射互证。Hubble 用于观察源目的身份、判定和丢包原因，必要时结合 tcpdump/pwru 做多点定位。最后以同样请求的成功和拒绝行为验收。”
 
 参考：[Cilium kube-proxy replacement](https://docs.cilium.io/en/stable/network/kubernetes/kubeproxy-free/) · [Hubble](https://github.com/cilium/hubble) · [pwru](https://github.com/cilium/pwru)
+
+
+配套实验：[独立 Cilium Kind 环境](../../environments/kind/cilium.md) · [LAB-07 策略与 Hubble 证据练习](../../scenarios/cilium-policy/README.md)。Provider 已验收，策略与流记录 E2E 尚未实现。
