@@ -108,9 +108,12 @@ def audit(root):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('directory', type=Path)
+    parser.add_argument('--require-distinct-nodes', action='store_true')
     args = parser.parse_args()
     try:
         placement = audit(args.directory)
+        require(not args.require_distinct_nodes or placement == 'DISTINCT_NODE_SNAPSHOT',
+                'distinct node snapshot required')
     except ValueError:
         print('NOT_VERIFIED: baseline snapshot audit failed')
         return 1
