@@ -177,3 +177,6 @@ details summary{cursor:pointer;color:var(--accent-dark)}
 .batch-scroll td[data-state="done"]{background:#edf3ef;color:#466258}
 .batch-metrics{width:100%;border-collapse:collapse;font-size:.85rem}
 .batch-metrics td,.batch-metrics th{border-bottom:1px solid var(--line);text-align:center;padding:.3rem .15rem}
+
+[data-core-ai="ring"] .batch-scroll td[data-complete="true"]{background:#b8ded3;color:#10463b}
+[data-core-ai="ring"] .batch-scroll td{white-space:nowrap}

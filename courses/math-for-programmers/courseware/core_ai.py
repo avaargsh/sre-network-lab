@@ -41,6 +41,8 @@ def lab(g):
         controls=control("切分点（维度 4）",1,3,1,2)+'<label>切分方式<select data-tp-mode><option value="column">列切分 / 输出维</option><option value="row">行切分 / 输入维</option></select></label><label><input type="checkbox" checked> 加 bias（一次）</label>'
     elif kind=="pp":
         controls=control("流水线 stage 数 P",1,8,1,4)+control("微批次数 M",1,32,1,8)
+    elif kind=="ring":
+        controls=control("参与 rank 数 P",2,8,1,4)+control("理论分片字节数",128,1024,128,256)+control("通信轮次（0 为初始）",0,14,1,0)
     elif kind=="grpo":
         controls=''.join(control(f"回答 {i+1} 奖励",0,1,.1,v) for i,v in enumerate([1,0,1,0]))
     return f'<div class="math-lab" data-core-ai="{kind}"><p>先预测变化，再调整参数。{H(g.get("model_note","默认设置与原 Notebook 数值一致。"))}</p><div data-ai-controls hidden>{controls}<button type="button" data-ai-reset>重置</button></div><div class="ai-visual" data-ai-visual></div><p data-ai-result aria-live="polite">启用 JavaScript 查看交互计算，或运行原 Notebook。</p><p class="muted">{H(g["boundary"])}</p></div>'

@@ -244,3 +244,5 @@ AI Infra 第 07 讲新增 DDP 样本分配、局部梯度和、错误 rank 等�
 AI Infra 第 08 讲新增 TP 行列矩阵切分、局部结果形状、concat/sum 与重复 bias 反例。12 组设置对照原 Notebook 的 mm()，保留真实标准库在线 Python。非等长分片仅为数学示例，实际框架可能有整除、布局和通信约束；网页不执行真实多 GPU 通信或性能测量。
 
 AI Infra 第 09 讲新增等时长前向 PP 微批次时间轴、stage 数与 microbatch 数滑块、忙碌/空闲时隙和气泡率。256 组设置对照原 Notebook timeline()。网页只模拟前向依赖，不宣称 GPipe/1F1B 完整训练、激活峰值或真实设备性能；保留原在线 Python 与下载。
+
+AI Infra 第 11 讲新增 Ring AllReduce 的 ReduceScatter / AllGather 逐轮分片状态、贡献 rank 数、发送路径和理论字节预算。56 组参数与原 Notebook ring_sent() 及全局 SUM 参考对照；保留在线 Python 和本地 CPU Gloo 实验。网页逻辑环不执行真实 NCCL，理论发送字节不是实测带宽或延迟。
