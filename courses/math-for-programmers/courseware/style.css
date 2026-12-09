@@ -188,3 +188,5 @@ details summary{cursor:pointer;color:var(--accent-dark)}
 .paged-block[data-owner=shared]{background:#b8ded3;color:#10463b}.paged-block[data-owner=private]{background:#dce8f3;color:#284961}.batch-scroll td[data-state=rejected]{background:#f0d5d1;color:#8b2f24}
 
 [data-core-ai=sft] tr[data-supervised=true] td{background:#dbece5;color:#10463b}[data-core-ai=sft] .batch-metrics td{white-space:nowrap}
+
+[data-core-ai=reward] tr[data-order=correct] td{background:#dbece5;color:#10463b}[data-core-ai=reward] tr[data-order=wrong] td{background:#f0d5d1;color:#8b2f24}[data-core-ai=reward] tr[data-order=tie] td{background:#f5e5cc;color:#66441c}[data-core-ai=reward] .batch-metrics td{white-space:nowrap}

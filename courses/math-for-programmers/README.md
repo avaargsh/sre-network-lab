@@ -258,3 +258,5 @@ AI Infra 第18讲加入综合推理调度实验：预热共享前缀、KV 私有
 Post-Training 第01讲新增 Chat Template 因果位移、助手正文/EOS 掩码、padding、拒绝截断、有效目标 CE 交互。272 组设置对照原 format_chat 与独立四候选概率参考，保留第01讲标准库在线 Python 与第02讲原本地真实 CPU GRU 训练。四候选 CE 不代表真实模型输出。
 
 Post-Training 第04讲新增分组均匀 INT4、最近偶数舍入、nibble 字节打包、离群值、全零边界、反量化误差和 scale 账本。84 组设置对照原 Notebook quantize/dequantize；保留在线 Python 与下载。仅为 INT4 教学，不是 NF4、double quantization 或真实 QLoRA GPU 训练。
+
+Post-Training 第05讲新增 Bradley–Terry 奖励模型权重、共同 bias、成对概率与 NLL、训练/长度反转留出排序交互。385组设置对照原 Notebook 的六对特征和独立 Python 概率，原本地 PyTorch CPU AdamW 训练不变。手动权重不是训练结果，网页不执行真实模型训练。
