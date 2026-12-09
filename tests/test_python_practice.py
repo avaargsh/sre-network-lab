@@ -16,6 +16,8 @@ class ExerciseTests(unittest.TestCase):
         self.assertEqual(set(EXERCISES), {
             ("llm-studio",12), ("ai-infra",7), ("post-training",7),
             ("ai-infra",4), ("ai-infra",6), ("ai-infra",13),
+            ("deep-learning",13), ("deep-learning",14), ("llm-studio",2),
+            ("llm-studio",5), ("llm-studio",10), ("post-training",3),
         })
         for (slug,n),e in EXERCISES.items():
             with self.subTest(slug=slug,n=n):
