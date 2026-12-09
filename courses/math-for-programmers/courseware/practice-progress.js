@@ -24,6 +24,28 @@
     }
     return {read,record};
   }
-  if(typeof module==="object"&&module.exports)module.exports={createProgressStore};
-  else root.PracticeProgress={createProgressStore};
+  const DRAFT_PREFIX="sre-lab:practice-draft:v1:";
+  const validCode=code=>typeof code==="string"&&code.length<=64000;
+  function createDraftStore(storage){
+    function read(id){
+      if(!validId(id))return null;
+      try{
+        const raw=storage.getItem(DRAFT_PREFIX+id);
+        if(typeof raw!=="string"||raw.length>400000)return null;
+        const v=JSON.parse(raw);
+        return v&&v.schema===1&&validCode(v.code)?v.code:null;
+      }catch{return null;}
+    }
+    function save(id,code){
+      if(!validId(id)||!validCode(code))return false;
+      try{storage.setItem(DRAFT_PREFIX+id,JSON.stringify({schema:1,code}));return true;}catch{return false;}
+    }
+    function clear(id){
+      if(!validId(id))return false;
+      try{storage.removeItem(DRAFT_PREFIX+id);return true;}catch{return false;}
+    }
+    return {read,save,clear};
+  }
+  if(typeof module==="object"&&module.exports)module.exports={createProgressStore,createDraftStore};
+  else root.PracticeProgress={createProgressStore,createDraftStore};
 })(typeof globalThis==="object"?globalThis:this);
