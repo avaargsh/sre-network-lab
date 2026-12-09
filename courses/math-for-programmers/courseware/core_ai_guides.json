@@ -369,5 +369,87 @@
     "boundary": "A 滑块用于独立观察有符号裁剪；γ、λ 控制另一组固定两步 GAE 算例，不自动将 GAE 绑定到 A。本课不模拟 critic 优化、rollout、多步梯度训练或真实 LLM PPO。",
     "exercise": "把 A 从 2 改成 −2，观察曲线平台方向；改 λ 为 0，验证 GAE 只剩当前 TD residual。",
     "answer": "正优势右端平台、负优势左端平台；λ=0 时 GAE=[0.16,0.6]（γ=0.9）。"
+  },
+  {
+    "module": "ai-infra",
+    "number": 4,
+    "title": "Roofline：计算吞吐与带宽的双重上界",
+    "lab": "roofline",
+    "hook": "矩阵乘法既要计算又要搬运数据。即使峰值算力很高，内存带宽也可能成为限制。",
+    "diagram": [
+      "GEMM 形状 → FLOPs",
+      "最小读写量 → 算术强度",
+      "带宽线与峰值线 → 理论上界"
+    ],
+    "steps": [
+      "A 为 M×K，B 为 K×N，C 为 M×N；FMA 按 2 FLOPs 计。",
+      "工作量 F=2MKN；假设 A/B 读一次、C 写一次（β=0），最小流量 Q=(MK+KN+MN)×b 字节。",
+      "算术强度 I=F/Q，单位 FLOPs/B。",
+      "统一单位：BW（GB/s）×I÷1000 得 TFLOP/s；交点 I*=1000×峰值 TFLOP/s÷BW。",
+      "理论上界 min(峰值,带宽×I)；低于交点带宽受限，高于交点计算受限。"
+    ],
+    "worked": "M=N=K=1024、b=2，F=2,147,483,648 FLOPs，Q=6,291,456 B，I≈341.333 FLOPs/B。假设峰值 100 TFLOP/s、带宽 1000 GB/s，交点为 100 FLOPs/B，上界 100 TFLOP/s。M=1 时 I≈0.998，转为带宽受限。",
+    "pre": {
+      "question": "提高峰值算力是否必然提升低算术强度算子吞吐？",
+      "options": [
+        "必然",
+        "不一定"
+      ],
+      "correct": 1,
+      "explanation": "低算术强度算子可能已经受带宽上界限制。"
+    },
+    "post": {
+      "question": "Roofline 理论上界是否等同实际 GPU 性能？",
+      "options": [
+        "等同",
+        "不等同"
+      ],
+      "correct": 1,
+      "explanation": "还取决于缓存、tile、布局、kernel overhead、精度及硬件实际利用率。"
+    },
+    "boundary": "峰值、带宽均为假设，不绑定具体 GPU。最小流量不含重复加载、临时缓冲及写回细节；β=0，不读取原 C。融合独立算例固定 1024 个 FP32 元素，减少中间写读不保证加速。",
+    "exercise": "将 M 调为 1 后比较上界；固定形状把每元素字节从 2 改为 4，解释算术强度变化。",
+    "answer": "M=1 时转为带宽受限；相同工作量下流量翻倍、算术强度减半。"
+  },
+  {
+    "module": "ai-infra",
+    "number": 6,
+    "title": "训练显存：从参数规模到分项预算",
+    "lab": "training-memory",
+    "hook": "显存并不是只装权重。训练还需保存梯度、优化器状态和处理中间数据。先列账本，再讨论 OOM。",
+    "diagram": [
+      "参数 N → 权重、梯度、Adam 状态",
+      "激活与额外空间单独预算",
+      "与单卡容量比较，按阶段实测"
+    ],
+    "steps": [
+      "用十亿参数（1B=10⁹）和 GiB（2³⁰ B）统一口径。",
+      "BF16 权重 2 B/param，梯度按 2 或 4 B/param，独立 master 可选 4 B/param。",
+      "Adam m、v 在本例各 4 B/param；默认持久账本 16 B/param。",
+      "持久账本加显式激活、workspace/通信/余量预算；容量减总预算为 headroom。",
+      "headroom<0 表示假设预算不足；大于等于零不证明实际训练可运行。"
+    ],
+    "worked": "7B×16 B=112 GB≈104.31 GiB，64 GiB 显存尚差 40.31 GiB（未加激活）。关闭独立 master 后仍约 78.23 GiB。1B 默认持久预算再加 2 GiB 激活与 1 GiB 额外空间，总计约 17.90 GiB。",
+    "pre": {
+      "question": "7B 的 BF16 权重只有 14 GB，能否据此保证 24 GiB 完整训练？",
+      "options": [
+        "能",
+        "不能"
+      ],
+      "correct": 1,
+      "explanation": "完整训练还需梯度、优化器状态、激活及额外空间。"
+    },
+    "post": {
+      "question": "理论预算有余量就能保证真实峰值不 OOM 吗？",
+      "options": [
+        "能",
+        "不能"
+      ],
+      "correct": 1,
+      "explanation": "真实峰值还依赖实现、分片、allocator、通信与执行阶段。"
+    },
+    "boundary": "假设单 rank 未分片的 Adam 账本；不将 TP/DDP/ZeRO 的所有项目机械除以 rank 数，不将 reserved 和 allocated 直接相加。真实峰值须在授权环境按阶段测量。",
+    "exercise": "比较默认 7B、关闭 master、FP32 梯度；再设 1B、2 GiB 激活、1 GiB 额外空间和 24 GiB 容量。",
+    "answer": "持久账本分别 112、84、126 GB；1B 默认加 3 GiB 约 17.90 GiB，预算内但仍非真实训练验收。"
   }
 ]

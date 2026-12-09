@@ -29,6 +29,10 @@ def lab(g):
         controls=control("chosen logit 增量（rejected 同量减少）",-4,4,.1,0)+control("偏好尺度 beta",0,2,.1,.4)
     elif kind=="ppo":
         controls=control("概率比 rho",.1,3,.1,1.5)+control("有符号优势 A",-2,2,.5,2)+control("裁剪 epsilon",0,.5,.05,.2)+control("折扣 gamma",0,1,.1,.9)+control("GAE lambda",0,1,.1,.8)
+    elif kind=="roofline":
+        controls=control("矩阵 M",1,2048,1,1024)+control("矩阵 N",1,2048,1,1024)+control("矩阵 K",1,2048,1,1024)+control("每元素字节",2,4,2,2)+control("假设峰值 TFLOP/s",10,200,10,100)+control("假设带宽 GB/s",100,2000,100,1000)
+    elif kind=="training-memory":
+        controls=control("参数量（十亿）",0,32,.5,7)+control("梯度字节",2,4,2,2)+control("激活预算 GiB",0,32,1,0)+control("额外 workspace / 通信 / 余量 GiB",0,32,1,0)+control("单卡容量 GiB",8,192,8,64)+'<label><input type="checkbox" checked> 独立 FP32 master weight</label>'
     elif kind=="grpo":
         controls=''.join(control(f"回答 {i+1} 奖励",0,1,.1,v) for i,v in enumerate([1,0,1,0]))
     return f'<div class="math-lab" data-core-ai="{kind}"><p>先预测变化，再调整参数。{H(g.get("model_note","默认设置与原 Notebook 数值一致。"))}</p><div data-ai-controls hidden>{controls}<button type="button" data-ai-reset>重置</button></div><div class="ai-visual" data-ai-visual></div><p data-ai-result aria-live="polite">启用 JavaScript 查看交互计算，或运行原 Notebook。</p><p class="muted">{H(g["boundary"])}</p></div>'
