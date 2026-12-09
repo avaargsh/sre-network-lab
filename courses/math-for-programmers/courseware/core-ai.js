@@ -91,7 +91,22 @@
     const adapterOutput=add(base.map(row=>dot(row,x)),b.map(row=>scale*dot(row,a.map(r=>dot(r,x)))));
     return {rank,alpha,strength,a,b,scale,delta,merged,adapterOutput,mergedOutput:merged.map(row=>dot(row,x)),trainable:rank*(12+10),full:120};
   }
-  if(typeof module!=="undefined"&&module.exports)module.exports={attention,transformer,grpo,bpe,rope,kvCache,lora};
+  function dpo(shift=0,beta=.4){
+    if(!Number.isFinite(shift)||Math.abs(shift)>4||!Number.isFinite(beta)||beta<0||beta>2)throw new RangeError("DPO input");
+    const reference=[.3,-.4,.1],policy=[.3-shift,-.4+shift,.1];
+    const ref=softmax(reference),p=softmax(policy);
+    const margin=Math.log(p[1]/ref[1])-Math.log(p[0]/ref[0]);
+    const z=-beta*margin,loss=Math.max(z,0)+Math.log1p(Math.exp(-Math.abs(z)));
+    return {margin,loss,chosen:p[1],rejected:p[0],other:p[2],referenceChosen:ref[1],reference:ref,policy:p};
+  }
+  function ppo(ratio=1.5,advantage=2,eps=.2,gamma=.9,lam=.8){
+    if(![ratio,advantage,eps,gamma,lam].every(Number.isFinite)||ratio<=0||ratio>3||Math.abs(advantage)>2||eps<0||eps>1||gamma<0||gamma>1||lam<0||lam>1)throw new RangeError("PPO input");
+    const clipped=Math.min(Math.max(ratio,1-eps),1+eps);
+    const raw=ratio*advantage,bounded=clipped*advantage,objective=Math.min(raw,bounded);
+    const deltas=[gamma*.4-.2,1-.4],gae=[deltas[0]+gamma*lam*deltas[1],deltas[1]];
+    return {ratio,advantage,eps,clipped,raw,bounded,objective,actorLoss:-objective,deltas,gae};
+  }
+  if(typeof module!=="undefined"&&module.exports)module.exports={attention,transformer,grpo,bpe,rope,kvCache,lora,dpo,ppo};
   if(typeof document==="undefined")return;
   const fmt=v=>Math.abs(v)<.0000005?"0":v.toFixed(3);
   function matrix(title,rows,heat=false){
@@ -154,6 +169,36 @@
         const m=lora(...vals);
         visual.append(matrix("A（r×2）",m.a),matrix("B（2×r）",m.b),matrix("低秩增量 α/r · BA",m.delta),matrix("合并权重 W₀+ΔW",m.merged),matrix("Adapter 与合并前向",[m.adapterOutput,m.mergedOutput]));
         output.textContent="12→10 层可训练参数 "+m.trainable+" / "+m.full+"；缩放 "+fmt(m.scale)+"；前向最大差 "+fmt(Math.max(...m.adapterOutput.map((v,i)=>Math.abs(v-m.mergedOutput[i]))))+"。";
+      }else if(el.dataset.coreAi==="dpo"){
+        const m=dpo(...vals);
+        visual.append(matrix("三种响应概率：第 1 行 reference，第 2 行 policy；列为 rejected / chosen / other",[m.reference,m.policy],true));
+        const bars=document.createElement("div");bars.className="ai-bars";
+        [["参考 chosen",m.referenceChosen],["当前 chosen",m.chosen],["当前 rejected",m.rejected]].forEach(([name,value])=>{
+          const row=document.createElement("div"),label=document.createElement("span"),track=document.createElement("div"),bar=document.createElement("span");
+          label.textContent=name+"："+fmt(value);track.className="ai-prob-track";bar.style.width=(100*value)+"%";track.append(bar);row.append(label,track);bars.append(row);
+        });
+        visual.append(bars);
+        output.textContent="相对偏好 margin "+fmt(m.margin)+"；DPO loss "+fmt(m.loss)+"；参考 chosen "+fmt(m.referenceChosen)+"；当前 chosen "+fmt(m.chosen)+"。";
+      }else if(el.dataset.coreAi==="ppo"){
+        const m=ppo(...vals);
+        const ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg");
+        svg.setAttribute("viewBox","0 0 340 210");svg.setAttribute("role","img");svg.setAttribute("aria-label","PPO 裁剪代理目标曲线与当前概率比");
+        const shape=(tag,attrs)=>{const e=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,v));svg.append(e);return e;};
+        const X=x=>35+x*94,Y=y=>100-y*14;
+        shape("rect",{x:X(1-m.eps),y:12,width:188*m.eps,height:176,fill:"#27966b",opacity:.09});
+        shape("line",{x1:35,y1:100,x2:317,y2:100,stroke:"#849a97"});
+        shape("line",{x1:35,y1:12,x2:35,y2:188,stroke:"#849a97"});
+        [0,1,2,3].forEach(x=>{const e=shape("text",{x:X(x),y:203,"text-anchor":"middle",fill:"currentColor","font-size":10});e.textContent=String(x);});
+        [-6,0,6].forEach(y=>{const e=shape("text",{x:29,y:Y(y)+3,"text-anchor":"end",fill:"currentColor","font-size":10});e.textContent=String(y);});
+        const samples=Array.from({length:301},(_,i)=>i/100);
+        const path=fn=>samples.map((x,i)=>(i?"L":"M")+X(x).toFixed(2)+" "+Y(fn(x)).toFixed(2)).join(" ");
+        shape("path",{d:path(x=>x*m.advantage),stroke:"#a14b27","stroke-width":1.5,"stroke-dasharray":"4 3",fill:"none"});
+        shape("path",{d:path(x=>Math.min(x*m.advantage,Math.min(Math.max(x,1-m.eps),1+m.eps)*m.advantage)),stroke:"#176e69","stroke-width":2.5,fill:"none"});
+        shape("circle",{cx:X(m.ratio),cy:Y(m.objective),r:4,fill:"#176e69"});
+        visual.append(svg);
+        const legend=document.createElement("p");legend.textContent="横轴概率比 ρ；纵轴代理目标。棕色虚线：未裁剪；绿色实线：取 min 后的目标；浅绿区域为裁剪区间。";visual.append(legend);
+        visual.append(matrix("两步 TD residual 与 GAE：[t=0,t=1]",[m.deltas,m.gae]));
+        output.textContent="未裁剪 "+fmt(m.raw)+"；裁剪分支 "+fmt(m.bounded)+"；代理目标 "+fmt(m.objective)+"；actor loss "+fmt(m.actorLoss)+"；GAE ["+m.gae.map(fmt).join(", ")+"]。";
       }else if(el.dataset.coreAi==="grpo"){
         const m=grpo(...vals);
         visual.append(matrix("四个回答的奖励",[m.rewards]),matrix("组内相对优势",[m.advantages]));
