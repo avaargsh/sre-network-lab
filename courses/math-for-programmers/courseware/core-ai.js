@@ -283,7 +283,23 @@
     const labels=rows.map(r=>r.label),valid=labels.filter(v=>v!==-100).length;
     return {rejected:false,required,rows,labels,valid,loss:rows.reduce((s,r)=>s+(r.loss??0),0)/valid};
   }
-  if(typeof module!=="undefined"&&module.exports)module.exports={attention,transformer,grpo,bpe,rope,kvCache,lora,dpo,ppo,rooflineLab,memoryLab,batchingLab,ddpLab,tpLab,ppLab,ringLab,zeroLab,pagedLab,prefixLab,servingLab,sftLab};
+  function qloraLab(group=7,factor=1,zero=false){
+    if(!Number.isInteger(group)||group<1||group>7||!Number.isInteger(factor)||factor<0||factor>5||typeof zero!=="boolean")throw new RangeError("INT4 input");
+    const values=zero?Array(7).fill(0):[-1.2,-.3,0,.26,1,1.4*factor,-.9],groups=[];
+    // Python round() uses nearest-even at exact ties, not JavaScript Math.round().
+    const roundEven=x=>{const low=Math.floor(x),fraction=x-low;return fraction===.5?(low%2===0?low:low+1):Math.round(x);};
+    for(let i=0;i<values.length;i+=group){
+      const v=values.slice(i,i+group),scale=Math.max(...v.map(Math.abs))/7||1;
+      const codes=v.map(x=>Math.max(-7,Math.min(7,roundEven(x/scale)))+7),packed=[];
+      for(let j=0;j<codes.length;j+=2)packed.push((codes[j]<<4)|(codes[j+1]??7));
+      const decoded=packed.flatMap(byte=>[byte>>4,byte&15]).slice(0,v.length);
+      const restored=decoded.map(c=>(c-7)*scale),error=Math.max(...v.map((x,j)=>Math.abs(x-restored[j])));
+      groups.push({values:v,scale,codes,packed,restored,error});
+    }
+    const restored=groups.flatMap(g=>g.restored),packedBytes=groups.reduce((s,g)=>s+g.packed.length,0),scaleBytes=groups.length*4,rawBytes=values.length*4;
+    return {values,groups,restored,packedBytes,scaleBytes,rawBytes,totalBytes:packedBytes+scaleBytes,maxError:Math.max(...groups.map(g=>g.error))};
+  }
+  if(typeof module!=="undefined"&&module.exports)module.exports={attention,transformer,grpo,bpe,rope,kvCache,lora,dpo,ppo,rooflineLab,memoryLab,batchingLab,ddpLab,tpLab,ppLab,ringLab,zeroLab,pagedLab,prefixLab,servingLab,sftLab,qloraLab};
   if(typeof document==="undefined")return;
   const fmt=v=>Math.abs(v)<.0000005?"0":v.toFixed(3);
   function matrix(title,rows,heat=false){
@@ -581,6 +597,21 @@
           const note=document.createElement("p");note.textContent="90=USER、91=ASSISTANT、92=EOS、93=PAD。CE 使用独立四候选教学分布：目标 logit 为滑块值（仅助手目标），其余三个为0。此分布不是原 GRU 的输出。";visual.append(note);
           output.textContent="有效标签 "+m.valid+" / "+m.rows.length+"；平均 CE "+fmt(m.loss)+"；标签序列 ["+m.labels.filter(v=>v!==-100).join(", ")+"]。";
         }
+      }else if(el.dataset.coreAi==="qlora"){
+        const m=qloraLab(vals[0],vals[1],check.checked);
+        const legend=document.createElement("p");legend.textContent="对称均匀 INT4：signed=-7..7，code=signed+7；每组独立 scale。两枚 nibble 拼为一个字节，奇数尾部低 nibble=7（零）。";visual.append(legend);
+        m.groups.forEach((g,i)=>{
+          const h=document.createElement("h4");h.textContent="分组 "+(i+1)+" · scale "+g.scale.toPrecision(6);visual.append(h);
+          visual.append(matrix("原始权重 / 反量化权重 / 绝对误差",[g.values,g.restored,g.values.map((x,j)=>Math.abs(x-g.restored[j]))]));
+          const p=document.createElement("p");p.textContent="codes: "+g.codes.join(", ")+"；packed hex: "+g.packed.map(v=>v.toString(16).padStart(2,"0")).join(" ")+"；组内最大误差 "+fmt(g.error);visual.append(p);
+        });
+        const scale=Math.max(m.rawBytes,m.totalBytes);
+        for(const [label,parts] of [["FP32 原始存储",[m.rawBytes,0]],["INT4 packed + FP32 scales",[m.packedBytes,m.scaleBytes]]]){
+          const h=document.createElement("h4");h.textContent=label+" · "+(parts[0]+parts[1])+" B";visual.append(h);
+          const track=document.createElement("div");track.className="memory-track";
+          parts.forEach((v,i)=>{const bar=document.createElement("span");bar.style.width=100*v/scale+"%";bar.style.backgroundColor=i?"#c99d52":"#176e69";track.append(bar);});visual.append(track);
+        }
+        output.textContent="原始 "+m.rawBytes+" B；packed "+m.packedBytes+" B；scale "+m.scaleBytes+" B；合计 "+m.totalBytes+" B（未计长度/布局等元数据）；最大误差 "+fmt(m.maxError)+"。";
       }else if(el.dataset.coreAi==="grpo"){
         const m=grpo(...vals);
         visual.append(matrix("四个回答的奖励",[m.rewards]),matrix("组内相对优势",[m.advantages]));
