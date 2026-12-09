@@ -65,4 +65,4 @@ kubectl -n kube-system exec ds/cilium -- cilium-dbg service list
 参考：[Cilium kube-proxy replacement](https://docs.cilium.io/en/stable/network/kubernetes/kubeproxy-free/) · [Hubble](https://github.com/cilium/hubble) · [pwru](https://github.com/cilium/pwru)
 
 
-配套实验：[独立 Cilium Kind 环境](../../environments/kind/cilium.md) · [LAB-07 策略与 Hubble 证据练习](../../scenarios/cilium-policy/README.md)。Provider 已验收，策略与流记录 E2E 尚未实现。
+配套实验：[独立 Cilium Kind 环境](../../environments/kind/cilium.md) · [LAB-07 策略与 Hubble 证据练习](../../scenarios/cilium-policy/README.md)。Provider 与不同 Worker 的正常业务已通过 [历史 CI](https://github.com/avaargsh/sre-network-lab/actions/runs/48283954777)。先使用 [离线报告](../../scenarios/cilium-policy/baseline-report.md) 复验原始归档，再阅读 [策略验收设计](../../scenarios/cilium-policy/policy-acceptance.md)。保留 kube-proxy 模式；实际策略与流记录 E2E 尚未实现。
