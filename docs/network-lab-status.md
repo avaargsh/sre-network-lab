@@ -66,6 +66,17 @@ python3 -m unittest discover -s tests -p 'test_lab_integrity.py' -v
 
 INTEGRITY_PASS 仅说明阶段文件与当前清单一致，不验证清单来源、未被清单覆盖的根目录 environment.json、时间顺序、元数据语义或真实数据面。仍需独立元数据与场景验收；重算清单不能证明真实实验发生。
 
+## 统一离线证据报告（v1）
+
+```bash
+python3 scripts/report_lab_evidence.py "evidence/$RUN_ID"
+python3 scripts/report_lab_evidence.py "evidence/$RUN_ID" --format markdown > /tmp/lab-report.md
+```
+
+默认输出 JSON（schema_version: 1），也可输出 Markdown。仅对 DNS、Service 三阶段与 NetworkPolicy 五阶段的必需目录执行现有完整性检查；全部通过后才读取并校验阶段元数据。每个阶段的完整性状态单独列出，任何必要检查失败均返回 NOT_VERIFIED 和退出码 1；成功返回 OFFLINE_CHECKS_PASS 和退出码 0。
+
+报告不会修改证据、不连接集群、不输出原始日志或环境对象。仅支持静止目录，非必需阶段及根目录其他文件不属于该报告的验证范围。即便离线检查通过，data_plane 始终为 NOT_VERIFIED；根因、恢复、时间顺序、清单真实性及根环境文件完整性需另行验证。该输出可作为 RCA 报告的检查附件，不是 RCA 结论。
+
 ## Hubble 证据接入验收要求（待实现）
 
 独立 Cilium 环境需记录 Kubernetes、内核、Cilium、Hubble CLI/Relay 版本与实际 Service proxy 模式。使用实验范围内的合成请求和限定观测窗口，不采集生产流量。
