@@ -262,3 +262,5 @@ Post-Training 第04讲新增分组均匀 INT4、最近偶数舍入、nibble 字�
 Post-Training 第05讲新增 Bradley–Terry 奖励模型权重、共同 bias、成对概率与 NLL、训练/长度反转留出排序交互。385组设置对照原 Notebook 的六对特征和独立 Python 概率，原本地 PyTorch CPU AdamW 训练不变。手动权重不是训练结果，网页不执行真实模型训练。
 
 Post-Training 第 07 讲新增 REINFORCE 双动作梯度估计与动作无关 baseline 的解析期望、方差及反例。1281 组参数与独立 Python 两点分布参考对照，保留原 Notebook 的有限差分与 Monte Carlo 在线实验。网页不执行实际 LLM rollout 或参数更新。
+
+Core AI 授课版：共享 core_ai_guides.json 自动生成独立的逐步推导与手算检测 Slidev 页面；保留原课件顺序和 Notebook 入口，从阅读页直接进入推导、讲师模式或手算页。课堂答案通过 v-click 揭示，讲师备注复用教学目标、迁移练习与适用边界（不是完整逐字稿）。纯静态阅读构建不显示缺失的课件路由。
