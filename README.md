@@ -30,7 +30,11 @@ Kubernetes 网络故障诊断与**证据化排查实验室**，面向 SRE / 平�
 
 [16 讲课程导航、Jupyter Notebook 和 Slidev 授课版](courses/deep-learning/README.md)：从神经元、激活函数、自动微分与反向传播，到 CNN/RNN、Attention、Transformer 和 CPU 训练小型语言模型。前 14 讲仅用 Python 标准库，末两讲用 CPU PyTorch。
 
-[统一课程学习路线（数学 → 人工智能 → 深度学习）](courses/README.md)。
+## 大语言模型 · LLM Studio
+
+[13 讲课程导航、Jupyter Notebook 和 Slidev 授课版](courses/llm-studio/README.md)：从字节分词与 BPE、语料处理、RoPE，到手写 GPT、CPU 预训练与断点恢复、采样、KV Cache、推理资源/调度及评估。9 讲纯 Python，4 讲真实 CPU PyTorch；资源账本和调度模拟不代表生产性能。
+
+[统一课程学习路线（数学 → 人工智能 → 深度学习 → 大语言模型）](courses/README.md)。
 
 ## 目录
 

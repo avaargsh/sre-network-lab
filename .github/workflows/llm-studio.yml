@@ -1,0 +1,63 @@
+name: LLM Studio courseware
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'courses/llm-studio/**'
+      - 'courses/README.md'
+      - 'courses/deep-learning/README.md'
+      - 'courses/ai-foundations/slides/package*.json'
+      - 'README.md'
+      - 'tests/test_llm_studio_course.py'
+      - '.github/workflows/llm-studio.yml'
+  pull_request:
+    paths:
+      - 'courses/llm-studio/**'
+      - 'courses/README.md'
+      - 'courses/deep-learning/README.md'
+      - 'courses/ai-foundations/slides/package*.json'
+      - 'README.md'
+      - 'tests/test_llm_studio_course.py'
+      - '.github/workflows/llm-studio.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  notebooks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Offline structure and stdlib labs
+        run: python -m unittest discover -s tests -p 'test_llm_studio_course.py' -v
+      - name: Install pinned CPU PyTorch
+        run: python -m pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+      - name: Install notebook validation and kernel dependencies
+        run: python -m pip install nbformat==5.11.1 nbclient==0.11.0 ipykernel==7.4.0
+      - name: Require real CPU tensor and Jupyter kernel experiments
+        env:
+          LLM_STUDIO_REQUIRE_TORCH: '1'
+          LLM_STUDIO_REQUIRE_JUPYTER: '1'
+        run: python -m unittest discover -s tests -p 'test_llm_studio_course.py' -v
+
+  slidev:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: courses/ai-foundations/slides/package-lock.json
+      - name: Install shared locked Slidev dependencies
+        run: npm ci --prefix courses/ai-foundations/slides
+      - name: Build LLM Studio slide deck
+        working-directory: courses/ai-foundations/slides
+        run: npm exec -- slidev build ../../llm-studio/slides/slides.md --out ../../llm-studio/slides/dist
