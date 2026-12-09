@@ -186,3 +186,5 @@ details summary{cursor:pointer;color:var(--accent-dark)}
 .prefix-query{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.prefix-query>span,.prefix-tree span{display:inline-block;padding:4px 8px;border:1px solid #aebac2;border-radius:4px}.prefix-query [data-hit=true],.prefix-tree [data-prefix-match=true]{background:#b8ded3;color:#10463b}.prefix-tree{padding-left:1rem}.prefix-tree ul{margin:.3rem 0;padding-left:.85rem;border-left:1px solid #aebac2;list-style:none}.prefix-tree li{padding:.2rem 0}.prefix-query [data-hit=false]{background:#f5e5cc;color:#66441c}
 
 .paged-block[data-owner=shared]{background:#b8ded3;color:#10463b}.paged-block[data-owner=private]{background:#dce8f3;color:#284961}.batch-scroll td[data-state=rejected]{background:#f0d5d1;color:#8b2f24}
+
+[data-core-ai=sft] tr[data-supervised=true] td{background:#dbece5;color:#10463b}[data-core-ai=sft] .batch-metrics td{white-space:nowrap}

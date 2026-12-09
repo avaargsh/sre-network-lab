@@ -4,6 +4,10 @@ on:
     paths:
       - '.github/workflows/cilium-kind-smoke.yml'
       - 'environments/kind/cilium*'
+      - 'scenarios/cilium-policy/baseline-manifests.yaml'
+      - 'scripts/lab07_baseline.py'
+      - 'scripts/lab07_receipts.py'
+      - 'tests/test_lab07_receipts.py'
   workflow_dispatch:
 
 permissions:
@@ -71,6 +75,35 @@ jobs:
             sleep 5
           done
           exit 1
+      - name: Check synthetic application baseline
+        run: |
+          set -euo pipefail
+          test "$(kubectl config current-context)" = kind-sre-cilium-lab
+          k() { kubectl --context kind-sre-cilium-lab "$@"; }
+          ns=sre-lab07-baseline
+          out=/tmp/cilium-provider-state/application-baseline
+          mkdir -p "$out"
+          test -z "$(k get namespace "$ns" --ignore-not-found -o name)"
+          k create -f scenarios/cilium-policy/baseline-manifests.yaml
+          k -n "$ns" wait --for=condition=Ready pod/lab07-client pod/lab07-echo --timeout=180s
+          k -n "$ns" get pods -o json > "$out/pods.json"
+          k -n "$ns" get service lab07-echo -o json > "$out/service.json"
+          k -n "$ns" get endpointslices -l kubernetes.io/service-name=lab07-echo -o json > "$out/endpointslices.json"
+          pod_ip="$(jq -er '.items[] | select(.metadata.name == "lab07-echo") | .status.podIP | select(type == "string" and test("^[0-9]{1,3}([.][0-9]{1,3}){3}$"))' "$out/pods.json")"
+          svc_ip="$(jq -er '.spec | select(.type == "ClusterIP") | .clusterIP | select(type == "string" and test("^[0-9]{1,3}([.][0-9]{1,3}){3}$"))' "$out/service.json")"
+          probe() {
+            local name=$1 url=$2 rc=0
+            printf '%s\n' "$url" > "$out/$name.target"
+            date -u +%FT%TZ > "$out/$name.started"
+            timeout 20s kubectl --context kind-sre-cilium-lab -n "$ns" exec lab07-client -c client -- curl --noproxy '*' -sS --connect-timeout 3 --max-time 8 -w '\n%{http_code}\n' "$url" > "$out/$name.out" 2> "$out/$name.err" || rc=$?
+            printf '%s\n' "$rc" > "$out/$name.rc"
+            date -u +%FT%TZ > "$out/$name.finished"
+          }
+          probe pod-ip "http://$pod_ip:5678/"
+          probe cluster-ip "http://$svc_ip:80/"
+          probe service-dns "http://lab07-echo.sre-lab07-baseline.svc.cluster.local:80/"
+          python3 scripts/lab07_receipts.py "$out" | tee "$out/receipt.json"
+          echo 'APPLICATION_BASELINE_ONLY: NetworkPolicy, flow correlation and recovery NOT_VERIFIED'
       - name: Collect provider state
         if: always()
         run: |

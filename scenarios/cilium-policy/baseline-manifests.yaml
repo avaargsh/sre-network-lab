@@ -1,0 +1,71 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: sre-lab07-baseline
+  labels:
+    app.kubernetes.io/part-of: sre-network-lab
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: lab07-echo
+  namespace: sre-lab07-baseline
+  labels:
+    app: lab07-echo
+spec:
+  automountServiceAccountToken: false
+  containers:
+    - name: echo
+      image: hashicorp/http-echo:1.0.0
+      args: ["-listen=:5678", "-text=sre-lab07-ok"]
+      ports:
+        - name: http
+          containerPort: 5678
+      readinessProbe:
+        httpGet:
+          path: /
+          port: http
+        periodSeconds: 3
+      resources:
+        requests:
+          cpu: 10m
+          memory: 16Mi
+        limits:
+          cpu: 200m
+          memory: 64Mi
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: lab07-client
+  namespace: sre-lab07-baseline
+  labels:
+    app: lab07-client
+spec:
+  automountServiceAccountToken: false
+  containers:
+    - name: client
+      image: nicolaka/netshoot:v0.14
+      command: ["sleep", "infinity"]
+      resources:
+        requests:
+          cpu: 10m
+          memory: 32Mi
+        limits:
+          cpu: 200m
+          memory: 128Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: lab07-echo
+  namespace: sre-lab07-baseline
+spec:
+  type: ClusterIP
+  selector:
+    app: lab07-echo
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+      protocol: TCP

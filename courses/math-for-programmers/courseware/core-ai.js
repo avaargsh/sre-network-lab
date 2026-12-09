@@ -263,7 +263,43 @@
     }
     return {pool,slots,cache,compatible,pinned,requests,frames,makespan:clock,peakBlocks};
   }
-  if(typeof module!=="undefined"&&module.exports)module.exports={attention,transformer,grpo,bpe,rope,kvCache,lora,dpo,ppo,rooflineLab,memoryLab,batchingLab,ddpLab,tpLab,ppLab,ringLab,zeroLab,pagedLab,prefixLab,servingLab};
+  function sftLab(multi=1,limit=16,score=0,mask=true){
+    if(![0,1].includes(multi)||!Number.isInteger(limit)||limit<4||limit>20||!Number.isInteger(score)||score<0||score>3||typeof mask!=="boolean")throw new RangeError("SFT input");
+    const turns=[["user",[1,2]],["assistant",[3,4]],...(multi?[["user",[7]],["assistant",[8]]]:[])];
+    const ids=[],supervised=[],roles=[];
+    for(const [role,body] of turns){
+      ids.push(role==="user"?90:91,...body,92);
+      supervised.push(false,...Array(body.length+1).fill(role==="assistant"));
+      roles.push("role",...Array(body.length).fill(role),role+" EOS");
+    }
+    const required=ids.length-1;
+    if(required>limit)return {rejected:true,required,rows:[],labels:[],valid:0,loss:null};
+    while(ids.length<limit+1){ids.push(93);supervised.push(false);roles.push("padding");}
+    const rows=ids.slice(0,-1).map((input,i)=>{
+      const next=ids[i+1],assistant=supervised[i+1],keep=mask?assistant:next!==93;
+      const targetScore=assistant?score:0,loss=keep?Math.log1p(3*Math.exp(-targetScore)):null;
+      return {input,next,role:roles[i+1],label:keep?next:-100,loss};
+    });
+    const labels=rows.map(r=>r.label),valid=labels.filter(v=>v!==-100).length;
+    return {rejected:false,required,rows,labels,valid,loss:rows.reduce((s,r)=>s+(r.loss??0),0)/valid};
+  }
+  function qloraLab(group=7,factor=1,zero=false){
+    if(!Number.isInteger(group)||group<1||group>7||!Number.isInteger(factor)||factor<0||factor>5||typeof zero!=="boolean")throw new RangeError("INT4 input");
+    const values=zero?Array(7).fill(0):[-1.2,-.3,0,.26,1,1.4*factor,-.9],groups=[];
+    // Python round() uses nearest-even at exact ties, not JavaScript Math.round().
+    const roundEven=x=>{const a=Math.abs(x),low=Math.floor(a),fraction=a-low;return Math.sign(x)*(fraction===.5?(low%2===0?low:low+1):Math.round(a));};
+    for(let i=0;i<values.length;i+=group){
+      const v=values.slice(i,i+group),scale=Math.max(...v.map(Math.abs))/7||1;
+      const codes=v.map(x=>Math.max(-7,Math.min(7,roundEven(x/scale)))+7),packed=[];
+      for(let j=0;j<codes.length;j+=2)packed.push((codes[j]<<4)|(codes[j+1]??7));
+      const decoded=packed.flatMap(byte=>[byte>>4,byte&15]).slice(0,v.length);
+      const restored=decoded.map(c=>(c-7)*scale),error=Math.max(...v.map((x,j)=>Math.abs(x-restored[j])));
+      groups.push({values:v,scale,codes,packed,restored,error});
+    }
+    const restored=groups.flatMap(g=>g.restored),packedBytes=groups.reduce((s,g)=>s+g.packed.length,0),scaleBytes=groups.length*4,rawBytes=values.length*4;
+    return {values,groups,restored,packedBytes,scaleBytes,rawBytes,totalBytes:packedBytes+scaleBytes,maxError:Math.max(...groups.map(g=>g.error))};
+  }
+  if(typeof module!=="undefined"&&module.exports)module.exports={attention,transformer,grpo,bpe,rope,kvCache,lora,dpo,ppo,rooflineLab,memoryLab,batchingLab,ddpLab,tpLab,ppLab,ringLab,zeroLab,pagedLab,prefixLab,servingLab,sftLab,qloraLab};
   if(typeof document==="undefined")return;
   const fmt=v=>Math.abs(v)<.0000005?"0":v.toFixed(3);
   function matrix(title,rows,heat=false){
@@ -546,6 +582,36 @@
         const rb=results.createTBody();m.requests.forEach(r=>{const tr=rb.insertRow();[r.id,r.hit,r.blocks,r.rejected?"拒绝":r.admitted,r.ttft??"—",r.end===null?"—":r.end-r.arrival].forEach(v=>{tr.insertCell().textContent=String(v);});});visual.append(results);
         const hits=m.requests.filter(r=>!r.rejected).reduce((s,r)=>s+r.hit,0),prompt=m.requests.filter(r=>!r.rejected).reduce((s,r)=>s+r.prompt,0);
         output.textContent="总时长 "+m.makespan+" ticks；峰值 "+m.peakBlocks+"/"+m.pool+" 块；完成 "+m.requests.filter(r=>r.end!==null).length+" / "+m.requests.length+"；已接纳请求 prompt 命中 "+hits+" / "+prompt+" tokens。";
+      }else if(el.dataset.coreAi==="sft"){
+        const m=sftLab(vals[0],vals[1],vals[2],check.checked);
+        if(m.rejected){
+          output.textContent="拒绝截断：至少需要 "+m.required+" 个预测位置；有效标签 0；loss 未定义。";
+        }else{
+          const table=document.createElement("table");table.className="batch-metrics";table.setAttribute("aria-label","因果位移后的监督标签");
+          const head=table.createTHead().insertRow();
+          ["位置","输入","下一 token","目标角色","label","CE"].forEach(v=>{const th=document.createElement("th");th.textContent=v;th.scope="col";head.append(th);});
+          const body=table.createTBody();
+          m.rows.forEach((r,i)=>{const tr=body.insertRow();tr.dataset.supervised=String(r.label!==-100);
+            [i,r.input,r.next,r.role,r.label,r.loss===null?"—":fmt(r.loss)].forEach(v=>{const td=tr.insertCell();td.textContent=String(v);});});
+          const scroll=document.createElement("div");scroll.className="batch-scroll";scroll.append(table);visual.append(scroll);
+          const note=document.createElement("p");note.textContent="90=USER、91=ASSISTANT、92=EOS、93=PAD。CE 使用独立四候选教学分布：目标 logit 为滑块值（仅助手目标），其余三个为0。此分布不是原 GRU 的输出。";visual.append(note);
+          output.textContent="有效标签 "+m.valid+" / "+m.rows.length+"；平均 CE "+fmt(m.loss)+"；标签序列 ["+m.labels.filter(v=>v!==-100).join(", ")+"]。";
+        }
+      }else if(el.dataset.coreAi==="qlora"){
+        const m=qloraLab(vals[0],vals[1],check.checked);
+        const legend=document.createElement("p");legend.textContent="对称均匀 INT4：signed=-7..7，code=signed+7；每组独立 scale。两枚 nibble 拼为一个字节，奇数尾部低 nibble=7（零）。";visual.append(legend);
+        m.groups.forEach((g,i)=>{
+          const h=document.createElement("h4");h.textContent="分组 "+(i+1)+" · scale "+g.scale.toPrecision(6);visual.append(h);
+          visual.append(matrix("原始权重 / 反量化权重 / 绝对误差",[g.values,g.restored,g.values.map((x,j)=>Math.abs(x-g.restored[j]))]));
+          const p=document.createElement("p");p.textContent="codes: "+g.codes.join(", ")+"；packed hex: "+g.packed.map(v=>v.toString(16).padStart(2,"0")).join(" ")+"；组内最大误差 "+fmt(g.error);visual.append(p);
+        });
+        const scale=Math.max(m.rawBytes,m.totalBytes);
+        for(const [label,parts] of [["FP32 原始存储",[m.rawBytes,0]],["INT4 packed + FP32 scales",[m.packedBytes,m.scaleBytes]]]){
+          const h=document.createElement("h4");h.textContent=label+" · "+(parts[0]+parts[1])+" B";visual.append(h);
+          const track=document.createElement("div");track.className="memory-track";
+          parts.forEach((v,i)=>{const bar=document.createElement("span");bar.style.width=100*v/scale+"%";bar.style.backgroundColor=i?"#c99d52":"#176e69";track.append(bar);});visual.append(track);
+        }
+        output.textContent="原始 "+m.rawBytes+" B；packed "+m.packedBytes+" B；scale "+m.scaleBytes+" B；合计 "+m.totalBytes+" B（未计长度/布局等元数据）；最大误差 "+fmt(m.maxError)+"。";
       }else if(el.dataset.coreAi==="grpo"){
         const m=grpo(...vals);
         visual.append(matrix("四个回答的奖励",[m.rewards]),matrix("组内相对优势",[m.advantages]));
