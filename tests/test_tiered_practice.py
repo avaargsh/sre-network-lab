@@ -12,8 +12,9 @@ from tiered_exercises import TIERED_EXERCISES
 from exercises import EXERCISES
 
 class TieredPracticeTests(unittest.TestCase):
-    def test_pilot_contract(self):
-        self.assertEqual(set(TIERED_EXERCISES),{(slug,n,level) for slug,n in [("deep-learning",13),("deep-learning",14),("llm-studio",2),("llm-studio",5),("llm-studio",10),("llm-studio",12)]+[("post-training",n) for n in (1,3,4,5,6,7,8,9)] for level in (2,3)})
+    def test_complete_tiered_contract(self):
+        self.assertEqual(len(EXERCISES),24)
+        self.assertEqual(set(TIERED_EXERCISES),{(slug,n,level) for slug,n in EXERCISES for level in (2,3)})
         for (course,n,level),exercise in TIERED_EXERCISES.items():
             self.assertIn((course,n),EXERCISES)
             self.assertIn(level,(2,3))
@@ -31,16 +32,19 @@ class TieredPracticeTests(unittest.TestCase):
             rows={r["id"]:r for r in manifest["exercises"]}
             self.assertEqual(manifest["count"],len(EXERCISES)+len(TIERED_EXERCISES))
             self.assertEqual(rows["llm-studio:02:l1"]["href"],"llm-studio-lesson-02.html#practice")
-            for level in (2,3):
-                key=f"llm-studio:02:l{level}"
+            self.assertEqual(len(rows),72)
+            self.assertEqual(sum(r["case_count"] for r in rows.values()),360)
+            for slug,n,level in TIERED_EXERCISES:
+                topic=f"{slug}:{n:02d}"
+                key=f"{topic}:l{level}"
                 row=rows[key]
                 self.assertEqual(row["level"],level)
-                self.assertEqual(row["topic_id"],"llm-studio:02")
+                self.assertEqual(row["topic_id"],topic)
                 page=(out/row["href"]).read_text()
                 self.assertIn(f'data-exercise-id="{key}"',page)
                 self.assertEqual(page.count("data-python-run "),1)
-                self.assertIn("llm-studio-lesson-02.html#practice",page)
-                self.assertIn(rows["llm-studio:02:l"+str(5-level)]["href"],page)
+                self.assertIn(rows[topic+":l1"]["href"],page)
+                self.assertIn(rows[topic+":l"+str(5-level)]["href"],page)
                 self.assertNotIn("data-python-solution",page)
                 self.assertNotIn("solution",row)
 

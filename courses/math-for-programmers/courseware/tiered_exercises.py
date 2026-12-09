@@ -329,3 +329,206 @@ TIERED_EXERCISES.update({
         [["裁剪正负",[[[0,2]],[[0.5,1.5]],1,0.2],0.1],["无偏移",[[[0,2]],[[1,1]],1,0.2],0],["不同组大小",[[[0,2],[7]],[[0.5,1.5],[1]],1,0.2],0.05],["恒定奖励",[[[4,4]],[[2,0.1]],1,0.2],0],["不利比率",[[[0,2]],[[1.5,0.5]],1,0.2],-0.25]]
     ),
 })
+
+TIERED_EXERCISES.update({
+    ("ai-infra",4,2):make(
+        "GEMM 算术强度",
+        "实现 intensity(m,n,k,b)。维度及元素字节数均为正整数，计算 2mnk FLOPs 除以 b(mk+kn+mn) 最小字节流量，返回 FLOPs/B。假定不读旧 C。",
+        "计入输入 A/B 和输出 C，不能只计权重。",
+        "intensity",
+        "def intensity(m,n,k,b):\n    # TODO: 实现函数\n    raise NotImplementedError\n",
+        "def intensity(m,n,k,b):\n    return 2*m*n*k/(b*(m*k+k*n+m*n))\n",
+        "def intensity(m,n,k,b):\n    return 2*m*n*k/(b*k*n)\n",
+        [["最小",[1,1,1,2],0.3333333333333333],["方阵",[1024,1024,1024,2],341.3333333333333],["单行",[1,4,4,2],0.6666666666666666],["四字节",[4,4,4,4],0.6666666666666666],["非方阵",[2,3,4,1],1.8461538461538463]]
+    ),
+    ("ai-infra",4,3):make(
+        "算子串行时间下界",
+        "实现 roof_time(ops,peak,bw)。ops 是 (FLOPs,bytes) 列表，peak 为 FLOPs/s，bw 为 B/s，均为正数；每算子理想时间下界 max(F/peak,Q/bw)，串行相加。返回秒数，不代表实测。",
+        "每个算子独立取瓶颈后相加，不把所有流量与计算合并取最大。",
+        "roof_time",
+        "def roof_time(ops,peak,bw):\n    # TODO: 实现函数\n    raise NotImplementedError\n",
+        "def roof_time(ops,peak,bw):\n    return sum(max(f/peak,q/bw) for f,q in ops)\n",
+        "def roof_time(ops,peak,bw):\n    return max(sum(f for f,q in ops)/peak,sum(q for f,q in ops)/bw)\n",
+        [["混合瓶颈",[[[100,1],[1,100]],100,100],2],["计算受限",[[[200,10]],100,100],2],["带宽受限",[[[1,50]],100,10],5],["空算子",[[],100,10],0],["均衡",[[[100,10],[50,5]],100,10],1.5]]
+    ),
+    ("ai-infra",6,2):make(
+        "训练显存分项字节账本",
+        "实现 training_bytes(params,grad,master,activation,workspace)。BF16 权重2 B/参数，梯度 grad B/参数，Adam 两个 FP32 状态8 B/参数，master 为布尔值、启用时4 B/参数。activation/workspace 为字节。返回总字节数。",
+        "所有参数以相同口径计数；额外空间只加一次。",
+        "training_bytes",
+        "def training_bytes(params,grad,master,activation,workspace):\n    # TODO: 实现函数\n    raise NotImplementedError\n",
+        "def training_bytes(params,grad,master,activation,workspace):\n    return params*(2+grad+8+(4 if master else 0))+activation+workspace\n",
+        "def training_bytes(params,grad,master,activation,workspace):\n    return params*(2+grad+8)+activation+workspace\n",
+        [["完整Adam",[100,2,True,10,20],1630],["无master",[100,2,False,10,20],1230],["FP32梯度",[10,4,True,0,0],180],["无参数",[0,2,True,20,5],25],["7B账本",[7000000000,2,True,0,0],112000000000]]
+    ),
+    ("ai-infra",6,3):make(
+        "训练容量规划上限",
+        "实现 max_params(budget,activation,workspace,grad,master)。输入均为字节或布尔，采用单 rank 未分片 BF16+Adam 假设；返回预算内最多完整参数数，固定开销超预算返回0。",
+        "先减固定开销，再按每参数字节向下取整。",
+        "max_params",
+        "def max_params(budget,activation,workspace,grad,master):\n    # TODO: 实现函数\n    raise NotImplementedError\n",
+        "def max_params(budget,activation,workspace,grad,master):\n    return max(0,budget-activation-workspace)//(2+grad+8+(4 if master else 0))\n",
+        "def max_params(budget,activation,workspace,grad,master):\n    return budget//(2+grad+8+(4 if master else 0))\n",
+        [["恰好",[160,0,0,2,True],10],["固定开销",[160,20,20,2,True],7],["超预算",[10,12,0,2,False],0],["无master",[120,0,0,2,False],10],["不足一参数",[15,0,0,2,True],0]]
+    ),
+    ("ai-infra",7,2):make(
+        "DDP 局部梯度缩放",
+        "实现 scaled_local(sums,counts,index)。每 rank 有局部梯度和及正样本数，index 合法。为默认等权梯度平均准备正确的局部梯度：返回 world_size*S_index/sum(counts)。",
+        "等权平均前将每个 rank 归一化到全局样本总数。",
+        "scaled_local",
+        "def scaled_local(sums,counts,index):\n    # TODO: 实现函数\n    raise NotImplementedError\n",
+        "def scaled_local(sums,counts,index):\n    return len(sums)*sums[index]/sum(counts)\n",
+        "def scaled_local(sums,counts,index):\n    return sums[index]/counts[index]\n",
+        [["原例rank0",[[-4,36],[1,3],0],-2],["原例rank1",[[-4,36],[1,3],1],18],["单rank",[[10],[5],0],2],["等样本",[[4,8],[2,2],1],4],["三rank",[[2,3,4],[1,2,3],2],2]]
+    ),
+    ("ai-infra",7,3):make(
+        "跨微批次全局梯度累积",
+        "实现 accumulated_grad(batches)。每项 (sums,counts) 为某微批次各 rank 的梯度和及正样本数；至少一批，返回所有批次所有样本的全局均值。只做数学归一化，不实现同步协议。",
+        "累计全部梯度和与样本数，最后除一次；不可平均每批均值。",
+        "accumulated_grad",
+        "def accumulated_grad(batches):\n    # TODO: 实现函数\n    raise NotImplementedError\n",
+        "def accumulated_grad(batches):\n    return sum(sum(s) for s,c in batches)/sum(sum(c) for s,c in batches)\n",
+        "def accumulated_grad(batches):\n    return sum(sum(s)/sum(c) for s,c in batches)/len(batches)\n",
+        [["不等批",[[[[2],[1]],[[12],[3]]]],3.5],["单批",[[[[-4,36],[1,3]]]],8],["抵消",[[[[2],[1]],[[-2],[1]]]],0],["三批",[[[[1],[1]],[[2],[1]],[[3],[1]]]],2],["多rank",[[[[1,3],[1,2]],[[6,10],[2,3]]]],2.5]]
+    ),
+    ("ai-infra",8,2):make(
+        "TP 列分片输出拼接",
+        "实现 gather_columns(parts)。parts 是按全局列顺序排列的 rank 局部输出矩阵，具有相同行数，允许不同列宽；返回完整矩阵。",
+        "每个 token 行按 rank 顺序拼接，不能沿 token 轴追加。",
+        "gather_columns",
+        "def gather_columns(parts):\n    # TODO: 实现函数\n    raise NotImplementedError\n",
+        "def gather_columns(parts):\n    return [sum((part[i] for part in parts),[]) for i in range(len(parts[0]))]\n",
+        "def gather_columns(parts):\n    return [row for part in parts for row in part]\n",
+        [["两rank",[[[[1],[2]],[[3,4],[5,6]]]],[[1,3,4],[2,5,6]]],["单rank",[[[[1,2],[3,4]]]],[[1,2],[3,4]]],["一行",[[[[1]],[[2]],[[3]]]],[[1,2,3]]],["空行",[[[],[]]],[]],["不等宽",[[[[1,2]],[[3]]]],[[1,2,3]]]]
+    ),
+    ("ai-infra",8,3):make(
+        "TP 行分片矩阵前向",
+        "实现 tp_forward(xs,ws,bias)。xs 为各 rank 的一维输入分片，ws 为对应 input×output 权重分片；全部维度合法。返回 Y 的各输出分量，最后加入一次 bias。",
+        "逐 rank 计算局部 xW，再归约同一输出列。",
+        "tp_forward",
+        "def tp_forward(xs,ws,bias):\n    # TODO: 实现函数\n    raise NotImplementedError\n",
+        "def tp_forward(xs,ws,bias):\n    return [v+sum(sum(a*row[j] for a,row in zip(x,w)) for x,w in zip(xs,ws)) for j,v in enumerate(bias)]\n",
+        "def tp_forward(xs,ws,bias):\n    return [sum(v+sum(a*row[j] for a,row in zip(x,w)) for x,w in zip(xs,ws)) for j,v in enumerate(bias)]\n",
+        [["首分量",[[[1,2],[3,4]],[[[1],[2]],[[3],[4]]],[1]],[31]],["双输出",[[[2],[3]],[[[1,2]],[[4,5]]],[1,-1]],[15,18]],["单rank",[[[1,2]],[[[1,0],[0,1]]],[3,4]],[4,6]],["零权重",[[[1],[2]],[[[0]],[[0]]],[5]],[5]],["非等分",[[[2],[1,3]],[[[1]],[[2],[4]]],[0]],[16]]]
+    ),
+    ("ai-infra",9,2):make(
+        "理想流水线 Stage 时序",
+        "实现 start_tick(stage,microbatch)。stage 和 microbatch 为从0开始的非负整数；每个 stage 前向占一个时隙，无通信，返回该单元开始 tick。",
+        "依赖来自前一 stage 与前一个 microbatch。",
+        "start_tick",
+        "def start_tick(stage,microbatch):\n    # TODO: 实现函数\n    raise NotImplementedError\n",
+        "def start_tick(stage,microbatch):\n    return stage+microbatch\n",
+        "def start_tick(stage,microbatch):\n    return stage*microbatch\n",
+        [["起点",[0,0],0],["首微批",[3,0],3],["首stage",[0,7],7],["一般",[3,7],10],["第二微批",[1,1],2]]
+    ),
+    ("ai-infra",9,3):make(
+        "非均衡流水线完工时间",
+        "实现 pipeline_finish(durations,microbatches)。durations 为各 stage 正整数耗时，microbatches 为非负整数。每个 stage 同时只能处理一个微批，每个微批依次通过 stage，无通信、仅前向。返回全部完成时刻；零微批返回0。",
+        "每个微批在 stage 的开始时刻取本 stage 上一批完成与前一 stage 当前批完成的最大值。",
+        "pipeline_finish",
+        "def pipeline_finish(durations,microbatches):\n    # TODO: 实现函数\n    raise NotImplementedError\n",
+        "def pipeline_finish(durations,microbatches):\n    done=[0]*len(durations)\n    for _ in range(microbatches):\n        for j,d in enumerate(durations):\n            done[j]=max(done[j],done[j-1] if j else 0)+d\n    return done[-1] if microbatches else 0\n",
+        "def pipeline_finish(durations,microbatches):\n    return sum(durations)*microbatches\n",
+        [["均衡",[[1,1,1,1],8],11],["慢stage",[[1,3,2],4],15],["单stage",[[3],4],12],["单微批",[[2,3,4],1],9],["零微批",[[1,2],0],0]]
+    ),
+    ("ai-infra",10,2):make(
+        "ZeRO 持久状态分项",
+        "实现 state_bytes(params,ranks,stage)。参数数可被 ranks 整除，BF16 权重和梯度各2B，优化器加 master 12B。返回 [权重,梯度,优化器状态] 每rank持久字节，stage 为0..3。",
+        "stage1 分优化器，stage2 加梯度，stage3 再加权重。",
+        "state_bytes",
+        "def state_bytes(params,ranks,stage):\n    # TODO: 实现函数\n    raise NotImplementedError\n",
+        "def state_bytes(params,ranks,stage):\n    return [2*params//(ranks if stage>=3 else 1),2*params//(ranks if stage>=2 else 1),12*params//(ranks if stage>=1 else 1)]\n",
+        "def state_bytes(params,ranks,stage):\n    return [2*params//ranks,2*params//ranks,12*params//ranks]\n",
+        [["stage0",[80,8,0],[160,160,960]],["stage1",[80,8,1],[160,160,120]],["stage2",[80,8,2],[160,20,120]],["stage3",[80,8,3],[20,20,120]],["单rank",[10,1,3],[20,20,120]]]
+    ),
+    ("ai-infra",10,3):make(
+        "ZeRO-3 临时聚合容量约束",
+        "实现 zero3_fit(params,ranks,layer,activation,budget)。params 可整除 ranks，layer 为最大层参数数，activation/budget 为字节。持久16B/参数理想分片，ranks>1 时保守另加完整 BF16 层2B/参数。返回 [总预算字节,剩余预算字节]，负数表示不足。",
+        "不要漏掉临时完整层；ranks=1 不另计 gather。",
+        "zero3_fit",
+        "def zero3_fit(params,ranks,layer,activation,budget):\n    # TODO: 实现函数\n    raise NotImplementedError\n",
+        "def zero3_fit(params,ranks,layer,activation,budget):\n    need=16*params//ranks+(2*layer if ranks>1 else 0)+activation\n    return [need,budget-need]\n",
+        "def zero3_fit(params,ranks,layer,activation,budget):\n    need=16*params//ranks+activation\n    return [need,budget-need]\n",
+        [["原课",[8000000000,8,1000000000,4000000000,24000000000],[22000000000,2000000000]],["不足",[80,4,20,0,300],[360,-60]],["单rank",[10,1,5,10,200],[170,30]],["恰好",[80,8,10,0,180],[180,0]],["零激活",[8,2,2,0,100],[68,32]]]
+    ),
+    ("ai-infra",11,2):make(
+        "逻辑环分片 SUM 归约",
+        "实现 reduced_chunk(vectors,rank)。vectors 为 P 个等长整数向量，长度可整除 P；rank 合法。返回该 rank 最终拥有的完整归约分片。此为结果账本，不模拟真实传输。",
+        "按 rank 取连续 chunk，并对所有 rank 的同一位置求和。",
+        "reduced_chunk",
+        "def reduced_chunk(vectors,rank):\n    # TODO: 实现函数\n    raise NotImplementedError\n",
+        "def reduced_chunk(vectors,rank):\n    size=len(vectors[0])//len(vectors)\n    return [sum(v[j] for v in vectors) for j in range(rank*size,(rank+1)*size)]\n",
+        "def reduced_chunk(vectors,rank):\n    size=len(vectors[0])//len(vectors)\n    return vectors[rank][rank*size:(rank+1)*size]\n",
+        [["原例0",[[[1,2,3,4],[10,20,30,40]],0],[11,22]],["原例1",[[[1,2,3,4],[10,20,30,40]],1],[33,44]],["三rank",[[[1,2,3],[4,5,6],[7,8,9]],1],[15]],["单rank",[[[2,3]],0],[2,3]],["抵消",[[[1,2],[-1,-2]],0],[0]]]
+    ),
+    ("ai-infra",11,3):make(
+        "多次 Ring 通信时间账本",
+        "实现 ring_time(payloads,ranks,bw,latency)。payloads 每项字节数可整除 ranks，bw 为每rank B/s，latency 为每轮固定秒数；每次集合通信串行、单向理想环。返回发送时间+轮启动开销总秒数，非实测。",
+        "每次两阶段共2(P-1)轮，每轮发送 N/P 字节。",
+        "ring_time",
+        "def ring_time(payloads,ranks,bw,latency):\n    # TODO: 实现函数\n    raise NotImplementedError\n",
+        "def ring_time(payloads,ranks,bw,latency):\n    return sum(2*(ranks-1)*(n/ranks/bw+latency) for n in payloads)\n",
+        "def ring_time(payloads,ranks,bw,latency):\n    return sum(2*(ranks-1)*n/ranks/bw for n in payloads)\n",
+        [["单次",[[1024],8,128,1],28],["双次",[[128,256],2,64,0.5],8],["单rank",[[128],1,64,1],0],["空",[[],4,64,1],0],["零固定延迟",[[90],3,30,0],4]]
+    ),
+    ("ai-infra",13,2):make(
+        "Paged KV 尾部碎片",
+        "实现 block_waste(tokens,block)。tokens 是各独立请求的非负预留 token 数，block 为正整数。返回各请求块内未用 token 槽数总和；0 token 不分块。",
+        "分别向上取整，不能合并独立请求尾块。",
+        "block_waste",
+        "def block_waste(tokens,block):\n    # TODO: 实现函数\n    raise NotImplementedError\n",
+        "def block_waste(tokens,block):\n    return sum(((n+block-1)//block)*block-n for n in tokens)\n",
+        "def block_waste(tokens,block):\n    return ((sum(tokens)+block-1)//block)*block-sum(tokens)\n",
+        [["两尾块",[[1,1],16],30],["整块",[[16,32],16],0],["原例",[[33,80],16],15],["零token",[[0,1],4],3],["空",[[],4],0]]
+    ),
+    ("ai-infra",13,3):make(
+        "分页分配与释放账本",
+        "实现 pool_trace(capacity,block,events)。events 每项为 (alloc/free,id,tokens)，alloc 的 id 当前未占用，free 的 id 已占用；若 alloc 容量不足拒绝且不修改账本，free 释放该 id 原占块数（忽略 tokens）。返回 [成功分配次数,拒绝次数,最终空闲块,峰值已占块]。",
+        "维护请求到块数的字典；拒绝不改变状态；free 不能按传入 token 重算。",
+        "pool_trace",
+        "def pool_trace(capacity,block,events):\n    # TODO: 实现函数\n    raise NotImplementedError\n",
+        "def pool_trace(capacity,block,events):\n    live={}\n    used=peak=ok=bad=0\n    for op,rid,n in events:\n        if op==\"free\":\n            used-=live.pop(rid)\n        else:\n            need=(n+block-1)//block\n            if used+need>capacity:\n                bad+=1\n                continue\n            live[rid]=need\n            used+=need\n            peak=max(peak,used)\n            ok+=1\n    return [ok,bad,capacity-used,peak]\n",
+        "def pool_trace(capacity,block,events):\n    live={}\n    used=peak=ok=bad=0\n    for op,rid,n in events:\n        if op==\"free\":\n            live.pop(rid)\n        else:\n            need=(n+block-1)//block\n            if used+need>capacity:\n                bad+=1\n                continue\n            live[rid]=need\n            used+=need\n            peak=max(peak,used)\n            ok+=1\n    return [ok,bad,capacity-used,peak]\n",
+        [["复用",[2,4,[["alloc","a",8],["free","a",0],["alloc","b",8]]],[2,0,0,2]],["拒绝",[1,4,[["alloc","a",5]]],[0,1,1,0]],["空",[4,16,[]],[0,0,4,0]],["释放",[4,4,[["alloc","a",3],["free","a",0]]],[1,0,4,1]],["独立请求",[2,4,[["alloc","a",1],["alloc","b",1],["alloc","c",1]]],[2,1,0,2]]]
+    ),
+    ("ai-infra",14,2):make(
+        "命名空间前缀树节点数",
+        "实现 trie_nodes(entries)。entries 为 (namespace,tokens) 列表，namespace 为字符串，tokens 为整数列表。每个命名空间独立，返回所有非空不同前缀节点数，不计根。",
+        "用 (namespace, tuple(tokens[:i])) 去重；不同命名空间不能共享节点。",
+        "trie_nodes",
+        "def trie_nodes(entries):\n    # TODO: 实现函数\n    raise NotImplementedError\n",
+        "def trie_nodes(entries):\n    return len({(ns,tuple(t[:i])) for ns,t in entries for i in range(1,len(t)+1)})\n",
+        "def trie_nodes(entries):\n    return len({tuple(t[:i]) for ns,t in entries for i in range(1,len(t)+1)})\n",
+        [["原课分支",[[["a",[1,2,3,4]],["a",[1,2,8]]]],5],["隔离",[[["a",[1]],["b",[1]]]],2],["重复",[[["a",[1,2]],["a",[1,2]]]],2],["空前缀",[[["a",[]]]],0],["空缓存",[[]],0]]
+    ),
+    ("ai-infra",14,3):make(
+        "顺序请求前缀复用账本",
+        "实现 cache_trace(requests)。每项 (namespace,tokens)，namespace 为字符串。初始空缓存，每请求仅复用同身份此前完整序列的最长共同前缀，处理完后插入完整序列。返回 [累计命中 token,累计请求 token]，不模拟物理KV、驱逐或真实授权。",
+        "按请求顺序处理；命中只能来自以前的同 namespace 前缀，不能匹配后缀。",
+        "cache_trace",
+        "def cache_trace(requests):\n    # TODO: 实现函数\n    raise NotImplementedError\n",
+        "def cache_trace(requests):\n    seen=set()\n    hits=total=0\n    for ns,t in requests:\n        total+=len(t)\n        hits+=max((i for i in range(1,len(t)+1) if (ns,tuple(t[:i])) in seen),default=0)\n        seen.update((ns,tuple(t[:i])) for i in range(1,len(t)+1))\n    return [hits,total]\n",
+        "def cache_trace(requests):\n    seen=set()\n    hits=total=0\n    for ns,t in requests:\n        total+=len(t)\n        hits+=max((i for i in range(1,len(t)+1) if tuple(t[:i]) in seen),default=0)\n        seen.update(tuple(t[:i]) for i in range(1,len(t)+1))\n    return [hits,total]\n",
+        [["分支",[[["a",[1,2,3]],["a",[1,2,4]]]],[2,6]],["身份",[[["a",[1,2]],["b",[1,2]]]],[0,4]],["重复",[[["a",[1]],["a",[1]],["a",[1]]]],[2,3]],["后缀",[[["a",[1,2]],["a",[2]]]],[0,3]],["空",[[]],[0,0]]]
+    ),
+    ("ai-infra",18,2):make(
+        "共享块与私有块容量账本",
+        "实现 capacity_fit(requests,capacity,block,shared)。requests 每项 (prompt,generation,hit)，hit<=prompt 且命中 token 已由常驻 shared 块覆盖；capacity/shared 为块数，block 为正整数。各请求独立预留 ceil((prompt+generation-hit)/block) 私有块。返回 [总块数,剩余块数]，负数表示超预算。",
+        "共享块只计一次，各请求独立向上取整。",
+        "capacity_fit",
+        "def capacity_fit(requests,capacity,block,shared):\n    # TODO: 实现函数\n    raise NotImplementedError\n",
+        "def capacity_fit(requests,capacity,block,shared):\n    need=shared+sum((p+g-h+block-1)//block for p,g,h in requests)\n    return [need,capacity-need]\n",
+        "def capacity_fit(requests,capacity,block,shared):\n    need=sum((p+g-h+block-1)//block for p,g,h in requests)\n    return [need,capacity-need]\n",
+        [["默认A/B",[[[8,4,4],[6,2,4]],5,4,1],[4,1]],["超过容量",[[[8,2,0]],2,4,1],[4,-2]],["空请求",[[],5,4,1],[1,4]],["零共享",[[[1,1,0],[1,1,0]],2,4,0],[2,0]],["舍入",[[[4,1,4]],2,4,1],[2,0]]]
+    ),
+    ("ai-infra",18,3):make(
+        "容量约束 FIFO 连续批处理",
+        "实现 schedule_finish(requests,capacity,slots,block,shared)。requests 为按 arrival 排序的 (arrival,prompt,generation,hit)，generation>=1，hit<=prompt。每请求私有块预算 ceil((prompt+generation-hit)/block)，保证单请求可接纳；capacity>=shared、slots>0、block>0。每 tick 开始仅按 FIFO 队首接纳，容量与槽位均足够才进入；每活跃请求每 tick 消耗一个未缓存 prefill/decode 单位，完成时释放私有块供下一 tick 使用。返回 [最终完成时刻,峰值占用块数]，空请求返回 [0,shared]。仅离散教学模型。",
+        "活跃列表保存 (剩余工作,占块数)；队首阻塞不绕行；峰值含常驻块。",
+        "schedule_finish",
+        "def schedule_finish(requests,capacity,slots,block,shared):\n    # TODO: 实现函数\n    raise NotImplementedError\n",
+        "def schedule_finish(requests,capacity,slots,block,shared):\n    t=i=0\n    active=[]\n    peak=shared\n    while i<len(requests) or active:\n        if not active and i<len(requests):\n            t=max(t,requests[i][0])\n        used=shared+sum(b for rem,b in active)\n        while i<len(requests) and requests[i][0]<=t and len(active)<slots:\n            a,p,g,h=requests[i]\n            work=p+g-h\n            need=(work+block-1)//block\n            if used+need>capacity:\n                break\n            active.append((work,need))\n            used+=need\n            i+=1\n        peak=max(peak,used)\n        active=[(rem-1,b) for rem,b in active if rem>1]\n        t+=1\n    return [t,peak]\n",
+        "def schedule_finish(requests,capacity,slots,block,shared):\n    t=0\n    peak=shared\n    for a,p,g,h in requests:\n        work=p+g-h\n        t=max(t,a)+work\n        peak=max(peak,shared+(work+block-1)//block)\n    return [t,peak]\n",
+        [["原课默认",[[[0,8,4,4],[0,6,2,4],[1,8,2,0],[2,4,1,4]],5,2,4,1],[18,5]],["双槽",[[[0,1,1,0],[0,1,1,0]],2,2,4,0],[2,2]],["容量限制",[[[0,1,1,0],[0,1,1,0]],1,2,4,0],[4,1]],["空",[[],5,2,4,1],[0,1]],["迟到",[[[5,0,1,0]],2,1,4,0],[6,1]]]
+    ),
+})
