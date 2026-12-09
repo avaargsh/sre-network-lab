@@ -68,7 +68,7 @@ LLM_STUDIO_REQUIRE_TORCH=1 python3 -m unittest discover -s tests -p 'test_llm_st
 
 默认检查结构、代码语法、九讲标准库实验、导航与共享模型；如果 PyTorch 未安装，明确跳过四个真实张量实验。严格模式缺依赖则失败；专项 CI 安装 CPU PyTorch 验证四讲并构建 Slidev，同时安装 nbformat/nbclient/ipykernel，设置 `LLM_STUDIO_REQUIRE_JUPYTER=1` 要求全部 Notebook 通过真实 kernel 执行及格式校验。普通本地测试按 code cell 顺序在新进程执行；kernel 验收需本地通信套接字，仍不等同于 JupyterLab GUI 验收。复现结果可能因平台和浮点舍入略有差异。
 
-**证据边界：** 第 7 讲是 5 符号周期序列任务，不是自然语言能力评测；第 11 讲是理论 payload 与量化误差、第 12 讲是调度模拟、第 13 讲是合成日志评估，均不代表真实 GPU 资源/吞吐或线上 SLO。未实现分布式预训练、真实 vLLM 服务、生产权重、RAG、SFT、DPO/GRPO；后续另建 Post-Training 与 AI Infra 模块。沿用既有 Math Studio 网页部署，不动 Cloudflare 配置。
+**证据边界：** 第 7 讲是 5 符号周期序列任务，不是自然语言能力评测；第 11 讲是理论 payload 与量化误差、第 12 讲是调度模拟、第 13 讲是合成日志评估，均不代表真实 GPU 资源/吞吐或线上 SLO。本课程未实现分布式预训练、真实 vLLM 服务、生产权重或 RAG；SFT、LoRA、DPO/PPO/GRPO 的独立 CPU 教学实验见 [Post-Training Studio](../post-training/README.md)，GPU 和分布式工程由后续 AI Infra 模块建设。沿用既有 Math Studio 网页部署，不动 Cloudflare 配置。
 
 ## 结课实践与验收表
 

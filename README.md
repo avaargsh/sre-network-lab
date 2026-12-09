@@ -34,7 +34,11 @@ Kubernetes 网络故障诊断与**证据化排查实验室**，面向 SRE / 平�
 
 [13 讲课程导航、Jupyter Notebook 和 Slidev 授课版](courses/llm-studio/README.md)：从字节分词与 BPE、语料处理、RoPE，到手写 GPT、CPU 预训练与断点恢复、采样、KV Cache、推理资源/调度及评估。9 讲纯 Python，4 讲真实 CPU PyTorch；资源账本和调度模拟不代表生产性能。
 
-[统一课程学习路线（数学 → 人工智能 → 深度学习 → 大语言模型）](courses/README.md)。
+## 大模型后训练 · Post-Training Studio
+
+[12 讲课程导航、Jupyter Notebook 和 Slidev 授课版](courses/post-training/README.md)：SFT 助手监督掩码、LoRA/QLoRA、奖励模型与 DPO、策略梯度、PPO/GRPO、Rollout 工程与评估门禁。7 讲纯 Python、5 讲真实 CPU PyTorch 更新；不宣称真实 GPU/大模型后训练验收。
+
+[统一课程学习路线（数学 → 人工智能 → 深度学习 → 大语言模型 → 后训练）](courses/README.md)。
 
 ## 目录
 
