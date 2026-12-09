@@ -4,7 +4,7 @@
 
 `lab07_baseline.assess(record)` 接受 JSON 对象：`schema_version: 1`、`scenario: cilium-policy`、`phase: baseline`、`probes`。三个 probe 分别使用 `path: pod-ip / cluster-ip / service-dns`，每条需要整数 `exit_code: 0`、整数 `http_status: 200`、完全相等的 `body: sre-lab07-ok`。三个 path 各出现一次；缺失、重复、非预期路径、类型错误或请求结果不符合契约，均为 `NOT_VERIFIED`。调用方负责从合成服务真实采集结果，不能用预置值替代采集。
 
-成功仅返回 `BASELINE_RECEIPTS_CONSISTENT`；不验证目标地址、客户端与后端身份、请求时序、证据哈希、真实性或 Hubble 关联。采集器已保存目标地址、Pod/Service/EndpointSlice 快照和请求起止时间；独立身份及时间顺序的静态审计已形成实现候选，哈希与实时关联仍未实现。
+成功仅返回 `BASELINE_RECEIPTS_CONSISTENT`；不验证目标地址、客户端与后端身份、请求时序、证据哈希、真实性或 Hubble 关联。采集器已保存目标地址、Pod/Service/EndpointSlice 快照和请求起止时间；独立身份及时间顺序的静态审计已合并，哈希与实时关联仍未实现。
 
 离线函数不连接集群、不修改资源、不执行网络请求。专项回归：
 
@@ -23,7 +23,7 @@ Cilium Kind provider smoke 在现有 Relay 检查后创建专用 `sre-lab07-base
 - 核对 UTC 请求开始/结束时间、顺序、原始退出码与响应回执；缺失、矛盾或解析错误返回 NOT_VERIFIED。单次快照不能证明请求时刻身份未变，秒级时间戳不能推导精确时延。
 - 设计独立静态证据清单与校验，不以重算哈希证明真实性。审计不执行网络请求或修改集群，不输出生产信息；策略、流关联、恢复必须另行验收。
 
-## 离线快照审计（实现候选）
+## 离线快照审计（已合并）
 
 ```bash
 python3 scripts/lab07_audit.py <extracted-artifact>/application-baseline
@@ -32,4 +32,14 @@ python3 -m unittest discover -s tests -p 'test_lab07_audit.py' -v
 
 仅针对静止、可信来源的实验目录，读取固定名称的文件，核对两个 Pod 的名称、标签、命名空间、UID、节点和 Ready 状态；Service 与 EndpointSlice 单一 IPv4 后端、端口、地址、UID 和节点一致；三个固定请求目标及 UTC 起止顺序一致；从原始响应和退出码重新计算回执并与保存的 JSON 比较。`SNAPSHOT_AUDIT_PASS` 只表示这些记录内部一致，节点分类 `SAME_NODE_SNAPSHOT` / `DISTINCT_NODE_SNAPSHOT` 不是实时转发路径证明。失败返回 NOT_VERIFIED 和非零退出。未验证文件清单、来源真实性、请求期间身份变化、精确时延、Hubble 关联、策略或恢复。此工具不执行请求或修改集群。
 
-本地专项测试 12/12 通过，并针对 GitHub Actions 48247563735 的原始 ZIP 归档（artifact 16258225529）独立复验通过，结果为 SAME_NODE_SNAPSHOT。真实归档仅在本地读取，未提交原始数据到仓库。远端候选全量 CI 仍待验收。
+本地专项测试 12/12 通过，并针对 GitHub Actions 48247563735 的原始 ZIP 归档（artifact 16258225529）独立复验通过，结果为 SAME_NODE_SNAPSHOT。真实归档仅在本地读取，未提交原始数据到仓库。精确候选 `9f15bce` 的[离线契约 CI](https://github.com/avaargsh/sre-network-lab/actions/runs/48249215216) 共运行 310 项，303 通过、7 跳过；12 项审计测试全部通过。普通 Kind DNS/Service CI 亦通过，已合并 `cada83b`。
+
+## 真实 CI 审计门禁（候选）
+
+在现有一次性 Cilium Kind 工作流生成业务回执后，新增独立离线快照审计步骤。审计退出非零即令工作流失败；输出写入 `application-baseline-audit.txt`，与现有原始证据一起归档，原有 always 归档与清理步骤不变。审计脚本及相关测试变更触发该工作流。该接入需要新候选真实 CI 验收，不以历史归档复验代替。仍不证明跨节点转发、真实性、哈希完整性、策略、流关联或恢复。
+
+### Service 启动就绪与正式基线分离（候选）
+
+首次审计门禁候选 `5e9741e` 的 [真实 CI](https://github.com/avaargsh/sre-network-lab/actions/runs/48250031361) 在正式业务基线失败：PodIP、Service DNS 返回 200，但 ClusterIP 连接失败（curl 7/HTTP 000）；审计步骤未运行，归档与清理成功。原始归档 16257603930 中 EndpointSlice 已 Ready，两个 Pod 位于同一 Worker，三次请求发生在同一秒。现象与 Service 数据面启动收敛延迟相容，但不能确认根因。
+
+在正式三路径检查之前增加独立的有界启动检查，最多 8 次、间隔 2 秒；仅允许明确的连接失败回执（rc=7 且 HTTP 000 空正文）重试，其他异常直接失败。实际成功需退出码 0、HTTP 200 与精确正文。各次尝试的原始记录保存于 application-startup/<attempt>，不覆盖正式 application-baseline 证据；正式基线依旧只执行原有三条检查，不增加重试或降低断言。该变更不是性能或首请求可靠性验收，也不证明根因。新候选真实 CI 待验收。
