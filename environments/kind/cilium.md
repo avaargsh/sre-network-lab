@@ -21,6 +21,11 @@ CI 使用一次性集群并明确限定 kubectl/Helm context；节点启动时�
 
 成功输出 PROVIDER_READY_ONLY；不代表已验证真实应用连通性、Hubble 流或策略。失败不得继续执行后续实验。CI 结果必须按具体提交与运行记录确认。
 
+
+### 本地 Observer 健康门禁（新增候选）
+
+在原有组件就绪检查后，CI 在一次性实验集群的一个 Cilium agent 容器内，通过本地 Unix socket 调用 `hubble status`，使用显式 context 和连接/请求/外层超时；检查退出状态及 JSON 版本字段，并将 `hubble-local-status.json` 随既有 Provider 状态归档。参考固定版本 [status 实现](https://github.com/cilium/cilium/blob/v1.20.5/hubble/cmd/status/status.go)（gRPC health 与 ServerStatus）及 [Observer 协议](https://github.com/cilium/cilium/blob/v1.20.5/api/v1/observer/observer.proto)。该检查不导出流记录、不访问生产环境、不改变策略。成功标记为 `HUBBLE_LOCAL_HEALTH_ONLY`，只代表选定 agent 的本地 Observer 健康；不证明全部 agent、Relay 连通、实际流采集、策略判定或业务恢复。新增检查须经对应 CI 验收，不能引用历史 Provider CI 代替。
+
 ## 后续验收
 
 1. 单独建设实验命名空间中的合成请求、允许/拒绝及恢复矩阵。
