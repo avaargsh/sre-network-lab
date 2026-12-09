@@ -97,6 +97,15 @@ class MathCourseTest(unittest.TestCase):
                 self.assertEqual(slide.count(f"routeAlias: lesson-{i:02d}"),1)
                 self.assertIn("参考答案",md)
 
+    def test_cross_page_fragment_contract(self):
+        with tempfile.TemporaryDirectory() as temp:
+            out=Path(temp)
+            (out/"lesson.html").write_text('<section id="practice">Exercise</section>')
+            self.assertTrue(local_target_exists(out,"lesson.html"))
+            self.assertTrue(local_target_exists(out,"lesson.html#practice"))
+            self.assertFalse(local_target_exists(out,"lesson.html#absent"))
+            self.assertFalse(local_target_exists(out,"missing.html#practice"))
+
     def test_build_and_link_download_contract(self):
         with tempfile.TemporaryDirectory() as temp:
             out=Path(temp)/"dist"
