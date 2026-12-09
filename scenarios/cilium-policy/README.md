@@ -62,3 +62,7 @@ python3 scripts/hubble_envelope.py flows.jsonl --diagnostics diagnostics.jsonl
 `--diagnostics` 可省略。Cilium v1.20.5 的 Hubble 打印器在 JSONPB 模式下将部分节点状态通知写入 stderr，不能假设 stdout 包含全部诊断。参考 [固定版本打印器源码](https://github.com/cilium/cilium/blob/v1.20.5/hubble/pkg/printer/printer.go)。输入应为保存的 JSONL 记录，而非混杂的任意终端日志；混杂或非法记录返回 INVALID。两个文件的记录计数汇总，不保留跨流顺序。文件无法读取或编码非法时返回 UNREADABLE，避免将部分结果当完整摘要。
 
 退出码 0 仅表示非空外层结构可解析；即使有丢失通知也不代表数据面通过。EMPTY、INVALID、UNREADABLE 返回 1；`data_plane` 始终为 NOT_VERIFIED，缺少丢失通知始终不能证明无丢失。CLI 不修改文件，也不输出原始标识。测试：`python3 -m unittest discover -s tests -p 'test_hubble_envelope_cli.py' -v`。
+
+### 固定版本格式回归
+
+新增 `tests/test_hubble_upstream_contract.py`，依据 Cilium v1.20.5 [打印器测试](https://github.com/cilium/cilium/blob/v1.20.5/hubble/pkg/printer/printer_test.go)（blob `0e904d041a695e47e295974f58c6a5eca06aa7b6`）独立构造精简合成样本，验证 JSONPB 包装流及 trace 字段、独立丢失通知和 Legacy 无包装格式拒绝。使用 `python3 -m unittest discover -s tests -p 'test_hubble_upstream_contract.py' -v` 执行。此回归仅验证外层格式契约，不包含真实采集文件或完整上游样本，不验证请求关联、事件完整性或数据面行为。
