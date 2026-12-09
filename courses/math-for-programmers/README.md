@@ -4,6 +4,10 @@
 
 本模块与 SRE Network Lab 的 Kubernetes 网络实验独立：所有核心代码仅使用 Python 标准库，不需要 Kubernetes、Docker、root 或外部服务。
 
+## 统一课程与在线编程入口
+
+完整仓库已包含六个模块共 88 讲，四个核心 AI 模块提供 24 个知识点的 L1/L2/L3 三级编程练习（72 道、360 组公开测试）。从统一站点 `learning-path.html` 进入 `practice.html`，支持题目独立判题、本地答题记录与代码草稿恢复。详见[统一课程学习指南](../README.md#在线编程题库与本地学习记录)。本页后部的分批建设记录保留历史增量，不代表当前题库总量。
+
 ## 学习路线
 
 | 课次 | Jupyter Notebook | 工程关联 |
