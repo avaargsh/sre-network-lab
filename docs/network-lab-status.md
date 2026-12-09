@@ -15,7 +15,7 @@
 | LAB-04 | Calico Policy / 同 Worker 应用 Pod | 历史真实 E2E | [策略验收](verification/2026-11-21-calico-policy-e2e.md) · [实验](../scenarios/network-policy/) | 跨节点策略、Cilium |
 | LAB-05 | Envoy 503 | 设计说明 | [实验设计](../scenarios/envoy-503/) | 独立自动化、实际响应标志与恢复 |
 | LAB-06 | Istio mTLS | 设计说明 | [实验设计](../scenarios/istio-mtls/) | 实际身份/TLS、恢复 |
-| LAB-07 | Cilium / Hubble | Provider 安装与组件就绪历史验收通过；策略实验设计 | [独立环境](../environments/kind/cilium.md) · [实验](../scenarios/cilium-policy/) · [Provider CI](https://github.com/avaargsh/sre-network-lab/actions/runs/48226029232) | 策略/Service E2E、结构化流证据、恢复 |
+| LAB-07 | Cilium / Hubble | Provider 安装与组件就绪历史验收通过；离线 CLI、格式回归、教学样本已交付 | [独立环境](../environments/kind/cilium.md) · [实验](../scenarios/cilium-policy/) · [Provider CI](https://github.com/avaargsh/sre-network-lab/actions/runs/48226029232) · [离线课堂 CI](https://github.com/avaargsh/sre-network-lab/actions/runs/48229273585) | 真实策略/Service E2E、流采集与请求关联、恢复 |
 
 保留 LAB-05/06 原编号；新增 Cilium 实验不得占用已有编号。所有状态更新需指向可核验的实现或报告，不以教学笔记、mock、组件 Ready 或 CI 配置文件代替数据面验收。
 
@@ -77,7 +77,9 @@ python3 scripts/report_lab_evidence.py "evidence/$RUN_ID" --format markdown > /t
 
 报告不会修改证据、不连接集群、不输出原始日志或环境对象。仅支持静止目录，非必需阶段及根目录其他文件不属于该报告的验证范围。即便离线检查通过，data_plane 始终为 NOT_VERIFIED；根因、恢复、时间顺序、清单真实性及根环境文件完整性需另行验证。该输出可作为 RCA 报告的检查附件，不是 RCA 结论。
 
-## Hubble 证据接入验收要求（待实现）
+## Hubble 真实观测证据接入验收要求（待实现）
+
+已交付离线 JSONL 结构摘要、CLI、固定版本格式回归和合成教学样本，参见 [LAB-07](../scenarios/cilium-policy/README.md)。这些成果仅验证离线格式与课堂练习，不是实时流采集或数据面验收。
 
 独立 Cilium 环境需记录 Kubernetes、内核、Cilium、Hubble CLI/Relay 版本与实际 Service proxy 模式。使用实验范围内的合成请求和限定观测窗口，不采集生产流量。
 
@@ -95,7 +97,7 @@ python3 scripts/report_lab_evidence.py "evidence/$RUN_ID" --format markdown > /t
 
 1. 文档与场景状态一致（本次变更）。
 2. 固化现有证据契约与生命周期兼容测试。
-3. 新增独立 Cilium 环境、限定范围的 Hubble 采集适配器及离线契约测试。
+3. 独立 Cilium Provider、离线摘要器与教学测试已交付；真实 Hubble 采集和请求关联仍待实现。
 4. 用一次性 Kind 环境验证 Cilium policy/Service；单独标明历史与当前真实 CI 结果。
 5. 按原编号完成 Envoy 与 Istio 的自动化闭环。
 
