@@ -226,7 +226,24 @@
     admit("c",retry+reserve);
     return {n,perToken,block,blockBytes,frames};
   }
-  if(typeof module!=="undefined"&&module.exports)module.exports={attention,transformer,grpo,bpe,rope,kvCache,lora,dpo,ppo,rooflineLab,memoryLab,batchingLab,ddpLab,tpLab,ppLab,ringLab,zeroLab,pagedLab};
+  function prefixLab(tenant=0,model=0,adapter=0,q=0,branch=true){
+    if(![tenant,model,adapter].every(v=>v===0||v===1)||!Number.isInteger(q)||q<0||q>5||typeof branch!=="boolean")throw new RangeError("prefix input");
+    const queries=[[1,2,3,9],[1,2,8,9],[1,2,3,4],[9,2,3,4],[1,2],[1,9,3,4]];
+    const query=queries[q],scope=["tenant-"+(tenant?"b":"a"),"model-v"+(model+1),"adapter-"+(adapter?"b":"a")];
+    const roots=new Map(),cachedScope=JSON.stringify(["tenant-a","model-v1","adapter-a"]);
+    const root=new Map();roots.set(cachedScope,root);
+    for(const seq of branch?[[1,2,3,4],[1,2,8]]:[[1,2,3,4]]){
+      let node=root;for(const token of seq){if(!node.has(token))node.set(token,new Map());node=node.get(token);}
+    }
+    const visible=roots.get(JSON.stringify(scope))??new Map();
+    let node=visible,hit=0;
+    for(const token of query){if(!node.has(token))break;hit++;node=node.get(token);}
+    const path=query.slice(0,hit),nodes=[];
+    function walk(tree,prev=[]){for(const [token,children] of tree){const next=[...prev,token];nodes.push({token,path:next,matched:next.length<=hit&&next.every((v,i)=>v===query[i])});walk(children,next);}}
+    walk(visible);
+    return {scope,query,hit,miss:query.length-hit,rate:hit/query.length,path,nodes};
+  }
+  if(typeof module!=="undefined"&&module.exports)module.exports={attention,transformer,grpo,bpe,rope,kvCache,lora,dpo,ppo,rooflineLab,memoryLab,batchingLab,ddpLab,tpLab,ppLab,ringLab,zeroLab,pagedLab,prefixLab};
   if(typeof document==="undefined")return;
   const fmt=v=>Math.abs(v)<.0000005?"0":v.toFixed(3);
   function matrix(title,rows,heat=false){
@@ -472,6 +489,22 @@
         visual.append(pool);
         const map=document.createElement("ul");Object.entries(f.held).forEach(([key,r])=>{const li=document.createElement("li");li.textContent=key.toUpperCase()+" 逻辑块 → "+r.blocks.map(id=>"P"+id).join(", ")+"；预算 "+r.tokens+" tokens";map.append(li);});visual.append(map);
         output.textContent="第 "+vals[6]+" 步："+f.message+"；已分配 "+(m.n-f.free)+" / "+m.n+" 块；空闲 "+f.free+"；尾部未用 "+f.unused+" token 槽；分配 "+fmt(f.allocatedBytes/2**20)+" MiB；每 token "+m.perToken/1024+" KiB。";
+      }else if(el.dataset.coreAi==="prefix"){
+        const m=prefixLab(vals[0],vals[1],vals[2],Number(stage.value),check.checked);
+        const scope=document.createElement("p");scope.textContent="当前缓存命名空间："+m.scope.join(" / ");visual.append(scope);
+        const query=document.createElement("div");query.className="prefix-query";query.setAttribute("aria-label","查询 token 与命中状态");
+        m.query.forEach((token,i)=>{const item=document.createElement("span");item.dataset.hit=String(i<m.hit);item.textContent=token+" · "+(i<m.hit?"命中":"需计算");query.append(item);});visual.append(query);
+        const tree=document.createElement("ul");tree.className="prefix-tree";tree.setAttribute("aria-label","当前命名空间的 token trie");
+        const root=document.createElement("li");root.textContent="ROOT";tree.append(root);
+        function children(parent,path){
+          const rows=m.nodes.filter(n=>n.path.length===path.length+1&&path.every((v,i)=>n.path[i]===v));
+          if(!rows.length)return;
+          const list=document.createElement("ul");
+          rows.forEach(n=>{const li=document.createElement("li"),label=document.createElement("span");label.dataset.prefixMatch=String(n.matched);label.textContent=String(n.token)+(n.matched?" · 命中":"");li.append(label);children(li,n.path);list.append(li);});parent.append(list);
+        }
+        children(root,[]);visual.append(tree);
+        if(!m.nodes.length){const p=document.createElement("p");p.textContent="当前命名空间无缓存；不会显示其他命名空间的 token。";visual.append(p);}
+        output.textContent="最长前缀命中 "+m.hit+" / "+m.query.length+" tokens；未命中 "+m.miss+"；本请求 token 命中率 "+(100*m.rate).toFixed(1)+"%；缓存 token 节点 "+m.nodes.length+"。";
       }else if(el.dataset.coreAi==="grpo"){
         const m=grpo(...vals);
         visual.append(matrix("四个回答的奖励",[m.rewards]),matrix("组内相对优势",[m.advantages]));

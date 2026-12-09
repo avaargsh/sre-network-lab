@@ -250,3 +250,5 @@ AI Infra 第 11 讲新增 Ring AllReduce 的 ReduceScatter / AllGather 逐轮分
 AI Infra 第 10 讲新增 ZeRO-0/1/2/3 持久状态分片对照、最大完整层的保守额外预算、激活、额外空间及单卡容量。80 组设置（320 个阶段账本）对照原 Notebook budget()；保留在线 Python 与原下载。此讲统一使用十进制 GB；FSDP FULL_SHARD 只共享理想分片口径，非生命周期等价或真实峰值测量。
 
 AI Infra 第13讲新增 Paged KV 物理块映射、接纳拒绝、释放重用、尾部舍入与生成预留预算。180组输入（1080个状态）对照原 Notebook Pool；固定32层、8 KV heads、16 tokens/block。保留原在线 Python；不模拟真实 vLLM/Paged Attention kernel、GPU 或生产调度。
+
+AI Infra 第14讲新增 SGLang 前缀 trie、共享分支、最长连续 token 匹配、tenant/model/adapter 命名空间及每请求 token 命中率。96组设置与原 Notebook Prefix 对照，保留在线 Python 与下载。仅为逐 token trie，不是压缩 radix tree、真实 KV 生命周期或实际 SGLang 性能；作用域演示不等同生产授权边界。
