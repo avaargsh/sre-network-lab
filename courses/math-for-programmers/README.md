@@ -169,3 +169,24 @@ python3 -m unittest discover -s tests -v
 自动测试检查 Notebook 结构、18 讲独立 Python 代码与数学断言、Slidev/Notebook 进阶主题同步、网页构建、导航/下载完整性与 HTML 转义。专项 CI 强制运行真实 Jupyter kernel（MATH_REQUIRE_JUPYTER=1）及统一站点 build:site。可选 Matplotlib 绘图、浏览器视觉与真实 Cloudflare 部署另行验证。
 
 **2026-12-09 教学修订：** [数学正确性与证据清单](REVISION.md)。
+
+## 交互教学版（本次增量）
+
+- 18 讲概念图与数学图形、四步推导（点击逐步揭示；关闭 JS 时仍可阅读完整推导）。
+- 六个参数实验：分段计费、割线导数、Euler、Bayes、梯度下降、三阶闭环极点。全部为本地浏览器数学模型，无服务端执行、无 GPU 或生产设备。
+- 每讲前测/后测各一道，附参考答案、课后实践和可下载的 30 分钟分段讲授稿（含板书与互动，不是 30 分钟逐字全文）。
+- 三个阶段综合实验说明与验收清单；六大课程入口页先链接仓库，其他五个模块尚未集成完整在线阅读。
+- 沿用原版 Slidev 和 Notebook；网页推导动画不等于 Slidev 动画。现有 Cloudflare 配置不变。
+
+构建后从首页进入上述页面。开发验收：
+
+~~~bash
+python3 -m unittest discover -s tests -p 'test_math_pedagogy.py' -v
+node tests/test_math_models.cjs
+python3 -m pip install playwright==1.51.0
+python3 -m playwright install chromium
+python3 courses/math-for-programmers/courseware/build.py
+python3 courses/math-for-programmers/courseware/browser_check.py courses/math-for-programmers/dist
+~~~
+
+CI 另保留原有数学 Notebook、统一站点与 SRE 回归。此增量不执行任何 Cloudflare 发布。

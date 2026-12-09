@@ -44,5 +44,7 @@ class PedagogyTests(unittest.TestCase):
                 self.assertEqual(sum("data-math-lab" in a for _,a in p.attrs),int(g["lab"] is not None))
                 self.assertTrue((out/"guides"/f"lesson-{i:02d}.md").is_file())
                 self.assertIn("参考答案",page)
+                self.assertIn("观察图像 · 建立直觉",page)
+                self.assertTrue(any(tag=="svg" and "role" in a for tag,a in p.attrs))
 
 if __name__=="__main__": unittest.main()

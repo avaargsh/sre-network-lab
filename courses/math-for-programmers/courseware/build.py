@@ -7,6 +7,7 @@ import shutil
 from pathlib import Path
 
 from charts import visuals
+from extra_charts import extra_visuals
 from pedagogy import teaching_sections, write_guides, projects_body, learning_body
 from render import code_block, inline, markdown
 
@@ -84,7 +85,7 @@ def sections(lesson):
             result[-1]["body"].append(code_block(source))
         else:
             raise ValueError("Unsupported notebook cell")
-    graphic=visuals(lesson["number"])
+    graphic=visuals(lesson["number"]) or extra_visuals(lesson["number"])
     if graphic:
         result.insert(min(2,len(result)),{"title":"观察图像 · 建立直觉","body":[graphic]})
     intro,end=teaching_sections(lesson['number'])
