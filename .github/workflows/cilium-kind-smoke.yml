@@ -95,13 +95,36 @@ jobs:
           pod_ip="$(jq -er '.items[] | select(.metadata.name == "lab07-echo") | .status.podIP | select(type == "string" and test("^[0-9]{1,3}([.][0-9]{1,3}){3}$"))' "$out/pods.json")"
           svc_ip="$(jq -er '.spec | select(.type == "ClusterIP") | .clusterIP | select(type == "string" and test("^[0-9]{1,3}([.][0-9]{1,3}){3}$"))' "$out/service.json")"
           probe() {
-            local name=$1 url=$2 rc=0
-            printf '%s\n' "$url" > "$out/$name.target"
-            date -u +%FT%TZ > "$out/$name.started"
-            timeout 20s kubectl --context kind-sre-cilium-lab -n "$ns" exec lab07-client -c client -- curl --noproxy '*' -sS --connect-timeout 3 --max-time 8 -w '\n%{http_code}\n' "$url" > "$out/$name.out" 2> "$out/$name.err" || rc=$?
-            printf '%s\n' "$rc" > "$out/$name.rc"
-            date -u +%FT%TZ > "$out/$name.finished"
+            local name=$1 url=$2 destination=${3:-$out} rc=0
+            printf '%s\n' "$url" > "$destination/$name.target"
+            date -u +%FT%TZ > "$destination/$name.started"
+            timeout 20s kubectl --context kind-sre-cilium-lab -n "$ns" exec lab07-client -c client -- curl --noproxy '*' -sS --connect-timeout 3 --max-time 8 -w '\n%{http_code}\n' "$url" > "$destination/$name.out" 2> "$destination/$name.err" || rc=$?
+            printf '%s\n' "$rc" > "$destination/$name.rc"
+            date -u +%FT%TZ > "$destination/$name.finished"
           }
+          preflight=/tmp/cilium-provider-state/application-startup
+          mkdir -p "$preflight"
+          ready=0
+          for attempt in $(seq 1 8); do
+            attempt_dir="$preflight/$attempt"
+            mkdir -p "$attempt_dir"
+            probe cluster-ip "http://$svc_ip:80/" "$attempt_dir"
+            if [[ "$(cat "$attempt_dir/cluster-ip.rc")" == 0 ]] &&
+              cmp -s "$attempt_dir/cluster-ip.out" <(printf 'sre-lab07-ok\n\n200\n'); then
+              ready=1
+              break
+            fi
+            if [[ "$(cat "$attempt_dir/cluster-ip.rc")" != 7 ]] ||
+              ! cmp -s "$attempt_dir/cluster-ip.out" <(printf '\n000\n'); then
+              echo 'NOT_VERIFIED: unexpected startup probe result' >&2
+              exit 1
+            fi
+            sleep 2
+          done
+          if [[ "$ready" != 1 ]]; then
+            echo 'NOT_VERIFIED: synthetic Service did not become ready' >&2
+            exit 1
+          fi
           probe pod-ip "http://$pod_ip:5678/"
           probe cluster-ip "http://$svc_ip:80/"
           probe service-dns "http://lab07-echo.sre-lab07-baseline.svc.cluster.local:80/"
