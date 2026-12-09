@@ -44,3 +44,34 @@ def summarize(lines):
     if result['loss_notices']:
         result['loss_status'] = 'REPORTED'
     return result
+
+
+def main():
+    import argparse
+    from contextlib import ExitStack
+    from itertools import chain
+    from pathlib import Path
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('flows', type=Path, help='saved Observer JSONL file')
+    parser.add_argument('--diagnostics', type=Path, help='optional separate JSONL diagnostics')
+    args = parser.parse_args()
+    paths = [args.flows] + ([args.diagnostics] if args.diagnostics is not None else [])
+    try:
+        with ExitStack() as stack:
+            streams = []
+            for path in paths:
+                if not path.is_file():
+                    raise OSError('expected regular input file')
+                streams.append(stack.enter_context(path.open(encoding='utf-8')))
+            result = summarize(chain.from_iterable(streams))
+    except (OSError, UnicodeError):
+        result = summarize([])
+        result['input_status'] = 'UNREADABLE'
+    result['diagnostics_supplied'] = args.diagnostics is not None
+    print(json.dumps(result, indent=2))
+    return 0 if result['input_status'] == 'PARSED' else 1
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())
