@@ -45,6 +45,8 @@ def lab(g):
         controls=control("参与 rank 数 P",2,8,1,4)+control("理论分片字节数",128,1024,128,256)+control("通信轮次（0 为初始）",0,14,1,0)
     elif kind=="zero":
         controls=control("参数量（十亿）",1,16,1,8)+control("分片指数 e（world size=2^e）",0,4,1,3)+control("最大完整层参数量（十亿）",0,16,.5,1)+control("激活预算 GB",0,32,1,4)+control("额外空间 GB",0,32,1,0)+control("单卡容量 GB（十进制）",8,192,8,24)
+    elif kind=="paged":
+        controls=control("物理块池容量",2,16,1,8)+control("A prompt tokens",1,128,1,33)+control("B prompt tokens",1,128,1,80)+control("C 首次 prompt tokens",1,128,1,1)+control("C 重试 prompt tokens",1,128,1,48)+control("每请求额外生成预留 tokens",0,32,16,0)+control("操作步骤（0–5）",0,5,1,3)
     elif kind=="grpo":
         controls=''.join(control(f"回答 {i+1} 奖励",0,1,.1,v) for i,v in enumerate([1,0,1,0]))
     return f'<div class="math-lab" data-core-ai="{kind}"><p>先预测变化，再调整参数。{H(g.get("model_note","默认设置与原 Notebook 数值一致。"))}</p><div data-ai-controls hidden>{controls}<button type="button" data-ai-reset>重置</button></div><div class="ai-visual" data-ai-visual></div><p data-ai-result aria-live="polite">启用 JavaScript 查看交互计算，或运行原 Notebook。</p><p class="muted">{H(g["boundary"])}</p></div>'

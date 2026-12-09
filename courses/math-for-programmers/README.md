@@ -248,3 +248,5 @@ AI Infra 第 09 讲新增等时长前向 PP 微批次时间轴、stage 数与 mi
 AI Infra 第 11 讲新增 Ring AllReduce 的 ReduceScatter / AllGather 逐轮分片状态、贡献 rank 数、发送路径和理论字节预算。56 组参数与原 Notebook ring_sent() 及全局 SUM 参考对照；保留在线 Python 和本地 CPU Gloo 实验。网页逻辑环不执行真实 NCCL，理论发送字节不是实测带宽或延迟。
 
 AI Infra 第 10 讲新增 ZeRO-0/1/2/3 持久状态分片对照、最大完整层的保守额外预算、激活、额外空间及单卡容量。80 组设置（320 个阶段账本）对照原 Notebook budget()；保留在线 Python 与原下载。此讲统一使用十进制 GB；FSDP FULL_SHARD 只共享理想分片口径，非生命周期等价或真实峰值测量。
+
+AI Infra 第13讲新增 Paged KV 物理块映射、接纳拒绝、释放重用、尾部舍入与生成预留预算。180组输入（1080个状态）对照原 Notebook Pool；固定32层、8 KV heads、16 tokens/block。保留原在线 Python；不模拟真实 vLLM/Paged Attention kernel、GPU 或生产调度。
