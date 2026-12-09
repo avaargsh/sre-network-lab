@@ -1,17 +1,19 @@
 "use strict";
-const storageKey = "sre-math-studio-completed-v1";
+const courseId = document.body.dataset.course || "math-for-programmers";
+const courseCount = Number(document.body.dataset.courseCount || "18");
+const storageKey = courseId === "math-for-programmers" ? "sre-math-studio-completed-v1" : "sre-learning-"+courseId+"-completed-v1";
 const readProgress = () => {
   try {
     const parsed = JSON.parse(localStorage.getItem(storageKey) || "[]");
-    return new Set(Array.isArray(parsed) ? parsed.filter(n => Number.isInteger(n) && n >= 1 && n <= 18) : []);
+    return new Set(Array.isArray(parsed) ? parsed.filter(n => Number.isInteger(n) && n >= 1 && n <= courseCount) : []);
   } catch { return new Set(); }
 };
 const progress = readProgress();
 const fill = document.querySelector("#progress-fill");
 if (fill) {
-  fill.style.width = (progress.size / 18 * 100) + "%";
+  fill.style.width = (progress.size / courseCount * 100) + "%";
   document.querySelector(".progress-track").setAttribute("aria-valuenow", String(progress.size));
-  document.querySelector("#progress-text").textContent = progress.size + " / 18 已完成";
+  document.querySelector("#progress-text").textContent = progress.size + " / " + courseCount + " 已完成";
   document.querySelectorAll("[data-progress]").forEach(el => {
     if (progress.has(Number(el.dataset.progress))) {
       el.textContent = "已完成";
