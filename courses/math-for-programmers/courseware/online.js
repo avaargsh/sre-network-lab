@@ -1,0 +1,72 @@
+"use strict";
+(()=>{
+  const lab=document.querySelector("[data-online-python]");
+  if(!lab)return;
+  const editor=lab.querySelector("[data-python-editor]"),run=lab.querySelector("[data-python-run]"),stop=lab.querySelector("[data-python-stop]"),status=lab.querySelector("[data-python-status]"),output=lab.querySelector("[data-python-output]"),plots=lab.querySelector("[data-python-plots]");
+  const initial=editor.value;
+  let frame=null,sequence=0,timer=null,active=0,frameReady=false,plotCount=0;
+  const NS="http://www.w3.org/2000/svg";
+  function add(parent,tag,attrs,text){
+    const node=document.createElementNS(NS,tag);
+    Object.entries(attrs).forEach(([k,v])=>node.setAttribute(k,String(v)));
+    if(text!==undefined)node.textContent=text;
+    parent.appendChild(node);return node;
+  }
+  function plot(raw){
+    if(plotCount>=4||typeof raw!=="string"||raw.length>64000)return;
+    let m;try{m=JSON.parse(raw);}catch{return;}
+    if(!m||typeof m.title!=="string"||!Array.isArray(m.points)||m.points.length<2||m.points.length>1000||!m.points.every(p=>Array.isArray(p)&&p.length===2&&p.every(v=>Number.isFinite(v)&&Math.abs(v)<=1e100)))return;
+    plotCount++;
+    const fig=document.createElement("figure");fig.className="chart";
+    const cap=document.createElement("figcaption");cap.textContent=m.title.slice(0,120);fig.appendChild(cap);
+    const svg=add(fig,"svg",{viewBox:"0 0 500 276",role:"img","aria-label":cap.textContent});
+    const xs=m.points.map(p=>p[0]),ys=m.points.map(p=>p[1]);
+    let x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+    if(x0===x1){x0-=1;x1+=1;}if(y0===y1){y0-=1;y1+=1;}
+    const X=x=>60+(x-x0)/(x1-x0)*400,Y=y=>225-(y-y0)/(y1-y0)*190;
+    for(let i=0;i<=4;i++){
+      const x=x0+(x1-x0)*i/4,y=y0+(y1-y0)*i/4;
+      add(svg,"line",{x1:X(x),x2:X(x),y1:35,y2:225,stroke:"#dce3df"});
+      add(svg,"line",{x1:60,x2:460,y1:Y(y),y2:Y(y),stroke:"#dce3df"});
+      add(svg,"text",{x:X(x),y:245,"text-anchor":"middle"},Number(x.toPrecision(4)).toString());
+      add(svg,"text",{x:53,y:Y(y)+4,"text-anchor":"end"},Number(y.toPrecision(4)).toString());
+    }
+    add(svg,"polyline",{points:m.points.map(([x,y])=>X(x)+","+Y(y)).join(" "),fill:"none",stroke:"#176e69","stroke-width":2.5});
+    plots.appendChild(fig);
+  }
+  function finish(message){
+    clearTimeout(timer);timer=null;active=0;frameReady=false;
+    if(frame){frame.remove();frame=null;}
+    run.disabled=false;stop.disabled=true;editor.readOnly=false;status.textContent=message;
+  }
+  function timeout(ms,message){clearTimeout(timer);timer=setTimeout(()=>finish(message),ms);}
+  window.addEventListener("message",event=>{
+    if(!frame||event.source!==frame.contentWindow||event.origin!=="null"||!active)return;
+    const d=event.data;if(!d||typeof d!=="object")return;
+    if(d.type==="frame-ready"&&!frameReady){
+      frameReady=true;frame.contentWindow.postMessage({type:"run",id:active,code:editor.value},"*");return;
+    }
+    if(d.id!==active)return;
+    if(d.type==="ready"){status.textContent="Python 正在执行…";timeout(15000,"执行超过 15 秒，已终止。");}
+    if(d.type==="stdout"||d.type==="stderr"){if(typeof d.text==="string")output.textContent=(output.textContent+d.text.slice(0,32000)).slice(0,33000);}
+    if(d.type==="plot")plot(d.text);
+    if(d.type==="done")finish("执行完成。");
+    if(d.type==="error"){if(typeof d.text==="string")output.textContent=(output.textContent+"\n"+d.text.slice(0,4000)).slice(0,37000);finish("执行失败，请查看输出。");}
+  });
+  run.addEventListener("click",()=>{
+    if(active)return;
+    if(editor.value.length>64000){status.textContent="代码超过 64,000 字符，请下载后本地运行。";return;}
+    active=++sequence;frameReady=false;plotCount=0;output.textContent="";plots.replaceChildren();
+    run.disabled=true;stop.disabled=false;editor.readOnly=true;status.textContent="正在加载 Python/Wasm（首次可能较慢）…";
+    frame=document.createElement("iframe");frame.title="隔离 Python 实验";frame.hidden=true;
+    frame.setAttribute("sandbox","allow-scripts");frame.src="runner-frame.html";lab.appendChild(frame);
+    timeout(90000,"运行时加载超时，请重试或下载本地实验。");
+  });
+  stop.addEventListener("click",()=>finish("已停止，可重新运行。"));
+  lab.querySelector("[data-python-reset]").addEventListener("click",()=>{if(active)finish("已停止并还原。");editor.value=initial;output.textContent="";plots.replaceChildren();status.textContent="已还原课程示例。";});
+  lab.querySelector("[data-python-download]").addEventListener("click",()=>{
+    const url=URL.createObjectURL(new Blob([editor.value],{type:"text/x-python;charset=utf-8"}));
+    const a=document.createElement("a");a.href=url;a.download="lesson-"+lab.dataset.lessonNumber.padStart(2,"0")+".py";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  });
+  run.disabled=false;status.textContent="准备就绪。点击运行加载 Python。";
+})();

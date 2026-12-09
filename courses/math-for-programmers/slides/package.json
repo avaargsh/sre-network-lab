@@ -13,7 +13,7 @@
     "export": "python3 prepare.py && slidev export slides.md",
     "deploy:dry-run": "npm run build && wrangler deploy --dry-run",
     "deploy": "npm run build && wrangler deploy",
-    "build:site": "python3 ../courseware/build.py --with-slides && python3 prepare.py && python3 prepare_site.py && slidev build slides.unified.md --base /slides/ --out ../dist/slides && python3 prepare_site.py --verify",
+    "build:site": "python3 ../courseware/build.py --with-slides && python3 prepare.py && python3 prepare_site.py && slidev build slides.unified.md --base /slides/ --out ../dist/slides && python3 prepare_site.py --verify && python3 ../courseware/stage_runtime.py --output ../dist",
     "preview:site": "python3 -m http.server 8080 --directory ../dist",
     "deploy:site": "wrangler deploy --config ../wrangler.jsonc",
     "dry-run:site": "wrangler deploy --config ../wrangler.jsonc --dry-run"

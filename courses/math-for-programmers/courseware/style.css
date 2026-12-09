@@ -119,3 +119,10 @@ details summary{cursor:pointer;color:var(--accent-dark)}
 @media(max-width:550px){.concept ol{grid-template-columns:1fr;gap:.75rem}.concept li:not(:last-child)::after{content:"↓";right:1rem;top:auto;bottom:-1rem}.concept li{min-height:0}}
 @media(prefers-reduced-motion:reduce){.derivation .revealed{animation:none}}
 @media print{.derive-controls,[data-lab-controls],[data-check-quiz]{display:none!important}.derivation [data-derive-step][hidden]{display:flex!important}}
+
+.online-python{border:1px solid var(--line);padding:1rem;border-radius:6px}
+.editor-label{display:block;font-weight:700}
+.online-python textarea{display:block;width:100%;min-height:230px;resize:vertical;margin:.5rem 0 1rem;padding:.8rem;background:var(--code);color:#eef6f3;border:1px solid #49646d;border-radius:4px;font:14px/1.65 var(--mono);tab-size:4;white-space:pre}
+.python-actions{display:flex;gap:.5rem;flex-wrap:wrap}
+.python-output{min-height:5rem;max-height:340px;overflow:auto;background:#f1f5f2;padding:.8rem;white-space:pre-wrap;overflow-wrap:anywhere;font:.9rem/1.6 var(--mono)}
+@media print{.python-actions{display:none!important}}
