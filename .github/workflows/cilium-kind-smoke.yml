@@ -8,6 +8,9 @@ on:
       - 'scripts/lab07_baseline.py'
       - 'scripts/lab07_receipts.py'
       - 'tests/test_lab07_receipts.py'
+      - 'scripts/lab07_audit.py'
+      - 'tests/test_lab07_audit.py'
+      - 'tests/test_lab07_baseline.py'
   workflow_dispatch:
 
 permissions:
@@ -104,6 +107,11 @@ jobs:
           probe service-dns "http://lab07-echo.sre-lab07-baseline.svc.cluster.local:80/"
           python3 scripts/lab07_receipts.py "$out" | tee "$out/receipt.json"
           echo 'APPLICATION_BASELINE_ONLY: NetworkPolicy, flow correlation and recovery NOT_VERIFIED'
+      - name: Audit saved application baseline
+        run: |
+          set -euo pipefail
+          out=/tmp/cilium-provider-state/application-baseline
+          python3 scripts/lab07_audit.py "$out" | tee /tmp/cilium-provider-state/application-baseline-audit.txt
       - name: Collect provider state
         if: always()
         run: |
