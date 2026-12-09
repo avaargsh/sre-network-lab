@@ -1,0 +1,71 @@
+# 网络实验状态与验收契约（P0）
+
+本页是网络实验的状态索引，不是新的 E2E 验收报告。历史记录只证明所述环境、版本与场景；当前提交的验收结果须以对应运行记录和证据附件为准。
+
+## 场景状态矩阵
+
+| 编号 | 场景与环境 | 当前记录 | 历史证据 / 实验入口 | 尚未证明 |
+| --- | --- | --- | --- | --- |
+| LAB-01 | DNS / 默认 Kind | 历史真实 E2E | [Kind 验收](verification/2026-11-21-kind-e2e.md) · [实验](../scenarios/dns/) | 跨节点 CNI、其他 DNS 故障 |
+| LAB-02 | Service / 默认 Kind | 历史真实 E2E | [Kind 验收](verification/2026-11-21-kind-e2e.md) · [实验](../scenarios/service/) | Cilium replacement、其他代理模式 |
+| LAB-03A | Calico VXLAN / 不同 Worker | 历史真实 E2E | [VXLAN 验收](verification/2026-11-21-cross-node-vxlan-e2e.md) · [实验](../scenarios/mtu/) | 独立 VM Underlay |
+| LAB-03B | ICMP PMTU / 三隔离 NetNS | 历史真实 E2E | [PMTU 验收](verification/2026-11-21-pmtu-netns-e2e.md) · [实验](../scenarios/mtu/pmtu.md) | 跨独立 VM TCP 业务 |
+| LAB-03C | TCP PMTU/MSS / 隔离 Linux Runner | 历史真实 E2E | [TCP 验收](verification/2026-11-21-tcp-pmtu-mss-e2e.md) · [实验](../scenarios/mtu/tcp.md) | 跨独立 VM TCP 业务 |
+| LAB-03D | 三独立 VM Underlay | 实现存在；真实 E2E 未验证 | [手册](../environments/vm/lab03d.md) | 四点 PCAP、真实故障恢复、watchdog 实测 |
+| LAB-04 | Calico Policy / 同 Worker 应用 Pod | 历史真实 E2E | [策略验收](verification/2026-11-21-calico-policy-e2e.md) · [实验](../scenarios/network-policy/) | 跨节点策略、Cilium |
+| LAB-05 | Envoy 503 | 设计说明 | [实验设计](../scenarios/envoy-503/) | 独立自动化、实际响应标志与恢复 |
+| LAB-06 | Istio mTLS | 设计说明 | [实验设计](../scenarios/istio-mtls/) | 实际身份/TLS、恢复 |
+| Day 4 扩展（编号待定） | Cilium / Hubble | 教学与只读观测说明 | [第 4 天](learning-path/day-04-cilium.md) | 独立环境、策略/Service E2E、结构化流证据 |
+
+保留 LAB-05/06 原编号；新增 Cilium 实验不得占用已有编号。所有状态更新需指向可核验的实现或报告，不以教学笔记、mock、组件 Ready 或 CI 配置文件代替数据面验收。
+
+## 分层排查 checklist
+
+以具体失败请求为起点，根据症状选择层次；并非所有请求都必须经过 DNS、Service 或 Mesh。
+
+| 层次 | 问题 | 最低证据 |
+| --- | --- | --- |
+| 应用与目标 | 请求类型、源/目的、时间与预期结果是否明确？ | 应用输出、请求标识、目标地址 |
+| Pod / Linux | 目标 Pod 是否 Ready；直接 PodIP、接口、路由是否符合预期？ | Pod 状态、直接请求结果、适当的只读网络观测 |
+| Service | VIP、端口与 EndpointSlice 是否一致？ | Service/EndpointSlice 快照与 PodIP/VIP 对照 |
+| DNS | 是否只有名字解析失败？ | 实际解析结果、返回状态与直接地址对照 |
+| Policy / CNI | 生效 CNI、身份与策略是否匹配？ | 配置、实际允许/拒绝结果、可用的流记录 |
+| Underlay / eBPF | 真实路径、封装、MTU 与观测点是否匹配？ | 模式、接口和路径证据；同一请求关联的观测 |
+| Mesh / L7 | 是 HTTP、上游可用性、身份还是握手问题？ | 代理配置、应用结果、相应日志或指标 |
+| 恢复 | 原请求是否恢复；必要的负向控制是否仍成立？ | 相同请求语义、恢复后配置及独立断言 |
+
+## 实验生命周期（拟统一，不改变现有入口）
+
+setup → baseline → inject → fault → restore → verify → cleanup。
+
+- setup 前检查隔离环境与实验资源归属；变更操作需显式授权。未满足前置条件时停止，不访问生产环境。
+- baseline、fault、recovery 对同一实验 RUN_ID 保留证据；fault 阶段 PASS 表示观察到预期故障，而不是请求成功。
+- restore 与 cleanup 的结果分别记录；恢复失败或证据不完整不得报告完整闭环成功。
+- 保留现有脚本参数、证据路径与字段。各场景原有阶段名称可以映射到统一语义，不要求重写历史附件。
+- 新增证据字段须先定义版本及向后兼容策略；采集器与独立校验器应分离。尚未实现的能力标为 NOT_VERIFIED。
+
+## Hubble 证据接入验收要求（待实现）
+
+独立 Cilium 环境需记录 Kubernetes、内核、Cilium、Hubble CLI/Relay 版本与实际 Service proxy 模式。使用实验范围内的合成请求和限定观测窗口，不采集生产流量。
+
+每次实验至少保存：
+
+- 请求结果、时间窗、源和目的身份或实验标签、端口及阶段。
+- 原始结构化流输出、命令退出状态、可用性/事件丢失状态；解析失败与空结果分开。
+- 预期的允许/拒绝对照，以及恢复后的相同请求断言。必要时用独立数据面观察交叉验证。
+- L7 证据仅在对应 L7 可见性已配置并验收时使用。未观察到 DROPPED 不能推出不存在丢包。
+- 只公开经审查的合成实验数据；不公开凭证、真实地址或生产日志。
+
+沿用现有 phase-status.json、command-status.tsv、SHA256SUMS。SHA256 证明文件完整性而非根因真实性；不同观测点、阶段或请求的记录不能仅凭时间相近就视为同一请求。
+
+## P0 交付顺序
+
+1. 文档与场景状态一致（本次变更）。
+2. 固化现有证据契约与生命周期兼容测试。
+3. 新增独立 Cilium 环境、限定范围的 Hubble 采集适配器及离线契约测试。
+4. 用一次性 Kind 环境验证 Cilium policy/Service；单独标明历史与当前真实 CI 结果。
+5. 按原编号完成 Envoy 与 Istio 的自动化闭环。
+
+Kind 快速路径保持不变；Containerlab、独立 VM 与课程构建属于后续独立交付。数学及 AI 课程从 [课程导航](../courses/README.md) 进入，不依赖网络实验集群。
+
+参考：[7 天学习路径](learning-path/README.md) · [Kind 集成验收](kind-integration.md) · [RCA 报告模板](../evidence/report-template.md)。
