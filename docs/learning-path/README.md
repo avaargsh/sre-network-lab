@@ -9,7 +9,7 @@
 - [第 1 天：Linux 网络基础](day-01-linux-network.md)
 - [第 2 天：Kubernetes Service](day-02-kubernetes-service.md)
 - [第 3 天：Calico 跨节点](day-03-calico.md)
-- [第 4 天：Cilium eBPF](day-04-cilium.md)
+- [第 4 天：Cilium eBPF](day-04-cilium.md) · [LAB-07 离线课堂练习（15 分钟，无需集群）](../../scenarios/cilium-policy/README.md#15-分钟离线课堂练习无需-kubernetes)
 - [第 5 天：Envoy 数据面](day-05-envoy.md)
 - [第 6 天：Istio 安全与流量](day-06-istio.md)
 - [第 7 天：模拟故障演练](day-07-incident-drill.md)
@@ -26,8 +26,8 @@
 ## 学习完成判定（每一天）
 
 1. 手画一张流量图，能标注源/目标 IP、发生 SNAT/DNAT 的位置和抓包点。
-2. 执行至少三条只读诊断命令，能解释正常与异常输出的区别。
+2. 在授权隔离集群执行只读诊断，或完成提供的离线样本练习；记录实际采用的环境，离线完成不等于真实数据面验收。
 3. 至少提出两个竞争假设，说明如何排除其中一个。
 4. 按「现象 → 分层 → 证据 → 根因 → 恢复」口述 90 秒，避免把推测说成事实。
 
-配套实验：[六个场景](../../scenarios/) · [证据报告模板](../../evidence/report-template.md)
+配套实验：[实验场景目录](../../scenarios/) · [证据报告模板](../../evidence/report-template.md)
