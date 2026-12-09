@@ -37,3 +37,9 @@ python3 -m unittest discover -s tests -p 'test_lab07_audit.py' -v
 ## 真实 CI 审计门禁（候选）
 
 在现有一次性 Cilium Kind 工作流生成业务回执后，新增独立离线快照审计步骤。审计退出非零即令工作流失败；输出写入 `application-baseline-audit.txt`，与现有原始证据一起归档，原有 always 归档与清理步骤不变。审计脚本及相关测试变更触发该工作流。该接入需要新候选真实 CI 验收，不以历史归档复验代替。仍不证明跨节点转发、真实性、哈希完整性、策略、流关联或恢复。
+
+### Service 启动就绪与正式基线分离（候选）
+
+首次审计门禁候选 `5e9741e` 的 [真实 CI](https://github.com/avaargsh/sre-network-lab/actions/runs/48250031361) 在正式业务基线失败：PodIP、Service DNS 返回 200，但 ClusterIP 连接失败（curl 7/HTTP 000）；审计步骤未运行，归档与清理成功。原始归档 16257603930 中 EndpointSlice 已 Ready，两个 Pod 位于同一 Worker，三次请求发生在同一秒。现象与 Service 数据面启动收敛延迟相容，但不能确认根因。
+
+在正式三路径检查之前增加独立的有界启动检查，最多 8 次、间隔 2 秒；仅允许明确的连接失败回执（rc=7 且 HTTP 000 空正文）重试，其他异常直接失败。实际成功需退出码 0、HTTP 200 与精确正文。各次尝试的原始记录保存于 application-startup/<attempt>，不覆盖正式 application-baseline 证据；正式基线依旧只执行原有三条检查，不增加重试或降低断言。该变更不是性能或首请求可靠性验收，也不证明根因。新候选真实 CI 待验收。
