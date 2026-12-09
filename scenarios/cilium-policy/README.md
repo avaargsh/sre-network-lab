@@ -50,3 +50,15 @@
 `PARSED` 表示外层结构可解析，`EMPTY` 表示没有输入，`INVALID` 表示存在非法记录。丢失通知存在时标为 `REPORTED`，否则保留 `UNKNOWN`；不从缺少通知推导无丢失。摘要不输出源地址、Pod 名或原始日志，也不会给出真实请求关联、策略或恢复结论，`data_plane` 始终为 `NOT_VERIFIED`。仅使用经审查的实验样本；当前专项测试为合成结构样本，尚未验收真实 Hubble 导出兼容性。
 
 运行专项测试：`python3 -m unittest discover -s tests -p 'test_hubble_envelope.py' -v`。
+
+### 离线命令行入口
+
+对已保存、经审查的实验 JSONL 文件运行：
+
+```bash
+python3 scripts/hubble_envelope.py flows.jsonl --diagnostics diagnostics.jsonl
+```
+
+`--diagnostics` 可省略。Cilium v1.20.5 的 Hubble 打印器在 JSONPB 模式下将部分节点状态通知写入 stderr，不能假设 stdout 包含全部诊断。参考 [固定版本打印器源码](https://github.com/cilium/cilium/blob/v1.20.5/hubble/pkg/printer/printer.go)。输入应为保存的 JSONL 记录，而非混杂的任意终端日志；混杂或非法记录返回 INVALID。两个文件的记录计数汇总，不保留跨流顺序。文件无法读取或编码非法时返回 UNREADABLE，避免将部分结果当完整摘要。
+
+退出码 0 仅表示非空外层结构可解析；即使有丢失通知也不代表数据面通过。EMPTY、INVALID、UNREADABLE 返回 1；`data_plane` 始终为 NOT_VERIFIED，缺少丢失通知始终不能证明无丢失。CLI 不修改文件，也不输出原始标识。测试：`python3 -m unittest discover -s tests -p 'test_hubble_envelope_cli.py' -v`。
