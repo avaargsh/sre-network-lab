@@ -243,7 +243,27 @@
     walk(visible);
     return {scope,query,hit,miss:query.length-hit,rate:hit/query.length,path,nodes};
   }
-  if(typeof module!=="undefined"&&module.exports)module.exports={attention,transformer,grpo,bpe,rope,kvCache,lora,dpo,ppo,rooflineLab,memoryLab,batchingLab,ddpLab,tpLab,ppLab,ringLab,zeroLab,pagedLab,prefixLab};
+  function servingLab(pool=5,slots=2,cache=true,compatible=false){
+    if(!Number.isInteger(pool)||pool<2||pool>12||!Number.isInteger(slots)||slots<1||slots>4||typeof cache!=="boolean"||typeof compatible!=="boolean")throw new RangeError("serving input");
+    const pinned=cache?1:0;
+    const trace=[["A",0,8,4,true],["B",0,6,2,true],["C",1,8,2,compatible],["D",2,4,1,true]];
+    const requests=trace.map(([id,arrival,prompt,gen,same])=>{const hit=cache&&same?4:0,blocks=Math.ceil((prompt+gen-hit)/4);return {id,arrival,prompt,gen,same,hit,blocks,rejected:blocks+pinned>pool,admitted:null,first:null,end:null,ttft:null};});
+    const waiting=[],active=[],frames=[];let clock=0,peakBlocks=pinned;
+    while(requests.some(r=>!r.rejected&&r.end===null)||clock<=Math.max(...requests.map(r=>r.arrival))){
+      for(const r of requests)if(!r.rejected&&r.arrival===clock)waiting.push(r);
+      let privateBlocks=active.reduce((s,r)=>s+r.blocks,0);
+      while(waiting.length&&active.length<slots&&privateBlocks+waiting[0].blocks+pinned<=pool){
+        const r=waiting.shift();r.admitted=clock;active.push(r);privateBlocks+=r.blocks;
+      }
+      const states={};for(const r of requests)states[r.id]=clock<r.arrival?"not-arrived":r.rejected?"rejected":r.end!==null?"done":r.admitted===null?"waiting":"prefill";
+      for(const r of active){const age=clock-r.admitted;if(age>=r.prompt-r.hit){states[r.id]="decode";if(r.first===null){r.first=clock+1;r.ttft=r.first-r.arrival;}if(age===r.prompt-r.hit+r.gen-1)r.end=clock+1;}}
+      const used=pinned+privateBlocks;peakBlocks=Math.max(peakBlocks,used);
+      frames.push({states,used,privateBlocks,active:active.length});for(let i=active.length-1;i>=0;i--)if(active[i].end!==null)active.splice(i,1);
+      clock++;
+    }
+    return {pool,slots,cache,compatible,pinned,requests,frames,makespan:clock,peakBlocks};
+  }
+  if(typeof module!=="undefined"&&module.exports)module.exports={attention,transformer,grpo,bpe,rope,kvCache,lora,dpo,ppo,rooflineLab,memoryLab,batchingLab,ddpLab,tpLab,ppLab,ringLab,zeroLab,pagedLab,prefixLab,servingLab};
   if(typeof document==="undefined")return;
   const fmt=v=>Math.abs(v)<.0000005?"0":v.toFixed(3);
   function matrix(title,rows,heat=false){
@@ -505,6 +525,27 @@
         children(root,[]);visual.append(tree);
         if(!m.nodes.length){const p=document.createElement("p");p.textContent="当前命名空间无缓存；不会显示其他命名空间的 token。";visual.append(p);}
         output.textContent="最长前缀命中 "+m.hit+" / "+m.query.length+" tokens；未命中 "+m.miss+"；本请求 token 命中率 "+(100*m.rate).toFixed(1)+"%；缓存 token 节点 "+m.nodes.length+"。";
+      }else if(el.dataset.coreAi==="serving"){
+        const m=servingLab(vals[0],vals[1],check.checked,Number(stage.value)===1),tick=Math.min(vals[2],m.makespan);
+        params[2].max=String(m.makespan);params[2].value=String(tick);params[2].closest("label").querySelector("output").textContent=String(tick);
+        const names={"not-arrived":"·",waiting:"W",prefill:"P",decode:"D",done:"✓",rejected:"×"};
+        const figure=document.createElement("figure"),caption=document.createElement("figcaption"),scroll=document.createElement("div"),table=document.createElement("table");
+        figure.className="batch-timeline";caption.textContent="请求调度时间轴（离散 tick；P=Prefill，D=Decode，W=排队，×=无法接纳）";figure.append(caption);scroll.className="batch-scroll";
+        table.setAttribute("aria-label","综合推理调度时间轴");
+        const head=table.createTHead().insertRow(),corner=document.createElement("th");corner.textContent="请求";head.append(corner);
+        m.frames.forEach((f,i)=>{const th=document.createElement("th");th.textContent=String(i);th.scope="col";head.append(th);});
+        const body=table.createTBody();
+        m.requests.forEach(r=>{const row=body.insertRow(),th=document.createElement("th");th.scope="row";th.textContent=r.id;row.append(th);m.frames.forEach((f,i)=>{const td=row.insertCell(),state=f.states[r.id];td.dataset.state=state;td.textContent=i<tick?names[state]:"·";td.title=r.id+" tick "+i+" "+state;td.setAttribute("aria-label",i<tick?td.title:"尚未回放");if(i>=tick)td.style.opacity=".15";});});
+        scroll.append(table);figure.append(scroll);visual.append(figure);
+        const ledger=document.createElement("div");ledger.className="paged-blocks";ledger.setAttribute("aria-label","当前时隙 KV 容量");
+        const f=tick?m.frames[tick-1]:{privateBlocks:0,used:m.pinned};
+        for(let i=0;i<m.pool;i++){const box=document.createElement("div");box.className="paged-block";box.dataset.owner=i<m.pinned?"shared":i<f.used?"private":"free";box.textContent=i<m.pinned?"共享常驻":i<f.used?"私有预留":"空闲";ledger.append(box);}visual.append(ledger);
+        const cap=document.createElement("p");cap.textContent="块池："+f.used+"/"+m.pool+"（共享常驻 "+m.pinned+"；私有预留 "+f.privateBlocks+"）；此图是容量账本，不是物理地址映射。";visual.append(cap);
+        const results=document.createElement("table");results.className="batch-metrics";results.setAttribute("aria-label","各请求最终指标");const hr=results.createTHead().insertRow();
+        ["请求","命中","私有块","接纳","TTFT","E2E"].forEach(v=>{const th=document.createElement("th");th.scope="col";th.textContent=v;hr.append(th);});
+        const rb=results.createTBody();m.requests.forEach(r=>{const tr=rb.insertRow();[r.id,r.hit,r.blocks,r.rejected?"拒绝":r.admitted,r.ttft??"—",r.end===null?"—":r.end-r.arrival].forEach(v=>{tr.insertCell().textContent=String(v);});});visual.append(results);
+        const hits=m.requests.filter(r=>!r.rejected).reduce((s,r)=>s+r.hit,0),prompt=m.requests.filter(r=>!r.rejected).reduce((s,r)=>s+r.prompt,0);
+        output.textContent="总时长 "+m.makespan+" ticks；峰值 "+m.peakBlocks+"/"+m.pool+" 块；完成 "+m.requests.filter(r=>r.end!==null).length+" / "+m.requests.length+"；已接纳请求 prompt 命中 "+hits+" / "+prompt+" tokens。";
       }else if(el.dataset.coreAi==="grpo"){
         const m=grpo(...vals);
         visual.append(matrix("四个回答的奖励",[m.rewards]),matrix("组内相对优势",[m.advantages]));
@@ -517,7 +558,7 @@
       }
     }
     el.addEventListener("input",render);el.addEventListener("change",render);
-    el.querySelector("[data-ai-reset]").addEventListener("click",()=>{params.forEach(p=>{if(el.dataset.coreAi==="kv-cache"&&p===params[1])p.max="32";if(el.dataset.coreAi==="ring"&&p===params[2])p.max="14";if(el.dataset.coreAi==="zero"&&p===params[2])p.max="16";p.value=p.defaultValue;});el.querySelectorAll("[data-kv-heads],[data-kv-bytes],[data-tp-mode]").forEach(s=>s.selectedIndex=0);if(check)check.checked=check.defaultChecked;if(stage)stage.selectedIndex=0;const sample=el.querySelector("[data-bpe-sample]");if(sample)sample.selectedIndex=0;render();});
+    el.querySelector("[data-ai-reset]").addEventListener("click",()=>{params.forEach(p=>{if(el.dataset.coreAi==="kv-cache"&&p===params[1])p.max="32";if(el.dataset.coreAi==="ring"&&p===params[2])p.max="14";if(el.dataset.coreAi==="zero"&&p===params[2])p.max="16";if(el.dataset.coreAi==="serving"&&p===params[2])p.max="40";p.value=p.defaultValue;});el.querySelectorAll("[data-kv-heads],[data-kv-bytes],[data-tp-mode]").forEach(s=>s.selectedIndex=0);if(check)check.checked=check.defaultChecked;if(stage)stage.selectedIndex=0;const sample=el.querySelector("[data-bpe-sample]");if(sample)sample.selectedIndex=0;render();});
     el.querySelector("[data-ai-controls]").hidden=false;render();
   });
 })();
