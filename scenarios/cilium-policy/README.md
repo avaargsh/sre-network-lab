@@ -1,6 +1,6 @@
 # LAB-07 — Cilium NetworkPolicy 与 Hubble 证据练习
 
-状态：Provider 已验收；本实验为教学与验收设计，尚无真实策略/流记录 E2E。
+状态：Provider、Local Observer、Relay 聚合健康已通过历史验收（[真实 Kind CI](https://github.com/avaargsh/sre-network-lab/actions/runs/48239018192)）；本实验尚无真实策略/流记录 E2E。聚合计数不证明逐节点身份、流覆盖、请求结果或恢复。
 
 环境：[独立 Cilium Kind Provider](../../environments/kind/cilium.md)。仅使用专用可回收实验环境和合成业务，不连接生产集群。保留 kube-proxy；不把本实验解释为 kube-proxy replacement 验收。
 
