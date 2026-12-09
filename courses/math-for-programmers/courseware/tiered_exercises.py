@@ -166,3 +166,166 @@ TIERED_EXERCISES.update({
          ("空请求",([],2),0),("连续填槽",([(0,0,4),(0,0,1),(0,0,2)],2),4)]
     ),
 })
+
+TIERED_EXERCISES.update({
+    ("post-training",1,2):make(
+        "多轮 SFT 助手监督标签",
+        "实现 sft_labels(turns)。turns 是 (role,tokens) 列表，role 为 user 或 assistant；角色标记90/91，轮末 EOS=92。只监督 assistant 正文及其 EOS，按下一 token 位移；返回标签列表，忽略用 -100。",
+        "先构造 token 和逐位置标记，再统一位移。",
+        "sft_labels",
+        "def sft_labels(turns):\n    # TODO: 实现函数\n    raise NotImplementedError\n",
+        "def sft_labels(turns):\n    ids=[]; flags=[]\n    for role,tokens in turns:\n        ids.extend([90 if role==\"user\" else 91]+tokens+[92])\n        flags.extend([False]+[role==\"assistant\"]*(len(tokens)+1))\n    return [t if ok else -100 for t,ok in zip(ids[1:],flags[1:])]\n",
+        "def sft_labels(turns):\n    ids=[]; flags=[]\n    for role,tokens in turns:\n        ids.extend([90 if role==\"user\" else 91]+tokens+[92])\n        flags.extend([False]+[role==\"assistant\"]*(len(tokens)+1))\n    return [t if ok else -100 for t,ok in zip(ids[1:],flags[:-1])]\n",
+        [["双轮",[[["user",[1]],["assistant",[2]]]],[-100,-100,-100,2,92]],["空助手",[[["assistant",[]]]],[92]],["单用户",[[["user",[1,2]]]],[-100,-100,-100]],["仅助手",[[["assistant",[3,4]]]],[3,4,92]],["空对话",[[]],[]]]
+    ),
+    ("post-training",1,3):make(
+        "有效标签的稳定交叉熵",
+        "实现 masked_ce(logits,labels)。logits 是每位置有限分数列表，labels 为对应类别下标或 -100。返回有效位置的平均负对数概率，全部忽略时返回 None。",
+        "logsumexp 先减最大值；分母只计有效标签。",
+        "masked_ce",
+        "def masked_ce(logits,labels):\n    # TODO: 实现函数\n    raise NotImplementedError\n",
+        "def masked_ce(logits,labels):\n    import math\n    losses=[]\n    for row,label in zip(logits,labels):\n        if label==-100:\n            continue\n        m=max(row)\n        losses.append(m-row[label]+math.log(sum(math.exp(v-m) for v in row)))\n    return sum(losses)/len(losses) if losses else None\n",
+        "def masked_ce(logits,labels):\n    import math\n    losses=[]\n    for row,label in zip(logits,labels):\n        if label==-100:\n            continue\n        m=max(row)\n        losses.append(m-row[label]+math.log(sum(math.exp(v-m) for v in row)))\n    return sum(losses)/len(labels) if labels else None\n",
+        [["掩码归一化",[[[0,0],[0,0]],[0,-100]],0.6931471805599453],["单类别",[[[1000]],[0]],0],["大分数",[[[1000,1000]],[1]],0.6931471805599453],["全忽略",[[[1,2]],[-100]],None],["四候选",[[[0,0,0,0]],[3]],1.3862943611198906]]
+    ),
+    ("post-training",3,2):make(
+        "LoRA 参数预算",
+        "实现 adapter_params(din,dout,rank)。维度为正整数。返回无 bias 的 A/B 两个低秩矩阵可训练参数数目，不计冻结 W。",
+        "A 为 rank×din，B 为 dout×rank。",
+        "adapter_params",
+        "def adapter_params(din,dout,rank):\n    # TODO: 实现函数\n    raise NotImplementedError\n",
+        "def adapter_params(din,dout,rank):\n    return rank*(din+dout)\n",
+        "def adapter_params(din,dout,rank):\n    return din*dout\n",
+        [["非方阵",[12,10,2],44],["rank1",[12,10,1],22],["方阵",[8,8,2],32],["最小",[1,1,1],2],["大维度",[4096,4096,8],65536]]
+    ),
+    ("post-training",3,3):make(
+        "任意秩 LoRA 合并权重",
+        "实现 merge_lora(w,a,b,alpha)。w 为 dout×din，a 为 rank×din，b 为 dout×rank，rank>0。返回 W+(alpha/rank)*B*A 的新矩阵，不修改原权重。",
+        "按输出行、输入列做低秩内积，再缩放一次。",
+        "merge_lora",
+        "def merge_lora(w,a,b,alpha):\n    # TODO: 实现函数\n    raise NotImplementedError\n",
+        "def merge_lora(w,a,b,alpha):\n    rank=len(a)\n    return [[v+alpha/rank*sum(b[i][k]*a[k][j] for k in range(rank)) for j,v in enumerate(row)] for i,row in enumerate(w)]\n",
+        "def merge_lora(w,a,b,alpha):\n    rank=len(a)\n    return [[v+alpha*sum(b[i][k]*a[k][j] for k in range(rank)) for j,v in enumerate(row)] for i,row in enumerate(w)]\n",
+        [["rank2 缩放",[[[1,0],[0,1]],[[1,0],[0,1]],[[2,0],[0,2]],2],[[3,0],[0,3]]],["rank1",[[[1,2]],[[2,3]],[[4]],1],[[9,14]]],["零初始化",[[[1,2]],[[3,4]],[[0]],2],[[1,2]]],["零 alpha",[[[2]],[[3]],[[4]],0],[[2]]],["非方阵",[[[1],[2]],[[2],[3]],[[1,0],[0,1]],2],[[3],[5]]]]
+    ),
+    ("post-training",4,2):make(
+        "INT4 反量化及奇数补位",
+        "实现 unpack(packed,count,scale)。每字节高位 nibble 在前，code 0..14 表示 q=code-7。count 为真实元素数，忽略补位；scale>0。返回反量化列表。",
+        "先拆高低 nibble，再截断真实 count。",
+        "unpack",
+        "def unpack(packed,count,scale):\n    # TODO: 实现函数\n    raise NotImplementedError\n",
+        "def unpack(packed,count,scale):\n    codes=[]\n    for v in packed:\n        codes.extend([v//16,v%16])\n    return [(c-7)*scale for c in codes[:count]]\n",
+        "def unpack(packed,count,scale):\n    codes=[]\n    for v in packed:\n        codes.extend([v//16,v%16])\n    return [(c-7)*scale for c in codes]\n",
+        [["两端",[[14],2,1],[-7,7]],["奇数",[[151],1,1],[2]],["零",[[119],2,0.5],[0,0]],["缩放",[[134],2,0.5],[0.5,-0.5]],["空",[[],0,1],[]]]
+    ),
+    ("post-training",4,3):make(
+        "分组 INT4 元数据成本",
+        "实现 group_bytes(n,group)。n 为非负权重数，group 为正整数。每组独立打包 ceil(size/2) 字节，并额外计4字节 scale。返回总字节数，不计其他元数据。",
+        "末尾残组独立计算，奇数分组不能跨组共用 nibble。",
+        "group_bytes",
+        "def group_bytes(n,group):\n    # TODO: 实现函数\n    raise NotImplementedError\n",
+        "def group_bytes(n,group):\n    return sum((min(group,n-i)+1)//2+4 for i in range(0,n,group))\n",
+        "def group_bytes(n,group):\n    return (n+1)//2+4*((n+group-1)//group)\n",
+        [["整组",[8,4],12],["奇数组",[6,3],12],["残组",[7,3],17],["单元素",[7,1],35],["空",[0,4],0]]
+    ),
+    ("post-training",5,2):make(
+        "成对偏好稳定负对数似然",
+        "实现 pair_nll(delta)。delta 为 chosen-rejected 奖励差，有限数值。返回 -log(sigmoid(delta))，不溢出。",
+        "使用 softplus(-delta) 的稳定形式。",
+        "pair_nll",
+        "def pair_nll(delta):\n    # TODO: 实现函数\n    raise NotImplementedError\n",
+        "def pair_nll(delta):\n    import math\n    return max(-delta,0)+math.log1p(math.exp(-abs(delta)))\n",
+        "def pair_nll(delta):\n    import math\n    return max(delta,0)+math.log1p(math.exp(-abs(delta)))\n",
+        [["平局",[0],0.6931471805599453],["正差",[2],0.1269280110429725],["负差",[-2],2.1269280110429727],["大正",[1000],0],["大负",[-1000],1000]]
+    ),
+    ("post-training",5,3):make(
+        "奖励模型独立留出排序",
+        "实现 rank_audit(pairs,wq,wl)。pairs 每项为 (chosen,rejected)，特征均为 (质量,长度)。返回 [严格正确数,平局数,错误数]，不将平局计为正确。",
+        "按差值计算每对；仅同一偏好对比较。",
+        "rank_audit",
+        "def rank_audit(pairs,wq,wl):\n    # TODO: 实现函数\n    raise NotImplementedError\n",
+        "def rank_audit(pairs,wq,wl):\n    out=[0,0,0]\n    for c,r in pairs:\n        d=wq*(c[0]-r[0])+wl*(c[1]-r[1])\n        out[0 if d>0 else 1 if d==0 else 2]+=1\n    return out\n",
+        "def rank_audit(pairs,wq,wl):\n    out=[0,0,0]\n    for c,r in pairs:\n        d=wq*(c[0]-r[0])+wl*(c[1]-r[1])\n        out[0 if d>=0 else 2]+=1\n    return out\n",
+        [["质量正确",[[[[1,0],[0,1]]],2,0],[1,0,0]],["长度反转",[[[[1,0],[0,6]]],2,1],[0,0,1]],["平局",[[[[1,1],[0,0]]],0,0],[0,1,0]],["混合",[[[[1,0],[0,0]],[[0,0],[0,0]],[[0,0],[1,0]]],1,0],[1,1,1]],["空",[[],1,1],[0,0,0]]]
+    ),
+    ("post-training",6,2):make(
+        "DPO 响应序列相对偏好差",
+        "实现 margin(pc,pr,rc,rr)。四项均为完整响应 token log-prob 列表，可不同长度；返回当前 chosen/rejected 的 log-prob 和之差减参考策略对应差值，不含 prompt。",
+        "使用序列求和而不是按长度平均。",
+        "margin",
+        "def margin(pc,pr,rc,rr):\n    # TODO: 实现函数\n    raise NotImplementedError\n",
+        "def margin(pc,pr,rc,rr):\n    return sum(pc)-sum(pr)-sum(rc)+sum(rr)\n",
+        "def margin(pc,pr,rc,rr):\n    return sum(pc)/len(pc)-sum(pr)/len(pr)-sum(rc)/len(rc)+sum(rr)/len(rr)\n",
+        [["等策略",[[-2],[-3],[-2],[-3]],0],["不同长度",[[-1,-1],[-3],[-2,-2],[-3]],2],["参考偏好",[[-2],[-3],[-1],[-4]],-2],["空响应",[[],[],[],[]],0],["负差",[[-3,-2],[-1],[-2],[-1]],-3]]
+    ),
+    ("post-training",6,3):make(
+        "DPO 批次平均损失",
+        "实现 dpo_batch(rows,beta)。rows 每项为 (policy_chosen,policy_rejected,reference_chosen,reference_rejected) 的序列 log-prob 和；beta>=0，返回逐对稳定 DPO 损失的算术平均，空批返回 None。",
+        "逐对先计算相对 margin 和 softplus，再平均，不可先平均 margin。",
+        "dpo_batch",
+        "def dpo_batch(rows,beta):\n    # TODO: 实现函数\n    raise NotImplementedError\n",
+        "def dpo_batch(rows,beta):\n    import math\n    if not rows:\n        return None\n    xs=[-beta*((pc-pr)-(rc-rr)) for pc,pr,rc,rr in rows]\n    return sum(max(x,0)+math.log1p(math.exp(-abs(x))) for x in xs)/len(xs)\n",
+        "def dpo_batch(rows,beta):\n    import math\n    if not rows:\n        return None\n    x=sum(-beta*((pc-pr)-(rc-rr)) for pc,pr,rc,rr in rows)/len(rows)\n    return max(x,0)+math.log1p(math.exp(-abs(x)))\n",
+        [["零差",[[[-1,-2,-1,-2]],1],0.6931471805599453],["正负对称",[[[-1,-3,-1,-1],[-3,-1,-1,-1]],1],1.1269280110429725],["beta0",[[[-1,-3,-1,-1]],0],0.6931471805599453],["大负差",[[[-1001,-1,-1,-1]],1],1000],["空",[[],1],None]]
+    ),
+    ("post-training",7,2):make(
+        "Bernoulli 策略期望梯度",
+        "实现 expected_grad(p,r0,r1)。p 为动作1概率，theta 为 logit。奖励 r0/r1 固定，返回 dE[R]/dtheta。",
+        "E[R]=(1-p)r0+p*r1，dp/dtheta=p(1-p)。",
+        "expected_grad",
+        "def expected_grad(p,r0,r1):\n    # TODO: 实现函数\n    raise NotImplementedError\n",
+        "def expected_grad(p,r0,r1):\n    return p*(1-p)*(r1-r0)\n",
+        "def expected_grad(p,r0,r1):\n    return r1-r0\n",
+        [["公平硬币",[0.5,0,1],0.25],["奖励逆转",[0.5,2,0],-0.5],["相同奖励",[0.3,4,4],0],["确定动作",[1,0,4],0],["偏斜概率",[0.25,1,5],0.75]]
+    ),
+    ("post-training",7,3):make(
+        "REINFORCE 估计量解析方差",
+        "实现 grad_variance(p,r0,r1,baseline)。对固定 Bernoulli bandit，动作0/1 的 score 分别 -p 与 1-p，估计量为 score*(reward-baseline)。返回两点分布总体方差。",
+        "先计算两个可能估计值与加权均值，再计算加权平方偏差。",
+        "grad_variance",
+        "def grad_variance(p,r0,r1,baseline):\n    # TODO: 实现函数\n    raise NotImplementedError\n",
+        "def grad_variance(p,r0,r1,baseline):\n    g0=-p*(r0-baseline)\n    g1=(1-p)*(r1-baseline)\n    mu=(1-p)*g0+p*g1\n    return (1-p)*(g0-mu)**2+p*(g1-mu)**2\n",
+        "def grad_variance(p,r0,r1,baseline):\n    g0=-p*(r0-baseline)\n    g1=(1-p)*(r1-baseline)\n    return (1-p)*g0*g0+p*g1*g1\n",
+        [["无基线",[0.5,0,1,0],0.0625],["最优基线",[0.5,0,1,0.5],0],["过大基线",[0.5,0,1,1.5],0.25],["确定动作",[1,0,1,0],0],["常量奖励",[0.5,2,2,0],1]]
+    ),
+    ("post-training",8,2):make(
+        "多步 GAE 反向递推",
+        "实现 gae_at(rewards,values,gamma,lam,index)。values 长度为 rewards+1，末值为合法 bootstrap，index 有效。返回指定步优势，使用 delta=r+gamma*Vnext-V 与反向 GAE 递推。",
+        "末端之后优势为0；不能遗漏 gamma*lambda 的后续贡献。",
+        "gae_at",
+        "def gae_at(rewards,values,gamma,lam,index):\n    # TODO: 实现函数\n    raise NotImplementedError\n",
+        "def gae_at(rewards,values,gamma,lam,index):\n    adv=0\n    for i in range(len(rewards)-1,index-1,-1):\n        adv=rewards[i]+gamma*values[i+1]-values[i]+gamma*lam*adv\n    return adv\n",
+        "def gae_at(rewards,values,gamma,lam,index):\n    return rewards[index]+gamma*values[index+1]-values[index]\n",
+        [["原课",[[0,1],[0.2,0.4,0],0.9,0.8,0],0.592],["末步",[[0,1],[0.2,0.4,0],0.9,0.8,1],0.6],["lambda0",[[0,1],[0.2,0.4,0],0.9,0,0],0.16],["bootstrap",[[1],[0,2],0.5,1,0],2],["三步",[[1,1,1],[0,0,0,0],1,1,0],3]]
+    ),
+    ("post-training",8,3):make(
+        "PPO 批次 actor loss",
+        "实现 actor_loss(ratios,advantages,eps)。等长非空列表，ratio>0，0<=eps<1。返回负的平均 clipped surrogate；只计算 actor 项。",
+        "对每项按优势符号取原始与裁剪乘积较小者，求均值再取负。",
+        "actor_loss",
+        "def actor_loss(ratios,advantages,eps):\n    # TODO: 实现函数\n    raise NotImplementedError\n",
+        "def actor_loss(ratios,advantages,eps):\n    return -sum(min(r*a,max(1-eps,min(1+eps,r))*a) for r,a in zip(ratios,advantages))/len(ratios)\n",
+        "def actor_loss(ratios,advantages,eps):\n    return -sum(max(1-eps,min(1+eps,r))*a for r,a in zip(ratios,advantages))/len(ratios)\n",
+        [["正负",[[1.5,0.5],[2,-2],0.2],-0.4],["负优势高比",[[1.5],[-2],0.2],3],["正优势低比",[[0.5],[2],0.2],-1],["零优势",[[1.5],[0],0.2],0],["内部",[[1,1],[2,-1],0.2],-0.5]]
+    ),
+    ("post-training",9,2):make(
+        "按 prompt 隔离组内优势",
+        "实现 grouped_adv(groups,g,i,eps)。groups 是多个 prompt 的非空奖励列表，g/i 是合法组与成员下标，eps>0。只在指定组计算总体均值和标准差，返回标准化优势。",
+        "不要将不同 prompt 的奖励拼接归一化。",
+        "grouped_adv",
+        "def grouped_adv(groups,g,i,eps):\n    # TODO: 实现函数\n    raise NotImplementedError\n",
+        "def grouped_adv(groups,g,i,eps):\n    r=groups[g]\n    m=sum(r)/len(r)\n    std=(sum((x-m)**2 for x in r)/len(r))**0.5\n    return (r[i]-m)/(std+eps)\n",
+        "def grouped_adv(groups,g,i,eps):\n    r=[x for group in groups for x in group]\n    m=sum(r)/len(r)\n    std=(sum((x-m)**2 for x in r)/len(r))**0.5\n    return (groups[g][i]-m)/(std+eps)\n",
+        [["组间偏移",[[[0,2],[100,102]],0,1,1],0.5],["第二组",[[[0,2],[100,102]],1,0,1],-0.5],["常量组",[[[0,0],[2,4]],0,1,1],0],["单成员",[[[5],[0,2]],0,0,1],0],["不同尺度",[[[2,6],[0,1]],0,1,0.5],0.8]]
+    ),
+    ("post-training",9,3):make(
+        "GRPO 分组裁剪代理目标",
+        "实现 group_objective(groups,ratios,eps,clip)。groups 为各 prompt 的非空奖励列表，ratios 同形状且正数，eps>0，0<=clip<1。每组先标准化奖励优势，再求该组 mean(min(r*A,clamp(r)*A))，最后等权平均各组。此为教学目标，不含 KL 或 token loss。",
+        "先组内归一化，再有符号裁剪；组均值等权，不把所有响应混合平均。",
+        "group_objective",
+        "def group_objective(groups,ratios,eps,clip):\n    # TODO: 实现函数\n    raise NotImplementedError\n",
+        "def group_objective(groups,ratios,eps,clip):\n    scores=[]\n    for rewards,rs in zip(groups,ratios):\n        m=sum(rewards)/len(rewards)\n        std=(sum((v-m)**2 for v in rewards)/len(rewards))**0.5\n        a=[(v-m)/(std+eps) for v in rewards]\n        scores.append(sum(min(r*x,max(1-clip,min(1+clip,r))*x) for r,x in zip(rs,a))/len(a))\n    return sum(scores)/len(scores)\n",
+        "def group_objective(groups,ratios,eps,clip):\n    scores=[]\n    for rewards,rs in zip(groups,ratios):\n        m=sum(rewards)/len(rewards)\n        std=(sum((v-m)**2 for v in rewards)/len(rewards))**0.5\n        a=[(v-m)/(std+eps) for v in rewards]\n        scores.extend(min(r*x,max(1-clip,min(1+clip,r))*x) for r,x in zip(rs,a))\n    return sum(scores)/len(scores)\n",
+        [["裁剪正负",[[[0,2]],[[0.5,1.5]],1,0.2],0.1],["无偏移",[[[0,2]],[[1,1]],1,0.2],0],["不同组大小",[[[0,2],[7]],[[0.5,1.5],[1]],1,0.2],0.05],["恒定奖励",[[[4,4]],[[2,0.1]],1,0.2],0],["不利比率",[[[0,2]],[[1.5,0.5]],1,0.2],-0.25]]
+    ),
+})
