@@ -238,3 +238,5 @@ Post-Training 第 06、08 讲新增 DPO 相对冻结参考的单 token 概率与
 AI Infra 第 04、06 讲新增 Roofline 双对数理论上界、GEMM/GEMV 流量与分项训练显存账本。默认计算对照原标准库 Notebook；两个 Notebook 保留真实浏览器 Python 执行与下载。峰值和带宽为假设，账本不是实测显存峰值，也不自动推断分片或保证训练成功。新增真实 Chromium 控件、复位、测验和移动端检查。
 
 LLM Studio 第 12 讲新增静态/连续批处理双时间轴、请求级 TTFT/E2E/TPOT、makespan 和槽位工作利用率。可调整 1–4 槽位以及 A 的 prefill/decode 工作量；320 组参数与原 Notebook schedule() 对照（两种策略）。保留真实标准库 Python 执行。离散 tick 与槽位利用率均非真实 GPU 吞吐、延迟或利用率。
+
+AI Infra 第 07 讲新增 DDP 样本分配、局部梯度和、错误 rank 等权平均与全局有效样本归一化。27 组参数对照原 Notebook 数学模型；保留在线 Python 与原本地 labs/ddp_cpu.py 真实 CPU Gloo 实验。网页不执行分布式通信，也不测 NCCL/GPU 性能。
