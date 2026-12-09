@@ -170,7 +170,13 @@
     const duplicatedBias=mode==="row"?combined.map(row=>row.map((v,j)=>v+(bias?2*b[j]:0))):null;
     return {x,w,b,mode,split,inputs,weights,local,full,combined,output,duplicatedBias};
   }
-  if(typeof module!=="undefined"&&module.exports)module.exports={attention,transformer,grpo,bpe,rope,kvCache,lora,dpo,ppo,rooflineLab,memoryLab,batchingLab,ddpLab,tpLab};
+  function ppLab(p=4,m=8){
+    if(!Number.isInteger(p)||p<1||p>8||!Number.isInteger(m)||m<1||m>32)throw new RangeError("PP input");
+    const makespan=p+m-1,frames=Array.from({length:p},(_,s)=>Array.from({length:makespan},(_,t)=>t>=s&&t-s<m?t-s:null));
+    const busy=frames.flat().filter(v=>v!==null).length,slots=p*makespan,utilization=busy/slots;
+    return {p,m,makespan,frames,busy,slots,idle:slots-busy,utilization,bubble:1-utilization};
+  }
+  if(typeof module!=="undefined"&&module.exports)module.exports={attention,transformer,grpo,bpe,rope,kvCache,lora,dpo,ppo,rooflineLab,memoryLab,batchingLab,ddpLab,tpLab,ppLab};
   if(typeof document==="undefined")return;
   const fmt=v=>Math.abs(v)<.0000005?"0":v.toFixed(3);
   function matrix(title,rows,heat=false){
@@ -340,6 +346,25 @@
         if(m.duplicatedBias)visual.append(matrix("反例：每个部分和都加入完整 bias",m.duplicatedBias));
         const err=Math.max(...m.combined.flatMap((r,i)=>r.map((v,j)=>Math.abs(v-m.full[i][j]))));
         output.textContent=(m.mode==="column"?"列切分 / concat":"行切分 / sum")+"；局部结果 "+dim(m.local[0])+" 和 "+dim(m.local[1])+"；归并 "+dim(m.combined)+"；与完整矩阵最大差 "+fmt(err)+"；"+(check.checked?"bias 已加一次":"未加 bias")+"。";
+      }else if(el.dataset.coreAi==="pp"){
+        const m=ppLab(...vals);
+        const fig=document.createElement("figure"),cap=document.createElement("figcaption"),scroll=document.createElement("div"),table=document.createElement("table");
+        fig.className="batch-timeline";cap.textContent="等时长前向流水线：P="+m.p+"，M="+m.m;fig.append(cap);scroll.className="batch-scroll";
+        table.setAttribute("aria-label","前向流水线微批次时间轴");
+        const head=table.createTHead().insertRow(),corner=document.createElement("th");corner.textContent="Stage";head.append(corner);
+        for(let t=0;t<m.makespan;t++){const th=document.createElement("th");th.scope="col";th.textContent=String(t);head.append(th);}
+        const body=table.createTBody(),colors=["#dce8f3","#b8ded3","#f5e5cc","#e5d9ed"];
+        m.frames.forEach((frame,s)=>{
+          const row=body.insertRow(),th=document.createElement("th");th.scope="row";th.textContent=String(s);row.append(th);
+          frame.forEach((v,t)=>{const td=row.insertCell();td.dataset.state=v===null?"idle":"busy";td.textContent=v===null?"·":String(v+1);
+            td.style.backgroundColor=v===null?"":colors[v%colors.length];td.style.color=v===null?"":"#24333b";
+            td.title="Stage "+s+"，tick "+t+"："+(v===null?"空闲":"微批次 "+(v+1));td.setAttribute("aria-label",td.title);});
+        });
+        scroll.append(table);fig.append(scroll);visual.append(fig);
+        const note=document.createElement("p");note.textContent="数字是微批次编号，空点是空闲时隙。每个微批次沿对角线逐 stage 前进；本图不含反向传播。";visual.append(note);
+        const track=document.createElement("div");track.className="memory-track";track.setAttribute("role","img");track.setAttribute("aria-label","忙碌时隙与空闲气泡比例");
+        const active=document.createElement("span");active.style.width=(m.utilization*100)+"%";active.style.backgroundColor="#176e69";track.append(active);visual.append(track);
+        output.textContent="总时长 "+m.makespan+" ticks；忙碌 "+m.busy+" / "+m.slots+" 槽位时隙；空闲 "+m.idle+"；利用率 "+(m.utilization*100).toFixed(2)+"%；气泡率 "+(m.bubble*100).toFixed(2)+"%。";
       }else if(el.dataset.coreAi==="grpo"){
         const m=grpo(...vals);
         visual.append(matrix("四个回答的奖励",[m.rewards]),matrix("组内相对优势",[m.advantages]));
