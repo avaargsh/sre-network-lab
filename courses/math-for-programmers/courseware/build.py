@@ -7,6 +7,7 @@ import shutil
 from pathlib import Path
 
 from charts import visuals
+from pedagogy import teaching_sections, write_guides, projects_body, learning_body
 from render import code_block, inline, markdown
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -39,7 +40,7 @@ def page(title, body, *, lesson=None):
     return f'''<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{H(title)} · SRE Network Lab</title><meta name="description" content="数学直觉、公式与可运行 Python 实验：程序员数学通识课。">
-<link rel="stylesheet" href="style.css"><script src="app.js" defer></script></head>
+<link rel="stylesheet" href="style.css"><script src="app.js" defer></script><script src="pedagogy.js" defer></script></head>
 <body{data}><a class="skip" href="#main">跳到课程内容</a><header class="topbar"><a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">∑</span><span>SRE NETWORK LAB<small> / MATH STUDIO</small></span></a><a class="repo" href="https://github.com/avaargsh/sre-network-lab">源代码 ↗</a></header>
 {body}<footer>程序员数学通识课 · Notebook 为内容源 · 教学示例非生产模型</footer></body></html>'''
 
@@ -59,6 +60,7 @@ def home(lessons, with_slides=False):
     body=f'''<main id="main" class="home">
 <section class="hero"><div><p class="eyebrow">数学 × 工程 × 代码</p><h1>把数学讲明白。</h1><p class="hero-copy">从一个现实问题开始，用图像建立直觉，把公式翻译成 Python，再亲手验证。为有编程基础的学习者准备的 18 节通识课。</p><a class="primary" href="{href(lessons[0])}">开始第一课 <span aria-hidden="true">→</span></a>{lecture_link}</div>
 <div class="hero-aside"><div class="metric"><strong>18</strong><span>独立实验课程</span></div><div class="metric"><strong>30<small> min</small></strong><span>建议每课时长</span></div><div class="progress-track" role="progressbar" aria-label="课程进度" aria-valuemin="0" aria-valuemax="18" aria-valuenow="0"><span id="progress-fill"></span></div><p id="progress-text" aria-live="polite">0 / 18 已完成</p><p class="muted">进度保存在当前浏览器。</p></div></section>
+<nav class="method" aria-label="扩展学习"><a href="learning-path.html">六大课程学习路线 →</a><a href="projects.html">三个阶段综合实验 →</a></nav>
 <div class="method"><strong>课堂方法</strong><span>提出问题</span><b>→</b><span>建立直觉</span><b>→</b><span>公式</span><b>→</b><span>运行代码</span><b>→</b><span>复述</span></div>
 <div class="catalog-title"><div><p class="eyebrow">CURRICULUM</p><h2>课程目录</h2></div><span>6 个模块 · 18 节</span></div><div class="catalog">{"".join(chunks)}</div></main>'''
     return page("程序员数学通识课",body)
@@ -85,7 +87,8 @@ def sections(lesson):
     graphic=visuals(lesson["number"])
     if graphic:
         result.insert(min(2,len(result)),{"title":"观察图像 · 建立直觉","body":[graphic]})
-    return result
+    intro,end=teaching_sections(lesson['number'])
+    return result[:1]+intro+result[1:]+end
 
 
 def lesson_page(lesson, lessons, with_slides=False):
@@ -112,8 +115,11 @@ def build(destination, with_slides=False):
     destination.mkdir(parents=True, exist_ok=True)
     downloads=destination/"notebooks"
     downloads.mkdir(exist_ok=True)
-    for name in ["style.css","app.js"]:
+    for name in ["style.css","app.js","pedagogy.js"]:
         shutil.copyfile(COURSEWARE/name,destination/name)
+    write_guides(destination)
+    (destination/"projects.html").write_text(page("阶段综合实验",projects_body()),encoding="utf-8")
+    (destination/"learning-path.html").write_text(page("六大课程学习路线",learning_body()),encoding="utf-8")
     (destination/"index.html").write_text(home(lessons, with_slides),encoding="utf-8")
     for l in lessons:
         (destination/href(l)).write_text(lesson_page(l,lessons,with_slides),encoding="utf-8")
