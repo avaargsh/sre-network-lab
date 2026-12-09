@@ -828,5 +828,47 @@
     "exercise": "先比较默认5块与关闭缓存，再增加池容量，改变 C 身份；尝试2块池并核对不可接纳请求不进入 TTFT。",
     "answer": "默认缓存场景18 ticks，关闭22 ticks；增加池容量或兼容前缀可减少等待，但常驻也占容量，效果须看具体负载。不可接纳的请求保留明确拒绝状态及空指标。",
     "model_note": "原第18讲发布门禁保持原样；新增独立标准库调度参考与可交互综合算例。"
+  },
+  {
+    "module": "post-training",
+    "number": 1,
+    "title": "Chat Template 与 SFT：位移、掩码和有效 Token",
+    "lab": "sft",
+    "hook": "助手角色标记的位置应预测回答首 token，而不是标记自身。忽略标签不等于删除输入上下文。",
+    "diagram": [
+      "消息 → role / body / EOS / padding",
+      "input=ids[:-1]；target=ids[1:]",
+      "按目标角色遮罩 → 有效目标 CE 均值"
+    ],
+    "steps": [
+      "按原 Notebook 人工词表 USER=90、ASSISTANT=91、EOS=92、PAD=93，序列拼接完整轮次。",
+      "输入取 ids[:-1]，目标取 ids[1:]；监督标记也按目标位置整体移位。",
+      "仅助手正文与助手 EOS 保留真实 target，其他 label=-100；padding 永远忽略。",
+      "交叉熵对有效目标求和再除以有效数量；本例每个位置假设四候选 logits，助手正确目标 logit=s，其余为0，因此 CE=log(1+3exp(-s))。",
+      "如果完整样本超过预测位置上限，按原策略拒绝而非悄悄截断；无有效目标不报告 loss。"
+    ],
+    "worked": "原双轮样本 user=[1,2]、assistant=[3,4]、user=[7]、assistant=[8]，16 个预测位置；有效标签 [3,4,92,8,92] 共5个。取消助手掩码后，所有非 PAD 的下一 token 都监督，共13个（首 token 不作为目标）。s=0 时 CE=ln4；s=2 时助手 CE≈0.341。",
+    "pre": {
+      "question": "ASSISTANT 标记的输入位置应该预测什么？",
+      "options": [
+        "标记自身",
+        "助手首个正文 token"
+      ],
+      "correct": 1,
+      "explanation": "因果 next-token 目标是下一位置，而非复制当前 token。"
+    },
+    "post": {
+      "question": "不同监督掩码得到的训练平均 loss 能直接比较模型质量吗？",
+      "options": [
+        "能",
+        "不能"
+      ],
+      "correct": 1,
+      "explanation": "目标集合和分母变化，应采用相同留出数据与助手掩码评估。"
+    },
+    "boundary": "原第01讲标准库模板保持不变。四候选 CE 仅为手算分布，不代表真实90+词表、GRU/GPT 输出或训练。第02讲原 PyTorch CPU GRU 才执行 optimizer.step；本实验不做梯度更新。真实 chat template、截断、packing、工具消息需单独验证。",
+    "exercise": "比较双轮与单轮、关闭掩码和缩短上限；改变助手正确 logit，解释同一模型概率下不同 mask 的分母。",
+    "answer": "双轮有5个助手目标，单轮3个；关闭掩码双轮有13个非 padding 目标。双轮至少13个预测位置，低于此值拒绝。固定验证掩码才可比较模型。",
+    "model_note": "输入及默认标签严格沿用第01讲 format_chat；CE 为新增独立四候选教学算例，第02讲真实 CPU 训练保留。"
   }
 ]

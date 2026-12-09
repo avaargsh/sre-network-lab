@@ -7,7 +7,7 @@ assert.equal(a.valid,5);assert.equal(a.rows.length,16);
 assert.equal(a.rows.find(r=>r.input===91).label,3);
 assert.equal(a.rows.filter(r=>r.input===93&&r.label!==-100).length,0);
 assert.equal(a.loss,Math.log(4));
-assert.equal(sftLab(1,16,0,false).valid,12);
+assert.equal(sftLab(1,16,0,false).valid,13);
 assert.ok(sftLab(1,16,2,true).loss<a.loss);
 for(const multi of [0,1])for(let limit=4;limit<=20;limit++)for(const score of [0,1,2,3])for(const mask of [true,false]){
  const m=sftLab(multi,limit,score,mask);
