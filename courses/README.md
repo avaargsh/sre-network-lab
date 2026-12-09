@@ -9,13 +9,14 @@
 | 1 | Math Studio | 18 讲：数学通识、数值、概率、优化与控制 | [课程](math-for-programmers/README.md) |
 | 2 | AI Foundations | 11 讲：搜索、逻辑、概率、经典机器学习与强化学习 | [课程](ai-foundations/README.md) |
 | 3 | Deep Learning Studio | 16 讲：神经元、训练、CNN/RNN、Attention、Transformer 与小型 LM | [课程](deep-learning/README.md) |
+| 4 | LLM Studio | 13 讲：Tokenizer、GPT、预训练、KV Cache 与推理评估 | [课程](llm-studio/README.md) |
 | 并行实践 | SRE 网络实验 | 7 天环境与证据化排查；仅授权隔离环境 | [学习手册](../docs/learning-path/README.md) |
 
-前三门共 45 讲。更进一步的 LLM Studio（Tokenizer、GPT）、Post-Training（SFT/GRPO）、AI Infra（GPU/训练/推理工程）是后续方向，不列作已经完成的课程。已有网络实验保持独立，不要求为数学及模型实验操作集群。
+前四门共 58 讲。更进一步的 Post-Training（SFT/DPO/GRPO）、AI Infra（GPU/分布式训练/推理工程）是后续方向，不列作已经完成的课程。已有网络实验保持独立，不要求为数学及模型实验操作集群。
 
 ## 授课原则
 
 - 一课一个重点：问题、图解、公式、最小代码、预测、实测、口述。
 - 可复验：固定条件、断言、实验边界、参考来源。
 - 独立运行：先 CPU、再考虑硬件；不要把合成模型结果表述为生产性能。
-- 依赖复用：AI Foundations 与 Deep Learning Studio 共用已锁定的 Slidev 工具链；Math Studio 保留其当前统一网页部署。
+- 依赖复用：AI Foundations、Deep Learning Studio 与 LLM Studio 共用已锁定的 Slidev 工具链；Math Studio 保留其当前统一网页部署。

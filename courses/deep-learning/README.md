@@ -1,6 +1,6 @@
 # Deep Learning Studio · 深度学习基础课
 
-**从神经元、计算图到一个可训练的 Tiny Decoder Language Model。** 适合具备 Python 编程基础的学习者。先修 [Math Studio](../math-for-programmers/README.md)（线代、函数导数、概率、优化）及 [AI Foundations](../ai-foundations/README.md)（机器学习、损失、泛化）。下一阶段：GPT/tokenizer、模型训练与推理；目前不声称已建设该课程。
+**从神经元、计算图到一个可训练的 Tiny Decoder Language Model。** 适合具备 Python 编程基础的学习者。先修 [Math Studio](../math-for-programmers/README.md)（线代、函数导数、概率、优化）及 [AI Foundations](../ai-foundations/README.md)（机器学习、损失、泛化）。下一阶段：[LLM Studio](../llm-studio/README.md)（Tokenizer、GPT、预训练与推理工程）。
 
 ## 课程地图
 
