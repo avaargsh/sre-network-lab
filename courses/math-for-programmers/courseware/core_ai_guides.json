@@ -1,0 +1,124 @@
+[
+  {
+    "module": "deep-learning",
+    "number": 13,
+    "title": "Attention：从匹配分数到信息汇总",
+    "lab": "attention",
+    "hook": "一句话中的三个 token，每个 query 决定从哪些 value 读取信息。先看相似度，再看概率，最后看加权输出。",
+    "diagram": [
+      "Q 与 K：匹配",
+      "缩放、掩码、Softmax",
+      "权重 × V：汇总信息"
+    ],
+    "steps": [
+      "设 Q、K 为 3×2，V 为 3×2；每行对应一个 token。",
+      "分数 S=QKᵀ/√2，得到 3×3 矩阵；第 i 行对应第 i 个 query。",
+      "因果掩码令 j>i 的分数为 −∞；每行至少有一个合法 key。",
+      "按行使用稳定 Softmax：aᵢⱼ=exp(sᵢⱼ−mᵢ)/Σₖexp(sᵢₖ−mᵢ)，mᵢ 为可见分数最大值。",
+      "O=AV，结果为 3×2；每个输出是对应可见 value 的加权和。"
+    ],
+    "worked": "第 2 个 query=[0,1]，前两个 key=[1,0]、[0,1]，缩放分数为 0、1/√2≈0.707。权重约为 0.330、0.670；输出约为 [0.991,2.679]。未来 token 的权重恰为零。",
+    "pre": {
+      "question": "Softmax 应对哪一轴归一化？",
+      "options": [
+        "每个 query 的所有可见 key",
+        "把整个分数矩阵归一化"
+      ],
+      "correct": 0,
+      "explanation": "每个 query 单独分配读取权重。"
+    },
+    "post": {
+      "question": "关闭 causal mask 后，第一个 query 是否可能依赖未来 value？",
+      "options": [
+        "可能",
+        "不可能"
+      ],
+      "correct": 0,
+      "explanation": "未来 key 不再被排除，输出可能改变。"
+    },
+    "boundary": "教学向量不是训练所得 embedding；热图表示一个算例的注意力权重，不直接等同模型解释或因果重要性。",
+    "exercise": "把第二个 query 第一维调到 10，预测第一个 key 权重如何变化；再关闭掩码，观察第一行。",
+    "answer": "第一维增加会提高第一个 key 的相对分数；关闭掩码后第一行第三列变为非零。"
+  },
+  {
+    "module": "deep-learning",
+    "number": 14,
+    "title": "Transformer：沿着一个 token 看完整计算链",
+    "lab": "transformer",
+    "hook": "注意力负责 token 间混合；FFN 独立处理每个 token 的特征。残差将增量加回原状态。",
+    "diagram": [
+      "LayerNorm → 两个注意力头",
+      "拼接 → 输出投影 → 第一残差",
+      "LayerNorm → FFN → 第二残差"
+    ],
+    "steps": [
+      "输入 X∈R^(3×4)，包含教学位置增量；H=2，d_head=2。",
+      "逐 token LayerNorm：减均值，除以 √(方差+ε)，本例无仿射参数。",
+      "Q/K/V 投影为单位矩阵；两个 head 各执行二维因果 Attention，拼接回四维，输出投影为单位矩阵。",
+      "第一残差 U=X+MHA(LN(X))，形状仍为 3×4。",
+      "FFN：4→8→4，中间 ReLU；第二残差 Y=U+FFN(LN(U))。"
+    ],
+    "worked": "第一个输入 token 是 [1,0,0,1]，均值 0.5、方差 0.25。归一化约为 [1,−1,−1,1]。因果注意力只有自身可见，拼接输出等于归一化向量；第一次残差约为 [2,−1,−1,2]。第二次归一化后正分量约为 1，固定 FFN 正分量增量约为 0.4，负分量为零。",
+    "pre": {
+      "question": "FFN 是否像 Attention 一样混合不同 token？",
+      "options": [
+        "是",
+        "否"
+      ],
+      "correct": 1,
+      "explanation": "标准位置独立 FFN 作用于单个 token 的特征。"
+    },
+    "post": {
+      "question": "将 FFN 增量缩放设为 0 后，最终输出是什么？",
+      "options": [
+        "全零",
+        "第一残差 U"
+      ],
+      "correct": 1,
+      "explanation": "第二残差保留 U。"
+    },
+    "boundary": "这里是固定参数的 Pre-Norm 教学 block，非原论文完整 encoder-decoder，也没有真实训练、反向传播或 GPU 性能测量。",
+    "exercise": "依次选择归一化、两个 head、拼接、残差与 FFN；将 FFN 缩放设为 0 和 2，比较最终输出。",
+    "answer": "维度在拼接后恢复 4；FFN 缩放为 0 时 Y=U；为 2 时 FFN 增量翻倍。"
+  },
+  {
+    "module": "post-training",
+    "number": 9,
+    "title": "GRPO：同一问题的回答如何相互比较",
+    "lab": "grpo",
+    "hook": "同一个 prompt 采样四个回答。组内奖励标准化给出相对优势，不能把它误解成回答的绝对质量。",
+    "diagram": [
+      "同 Prompt 的四个奖励",
+      "组内均值与总体标准差",
+      "相对优势 → 策略目标"
+    ],
+    "steps": [
+      "采样同一 prompt 的 G 个回答，记录 rᵢ；不要混合不同 prompt 的奖励组。",
+      "计算 μ=Σrᵢ/G，以及 σ=√(Σ(rᵢ−μ)²/G)。",
+      "使用本课约定 Aᵢ=(rᵢ−μ)/(σ+ε)，ε=10⁻⁸。",
+      "策略更新还需要 current/old 概率比、裁剪和参考策略 KL；这里只展示组内优势，不执行更新。"
+    ],
+    "worked": "奖励 [1,0,1,0] 的均值为 0.5、总体标准差为 0.5；四个相对优势约为 [1,−1,1,−1]。奖励全为 0.5 时，所有优势为零。",
+    "pre": {
+      "question": "不同 prompt 的奖励能否直接混为一个 GRPO 组？",
+      "options": [
+        "可以",
+        "不可以"
+      ],
+      "correct": 1,
+      "explanation": "组内相对基线针对同一个 prompt 的回答。"
+    },
+    "post": {
+      "question": "一组奖励全部相同，是否意味着模型已经收敛？",
+      "options": [
+        "是",
+        "否"
+      ],
+      "correct": 1,
+      "explanation": "组内没有相对信号，可能缺少探索或奖励区分度。"
+    },
+    "boundary": "使用总体标准差及 epsilon 的一种约定。未模拟多 token loss、old/current 比率、KL、rollout 或真实模型训练。",
+    "exercise": "比较奖励 [0,0,0,1]、[0,1,1,1] 和 [1,1,1,1] 的相对优势。",
+    "answer": "前两组中孤立样本优势绝对值较大；全同奖励组优势为零。"
+  }
+]
