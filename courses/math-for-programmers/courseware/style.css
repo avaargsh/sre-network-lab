@@ -91,3 +91,43 @@ footer{text-align:center;color:var(--muted);font-size:.8rem;padding:1.25rem 1rem
 
 .lesson-actions{display:flex;flex-direction:column;gap:.5rem;flex-shrink:0}.lesson-actions a{white-space:nowrap}
 @media print{.lesson-actions{display:none!important}}
+
+/* Teaching layer: clear hierarchy, visible keyboard focus and reduced-motion support. */
+.concept{margin:0;padding:1rem;border:1px solid var(--line);border-radius:6px;background:#f1f5f2}
+.concept figcaption{font-weight:700;margin-bottom:.8rem}
+.concept ol{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.25rem;list-style:none;padding:0;margin:0}
+.concept li{position:relative;background:white;border:1px solid var(--line);border-top:3px solid var(--accent);padding:.8rem;min-height:5rem;font-weight:700}
+.concept li span{display:block;font:700 .75rem var(--mono);color:var(--accent);margin-bottom:.45rem}
+.concept li:not(:last-child)::after{content:"→";position:absolute;right:-1.1rem;top:35%;color:var(--accent)}
+.derivation ol{list-style:none;padding:0;margin:1rem 0}
+.derivation li{display:flex;gap:.8rem;align-items:baseline;margin:.45rem 0;padding:.8rem;background:#f1f5f2;border-left:3px solid var(--accent)}
+.step-num{font:700 .8rem var(--mono);color:var(--accent);flex-shrink:0}
+.derive-controls{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+.derive-controls button,[data-check-quiz],[data-reset-lab]{padding:.45rem .8rem;min-height:44px;background:white;border:1px solid var(--line);border-radius:4px;color:var(--ink)}
+.derivation .revealed{animation:step-reveal .22s ease-out}
+@keyframes step-reveal{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+fieldset[data-quiz]{border:1px solid var(--line);padding:1rem;margin:0 0 1rem;min-width:0}
+fieldset legend{font-weight:700;padding:0 .3rem;max-width:100%}
+.quiz-option{display:block;padding:.4rem 0;cursor:pointer}
+[data-quiz-feedback]{min-height:1.5rem;color:var(--accent-dark);font-weight:700}
+.math-lab{border:1px solid var(--line);padding:1rem;border-radius:6px}
+.math-lab label{display:block;font-weight:700}.math-lab input[type=range]{display:block;width:100%;min-height:44px;accent-color:var(--accent)}
+.math-lab output{font-family:var(--mono);color:var(--accent-dark)}
+.lab-graph{display:block;width:100%;max-width:650px;margin:auto}.lab-graph text{font:11px var(--mono);fill:var(--muted)}
+[data-lab-result]{font-weight:700;overflow-wrap:anywhere}
+details summary{cursor:pointer;color:var(--accent-dark)}
+@media(max-width:550px){.concept ol{grid-template-columns:1fr;gap:.75rem}.concept li:not(:last-child)::after{content:"↓";right:1rem;top:auto;bottom:-1rem}.concept li{min-height:0}}
+@media(prefers-reduced-motion:reduce){.derivation .revealed{animation:none}}
+@media print{.derive-controls,[data-lab-controls],[data-check-quiz]{display:none!important}.derivation [data-derive-step][hidden]{display:flex!important}}
+
+.online-python{border:1px solid var(--line);padding:1rem;border-radius:6px}
+.editor-label{display:block;font-weight:700}
+.online-python textarea{display:block;width:100%;min-height:230px;resize:vertical;margin:.5rem 0 1rem;padding:.8rem;background:var(--code);color:#eef6f3;border:1px solid #49646d;border-radius:4px;font:14px/1.65 var(--mono);tab-size:4;white-space:pre}
+.python-actions{display:flex;gap:.5rem;flex-wrap:wrap}
+.python-output{min-height:5rem;max-height:340px;overflow:auto;background:#f1f5f2;padding:.8rem;white-space:pre-wrap;overflow-wrap:anywhere;font:.9rem/1.6 var(--mono)}
+@media print{.python-actions{display:none!important}}
+
+.mastery-note{padding:1rem;border:1px solid var(--line);background:#f1f5f2;border-left:3px solid var(--accent)}
+.mastery-exercise{padding:.8rem 0;border-bottom:1px solid var(--line)}
+.mastery-exercise h3{margin:.2rem 0;font-size:1.05rem}
+.mastery-exercise details{margin-top:.6rem}

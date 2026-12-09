@@ -5,3 +5,4 @@ public/
 .slidev/
 *.pdf
 slides.unified.md
+derivations/

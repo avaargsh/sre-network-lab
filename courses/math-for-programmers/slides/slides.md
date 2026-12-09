@@ -96,7 +96,15 @@ src: ./lessons/01-functions.md
 ---
 
 ---
+src: ./derivations/01.md
+---
+
+---
 src: ./lessons/02-numbers.md
+---
+
+---
+src: ./derivations/02.md
 ---
 
 ---
@@ -104,7 +112,15 @@ src: ./lessons/03-equations.md
 ---
 
 ---
+src: ./derivations/03.md
+---
+
+---
 src: ./lessons/04-exponents.md
+---
+
+---
+src: ./derivations/04.md
 ---
 
 ---
@@ -112,7 +128,15 @@ src: ./lessons/05-trigonometry.md
 ---
 
 ---
+src: ./derivations/05.md
+---
+
+---
 src: ./lessons/06-complex.md
+---
+
+---
+src: ./derivations/06.md
 ---
 
 ---
@@ -120,7 +144,15 @@ src: ./lessons/07-limits.md
 ---
 
 ---
+src: ./derivations/07.md
+---
+
+---
 src: ./lessons/08-derivatives.md
+---
+
+---
+src: ./derivations/08.md
 ---
 
 ---
@@ -128,7 +160,15 @@ src: ./lessons/09-integrals.md
 ---
 
 ---
+src: ./derivations/09.md
+---
+
+---
 src: ./lessons/10-ode.md
+---
+
+---
+src: ./derivations/10.md
 ---
 
 ---
@@ -136,7 +176,15 @@ src: ./lessons/11-vectors.md
 ---
 
 ---
+src: ./derivations/11.md
+---
+
+---
 src: ./lessons/12-eigenvalues.md
+---
+
+---
+src: ./derivations/12.md
 ---
 
 ---
@@ -144,7 +192,15 @@ src: ./lessons/13-probability.md
 ---
 
 ---
+src: ./derivations/13.md
+---
+
+---
 src: ./lessons/14-statistics.md
+---
+
+---
+src: ./derivations/14.md
 ---
 
 ---
@@ -152,7 +208,15 @@ src: ./lessons/15-optimization.md
 ---
 
 ---
+src: ./derivations/15.md
+---
+
+---
 src: ./lessons/16-fourier.md
+---
+
+---
+src: ./derivations/16.md
 ---
 
 ---
@@ -160,5 +224,13 @@ src: ./lessons/17-control.md
 ---
 
 ---
+src: ./derivations/17.md
+---
+
+---
 src: ./lessons/18-machine-learning.md
+---
+
+---
+src: ./derivations/18.md
 ---

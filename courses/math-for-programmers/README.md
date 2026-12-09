@@ -169,3 +169,50 @@ python3 -m unittest discover -s tests -v
 自动测试检查 Notebook 结构、18 讲独立 Python 代码与数学断言、Slidev/Notebook 进阶主题同步、网页构建、导航/下载完整性与 HTML 转义。专项 CI 强制运行真实 Jupyter kernel（MATH_REQUIRE_JUPYTER=1）及统一站点 build:site。可选 Matplotlib 绘图、浏览器视觉与真实 Cloudflare 部署另行验证。
 
 **2026-12-09 教学修订：** [数学正确性与证据清单](REVISION.md)。
+
+## 交互教学版（本次增量）
+
+- 18 讲概念图与数学图形、四步推导（点击逐步揭示；关闭 JS 时仍可阅读完整推导）。
+- 六个参数实验：分段计费、割线导数、Euler、Bayes、梯度下降、三阶闭环极点。全部为本地浏览器数学模型，无服务端执行、无 GPU 或生产设备。
+- 每讲前测/后测各一道，附参考答案、课后实践和可下载的 30 分钟分段讲授稿（含板书与互动，不是 30 分钟逐字全文）。
+- 三个阶段综合实验说明与验收清单；六大课程入口页先链接仓库，其他五个模块尚未集成完整在线阅读。
+- 保留原版 Notebook 和原始 Slidev 课程路由；Slidev 在构建时从同一份数据生成 18 页 v-click 推导，阅读页可直接跳转。现有 Cloudflare 配置不变。
+
+构建后从首页进入上述页面。开发验收：
+
+~~~bash
+python3 -m unittest discover -s tests -p 'test_math_pedagogy.py' -v
+node tests/test_math_models.cjs
+python3 -m pip install playwright==1.51.0
+python3 -m playwright install chromium  # 请使用 Playwright 1.51 支持的系统，如 Ubuntu 24.04
+python3 courses/math-for-programmers/courseware/build.py
+python3 courses/math-for-programmers/courseware/browser_check.py courses/math-for-programmers/dist
+~~~
+
+CI 另保留原有数学 Notebook、统一站点与 SRE 回归。此增量不执行任何 Cloudflare 发布。
+
+## 在线 Python 实验与 Cloudflare 静态部署
+
+阅读页直接编辑整讲核心 Python 代码，点击运行，查看真实 CPython/Wasm 输出与数值图形（show_plot）。18 个 Notebook 是核心代码唯一来源，11 讲预置绘图示例；可选 Matplotlib 单元仍在原 Notebook 中。下载当前 .py 包含本地绘图适配器；首页提供完整数学课程源 ZIP、整仓库 main ZIP 和逐讲 Notebook 下载。
+
+浏览器运行时锁定 Pyodide 0.29.3，在构建时通过 npm pack 获取并同站点静态托管，记录 npm integrity，检查单文件 25 MiB 限制；学生运行时不依赖第三方 CDN。隔离 iframe（opaque origin）+ disposable Web Worker，输出以文本/数值渲染，不将代码发送给后端。加载 90 秒、执行 15 秒超时，允许停止重跑。课程只运行自写/可信代码；这不是生产多租户安全沙箱，不承诺对恶意代码或极端内存占用提供完全隔离。标准库教学范围，不自动安装任意第三方包；iOS/Safari 等兼容性另行验证。
+
+~~~bash
+cd courses/math-for-programmers/slides
+npm ci
+npm run build:site
+npm run preview:site
+npm run dry-run:site
+# 已确认 Cloudflare 账号与现有 Worker 归属后，由有权限的维护者发布：
+npm run deploy:site
+~~~
+
+本地 HTTP 预览需同 Cloudflare 的 _headers 一样对 /python-runtime/* 和 /python-worker.js 返回 Access-Control-Allow-Origin: *，否则 opaque iframe 无法获取运行时。推荐用 courseware/preview.py（如已安装），或使用 Wrangler 本地 dev。直接 file:// 打开不支持 Wasm 运行。
+
+部署使用已有 sre-math-studio Workers Static Assets 配置，不新建 Worker/API，不写入或读取 Cloudflare 密钥。CI 验收真实 Chromium、真实 WASM 和 Wrangler dry-run；实际发布需要账号授权，不能把 dry-run 当已发布。
+
+## 深化教学内容（18 讲）
+
+每讲新增学习目标、手算示范、常见误区及反例、工程迁移与适用条件，并设置 L1 手算、L2 迁移、L3 编程验证共 54 道题（附答案或验收思路）。阅读页与下载讲师稿复用同一 JSON。讲师稿包含可口述解释与停顿、互动提示，仍非完整 30 分钟逐字稿。
+
+三阶段综合实验已提供独立可运行 Python 与 Notebook 参考实现，分别验证计费/数值/几何、动态系统/数值误差、合成告警/统计/频谱/回归。仅使用标准库；先独立完成再查看参考实现，合成数据不作为生产指标。生成站点与数学课程 ZIP 均包括这些项目。

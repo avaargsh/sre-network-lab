@@ -1,5 +1,6 @@
 """Offline contracts for Slidev lesson/notebook pairing and derived public assets."""
 import pathlib
+import json
 import re
 import shutil
 import subprocess
@@ -22,6 +23,7 @@ class MathSlidesTest(unittest.TestCase):
             with self.subTest(notebook=nb.name):
                 deck = (SLIDES / "lessons" / (nb.stem + ".md")).read_text()
                 self.assertIn(f"src: ./lessons/{nb.stem}.md", entry)
+                self.assertIn(f"src: ./derivations/{number:02}.md", entry)
                 self.assertIn(f'<Link to="lesson-{number:02}">', entry)
                 self.assertIn(f"routeAlias: lesson-{number:02}", deck)
                 self.assertIn(f'href="/notebooks/{nb.name}" download', deck)
@@ -41,6 +43,7 @@ class MathSlidesTest(unittest.TestCase):
                 page = (out / f"lesson-{n:02}.html").read_text()
                 self.assertIn(f'slides/#/lesson-{n:02}', page)
                 self.assertIn(f'slides/#/presenter/lesson-{n:02}', page)
+                self.assertIn(f'slides/#/derive-{n:02}', page)
                 self.assertNotIn('id="presentation"', page)
 
     def test_prepare_uses_exact_notebooks_and_valid_svg(self):
@@ -51,9 +54,20 @@ class MathSlidesTest(unittest.TestCase):
             shutil.copyfile(SLIDES / "prepare.py", slides / "prepare.py")
             (root / "courseware").mkdir()
             shutil.copyfile(COURSE / "courseware" / "charts.py", root / "courseware" / "charts.py")
+            shutil.copyfile(COURSE / "courseware" / "lesson_guides.json", root / "courseware" / "lesson_guides.json")
             shutil.copytree(COURSE / "notebooks", root / "notebooks")
             subprocess.run([sys.executable, str(slides / "prepare.py")], check=True,
                            capture_output=True, text=True, timeout=30)
+            guides=json.loads((root / "courseware" / "lesson_guides.json").read_text())
+            self.assertEqual(len(list((slides / "derivations").glob("*.md"))),18)
+            from html import escape
+            for guide in guides:
+                n=guide["number"]
+                page=(slides / "derivations" / f"{n:02}.md").read_text()
+                self.assertIn(f"routeAlias: derive-{n:02}",page)
+                self.assertEqual(page.count("<li v-click>"),len(guide["steps"]))
+                for step in guide["steps"]:
+                    self.assertIn(f"<li v-click>{escape(step)}</li>",page)
             public = slides / "public"
             for nb in (COURSE / "notebooks").glob("*.ipynb"):
                 self.assertEqual(nb.read_bytes(), (public / "notebooks" / nb.name).read_bytes())
