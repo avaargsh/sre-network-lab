@@ -287,7 +287,7 @@
     if(!Number.isInteger(group)||group<1||group>7||!Number.isInteger(factor)||factor<0||factor>5||typeof zero!=="boolean")throw new RangeError("INT4 input");
     const values=zero?Array(7).fill(0):[-1.2,-.3,0,.26,1,1.4*factor,-.9],groups=[];
     // Python round() uses nearest-even at exact ties, not JavaScript Math.round().
-    const roundEven=x=>{const low=Math.floor(x),fraction=x-low;return fraction===.5?(low%2===0?low:low+1):Math.round(x);};
+    const roundEven=x=>{const a=Math.abs(x),low=Math.floor(a),fraction=a-low;return Math.sign(x)*(fraction===.5?(low%2===0?low:low+1):Math.round(a));};
     for(let i=0;i<values.length;i+=group){
       const v=values.slice(i,i+group),scale=Math.max(...v.map(Math.abs))/7||1;
       const codes=v.map(x=>Math.max(-7,Math.min(7,roundEven(x/scale)))+7),packed=[];
