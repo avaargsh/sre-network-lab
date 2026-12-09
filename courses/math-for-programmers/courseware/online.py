@@ -55,7 +55,7 @@ def lab(lesson,source=None,practice_only=False,exercise=None,exercise_id=None):
     practice_id=exercise_id or (f"{lesson['course']}:{lesson['number']:02d}:l1" if exercise is not None else None)
     if practice_id:
         identity+=f' data-practice-id="{H(practice_id,quote=True)}"'
-    record='<p class="muted" data-practice-record aria-live="polite">答题记录保存在当前浏览器，不用于正式认证。</p>' if practice_id else ""
+    record='<p class="muted" data-practice-record aria-live="polite">答题记录保存在当前浏览器，不用于正式认证。</p><p class="muted" data-practice-draft aria-live="polite">练习代码仅保存在当前浏览器，请勿输入敏感信息。</p>' if practice_id else ""
     return f'''<div class="online-python" data-online-python data-lesson-number="{lesson["number"]}" data-course-id="{course}"{identity}>
 <p>{intro}</p>
 <p class="muted">首次运行需加载本站 Python/Wasm 静态资源。仅支持教学用标准库与 show_plot；可选 Matplotlib 单元保留在 Notebook。不要输入密码或运行来源不明的代码。</p>
