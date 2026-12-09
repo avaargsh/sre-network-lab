@@ -150,7 +150,14 @@
     }
     return {trace,slots,static:schedule(false),continuous:schedule(true)};
   }
-  if(typeof module!=="undefined"&&module.exports)module.exports={attention,transformer,grpo,bpe,rope,kvCache,lora,dpo,ppo,rooflineLab,memoryLab,batchingLab};
+  function ddpLab(split=1,w=1){
+    if(![1,2,3].includes(split)||!Number.isFinite(w)||w<0||w>2)throw new RangeError("DDP input");
+    const rows=[[1,3],[2,0],[3,1],[4,2]],ranks=[rows.slice(0,split),rows.slice(split)],counts=ranks.map(r=>r.length);
+    const grad=([x,y])=>2*x*(w*x-y),sums=ranks.map(r=>r.reduce((s,row)=>s+grad(row),0)),means=sums.map((s,i)=>s/counts[i]);
+    const total=counts.reduce((s,n)=>s+n,0),world=counts.length,serial=rows.reduce((s,row)=>s+grad(row),0)/total,wrong=means.reduce((s,v)=>s+v,0)/world,scaled=sums.map(s=>s*world/total),correct=scaled.reduce((s,v)=>s+v,0)/world;
+    return {ranks,counts,sums,means,scaled,serial,wrong,correct,updatedWrong:w-.01*wrong,updatedCorrect:w-.01*correct};
+  }
+  if(typeof module!=="undefined"&&module.exports)module.exports={attention,transformer,grpo,bpe,rope,kvCache,lora,dpo,ppo,rooflineLab,memoryLab,batchingLab,ddpLab};
   if(typeof document==="undefined")return;
   const fmt=v=>Math.abs(v)<.0000005?"0":v.toFixed(3);
   function matrix(title,rows,heat=false){
@@ -298,6 +305,15 @@
         const legend=document.createElement("p");legend.textContent="W 排队 · P Prefill · D Decode · ✓ 完成 · · 未到达。每格表示 [tick, tick+1)，首 token 在 Decode 格结束时产生。";
         visual.append(legend,timeline(m.static,"静态批处理"),timeline(m.continuous,"连续批处理"));
         output.textContent="静态 "+m.static.makespan+" ticks；连续 "+m.continuous.makespan+" ticks；C 请求 TTFT "+m.static.metrics.C.ttft+" → "+m.continuous.metrics.C.ttft+" ticks。";
+      }else if(el.dataset.coreAi==="ddp"){
+        const m=ddpLab(...vals);
+        const rankNames=["rank 0","rank 1"];
+        for(let i=0;i<2;i++){
+          visual.append(matrix(rankNames[i]+" 的样本 (x,y)",m.ranks[i]),matrix(rankNames[i]+"：样本数 / 梯度和 / 局部均值 / 修正后的局部梯度",[[m.counts[i],m.sums[i],m.means[i],m.scaled[i]]]));
+        }
+        const label=document.createElement("p");label.textContent="AllReduce SUM 后除以 world size=2；局部 loss sum 乘以 2/全局样本数。";visual.append(label);
+        visual.append(matrix("错误 rank 等权 / 单进程全局均值 / 修正 DDP",[[m.wrong,m.serial,m.correct]]),matrix("学习率 0.01：错误 / 正确更新后的 w",[[m.updatedWrong,m.updatedCorrect]]));
+        output.textContent="错误梯度 "+fmt(m.wrong)+"；全局梯度 "+fmt(m.serial)+"；修正 DDP "+fmt(m.correct)+"；更新权重 "+fmt(m.updatedWrong)+" / "+fmt(m.updatedCorrect)+"。";
       }else if(el.dataset.coreAi==="grpo"){
         const m=grpo(...vals);
         visual.append(matrix("四个回答的奖励",[m.rewards]),matrix("组内相对优势",[m.advantages]));
