@@ -1,5 +1,6 @@
 """Offline snapshot audit tests using synthetic fixtures."""
 import json
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -107,3 +108,23 @@ class AuditTests(unittest.TestCase):
     def test_missing_evidence(self):
         (self.root / 'pod-ip.target').unlink()
         self.reject()
+
+    def test_cli_requires_distinct_nodes(self):
+        script = Path(__file__).resolve().parents[1] / 'scripts' / 'lab07_audit.py'
+        command = [sys.executable, str(script), str(self.root), '--require-distinct-nodes']
+        result = subprocess.run(command, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertIn('NOT_VERIFIED', result.stdout)
+        self.assertNotIn('SNAPSHOT_AUDIT_PASS', result.stdout)
+        self.pods['items'][0]['spec']['nodeName'] = 'other-worker'
+        self.save()
+        result = subprocess.run(command, capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('SNAPSHOT_AUDIT_PASS: DISTINCT_NODE_SNAPSHOT', result.stdout)
+
+    def test_cli_default_accepts_historical_same_node(self):
+        script = Path(__file__).resolve().parents[1] / 'scripts' / 'lab07_audit.py'
+        result = subprocess.run([sys.executable, str(script), str(self.root)],
+                                capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('SNAPSHOT_AUDIT_PASS: SAME_NODE_SNAPSHOT', result.stdout)
