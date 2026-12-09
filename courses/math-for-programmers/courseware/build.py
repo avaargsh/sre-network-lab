@@ -11,6 +11,7 @@ from extra_charts import extra_visuals
 from pedagogy import teaching_sections, write_guides, projects_body, learning_body
 from render import code_block, inline, markdown
 from online import lab, local_bundle
+from catalog import build_catalog
 
 ROOT = Path(__file__).resolve().parent.parent
 COURSEWARE = ROOT / "courseware"
@@ -37,14 +38,16 @@ def href(lesson):
     return f"lesson-{lesson['number']:02d}.html"
 
 
-def page(title, body, *, lesson=None):
+def page(title, body, *, lesson=None, course=None, course_count=18, brand='MATH STUDIO'):
     data = f' data-lesson="{lesson}"' if lesson else ''
+    if course:
+        data += f' data-course="{H(course,quote=True)}" data-course-count="{course_count}"'
     return f'''<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{H(title)} · SRE Network Lab</title><meta name="description" content="数学直觉、公式与可运行 Python 实验：程序员数学通识课。">
 <link rel="stylesheet" href="style.css"><script src="app.js" defer></script><script src="pedagogy.js" defer></script><script src="online.js" defer></script></head>
-<body{data}><a class="skip" href="#main">跳到课程内容</a><header class="topbar"><a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">∑</span><span>SRE NETWORK LAB<small> / MATH STUDIO</small></span></a><a class="repo" href="https://github.com/avaargsh/sre-network-lab">源代码 ↗</a></header>
-{body}<footer>程序员数学通识课 · Notebook 为内容源 · 教学示例非生产模型</footer></body></html>'''
+<body{data}><a class="skip" href="#main">跳到课程内容</a><header class="topbar"><a class="brand" href="learning-path.html"><span class="brand-mark" aria-hidden="true">∑</span><span>SRE NETWORK LAB<small> / {H(brand)}</small></span></a><a class="repo" href="https://github.com/avaargsh/sre-network-lab">源代码 ↗</a></header>
+{body}<footer>SRE Network Lab · Notebook 为内容源 · 教学示例非生产模型</footer></body></html>'''
 
 
 def home(lessons, with_slides=False):
@@ -123,7 +126,7 @@ def build(destination, with_slides=False):
     write_guides(destination)
     local_bundle(destination)
     (destination/"projects.html").write_text(page("阶段综合实验",projects_body()),encoding="utf-8")
-    (destination/"learning-path.html").write_text(page("六大课程学习路线",learning_body()),encoding="utf-8")
+    build_catalog(destination,page,lessons)
     (destination/"index.html").write_text(home(lessons, with_slides),encoding="utf-8")
     for l in lessons:
         (destination/href(l)).write_text(lesson_page(l,lessons,with_slides),encoding="utf-8")

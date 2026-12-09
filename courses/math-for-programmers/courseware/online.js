@@ -72,7 +72,7 @@
       +"    except ImportError:\n        print(title, list(zip(xs, ys))[:10], '(install matplotlib for chart)')\n"
       +"    else:\n        plt.plot(xs, ys); plt.title(title); plt.show()\n\n";
     const url=URL.createObjectURL(new Blob([helper,editor.value],{type:"text/x-python;charset=utf-8"}));
-    const a=document.createElement("a");a.href=url;a.download="lesson-"+lab.dataset.lessonNumber.padStart(2,"0")+".py";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+    const a=document.createElement("a");a.href=url;a.download=(lab.dataset.courseId==="math-for-programmers"?"":lab.dataset.courseId+"-")+"lesson-"+lab.dataset.lessonNumber.padStart(2,"0")+".py";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   });
   run.disabled=false;status.textContent="准备就绪。点击运行加载 Python。";
 })();

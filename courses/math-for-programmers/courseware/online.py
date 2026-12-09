@@ -34,9 +34,11 @@ def core_source(lesson):
         blocks.append("# 浏览器绘图：可修改参数并重新运行\n"+PLOTS[lesson["number"]])
     return "\n\n".join(blocks)+"\n"
 
-def lab(lesson):
-    source=core_source(lesson)
-    return f'''<div class="online-python" data-online-python data-lesson-number="{lesson["number"]}">
+def lab(lesson,source=None):
+    if source is None:
+        source=core_source(lesson)
+    course=H(lesson.get('course','math-for-programmers'),quote=True)
+    return f'''<div class="online-python" data-online-python data-lesson-number="{lesson["number"]}" data-course-id="{course}">
 <p>编辑整讲核心 Python 实验后运行；每次使用新的 Python 解释器环境（浏览器 Web Worker），不依赖上次变量。</p>
 <p class="muted">首次运行需加载本站 Python/Wasm 静态资源。仅支持教学用标准库与 show_plot；可选 Matplotlib 单元保留在 Notebook。不要输入密码或运行来源不明的代码。</p>
 <label class="editor-label">Python 代码<textarea spellcheck="false" autocapitalize="off" autocomplete="off" data-python-editor rows="16" aria-label="Python 实验代码">{H(source)}</textarea></label>
