@@ -240,3 +240,5 @@ AI Infra 第 04、06 讲新增 Roofline 双对数理论上界、GEMM/GEMV 流量
 LLM Studio 第 12 讲新增静态/连续批处理双时间轴、请求级 TTFT/E2E/TPOT、makespan 和槽位工作利用率。可调整 1–4 槽位以及 A 的 prefill/decode 工作量；320 组参数与原 Notebook schedule() 对照（两种策略）。保留真实标准库 Python 执行。离散 tick 与槽位利用率均非真实 GPU 吞吐、延迟或利用率。
 
 AI Infra 第 07 讲新增 DDP 样本分配、局部梯度和、错误 rank 等权平均与全局有效样本归一化。27 组参数对照原 Notebook 数学模型；保留在线 Python 与原本地 labs/ddp_cpu.py 真实 CPU Gloo 实验。网页不执行分布式通信，也不测 NCCL/GPU 性能。
+
+AI Infra 第 08 讲新增 TP 行列矩阵切分、局部结果形状、concat/sum 与重复 bias 反例。12 组设置对照原 Notebook 的 mm()，保留真实标准库在线 Python。非等长分片仅为数学示例，实际框架可能有整除、布局和通信约束；网页不执行真实多 GPU 通信或性能测量。
