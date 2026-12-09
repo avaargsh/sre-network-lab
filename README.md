@@ -14,7 +14,7 @@ Kubernetes 网络故障诊断与**证据化排查实验室**，面向 SRE / 平�
 | [Day 6](docs/learning-path/day-06-istio.md) | Istio mTLS / AuthZ / Sidecar / Ambient | 是身份、TLS 握手还是 L7 拒绝？ |
 | [Day 7](docs/learning-path/day-07-incident-drill.md) | 六种故障演练与恢复证据 | 能否形成真实可复述的 RCA？ |
 
-[学习导航与统一验收标准](docs/learning-path/README.md)
+[学习导航与统一验收标准](docs/learning-path/README.md) · [场景状态矩阵与分层排查契约](docs/network-lab-status.md)
 
 ## 程序员数学通识课 · Math Studio
 
@@ -104,7 +104,7 @@ scripts/lab-service.sh verify
 scripts/lab-service.sh cleanup  # 删除独立实验工作负载，保留 namespace
 ~~~
 
-[详细实验步骤与风险边界](scenarios/service/README.md)。除 LAB-01 / LAB-02 外，其他四个故障场景当前仍主要是设计说明，尚无完整自动注入与验收。Kind 默认 CNI 不强制执行 NetworkPolicy，Calico、Cilium、Istio 应在独立适配环境安装。
+[详细实验步骤与风险边界](scenarios/service/README.md)。LAB-01/02 使用默认 Kind；LAB-03A/B/C 和 LAB-04 已有各自限定环境的历史验收记录，LAB-03D 尚待真实三 VM 验收，LAB-05/06 仍为设计说明。详见[场景状态矩阵](docs/network-lab-status.md)。Kind 默认 CNI 不强制执行 NetworkPolicy，Calico、Cilium、Istio 应在独立适配环境安装。
 
 ### 证据采集（路径修复与失败记录）
 
@@ -132,7 +132,7 @@ bash -n scripts/*.sh
 python3 -m unittest discover -s tests -v
 ~~~
 
-GitHub Actions CI 只运行上述静态/模拟测试，**不是 Kind 或真实 Kubernetes E2E**。
+离线脚本 CI 运行上述静态/模拟测试，**不是 Kind 或真实 Kubernetes E2E**；独立数据面工作流见下节及各场景验收记录。
 
 ## 隔离 Kind 端到端验证
 
@@ -152,7 +152,7 @@ GitHub Actions CI 只运行上述静态/模拟测试，**不是 Kind 或真实 K
 
 [详细实验流程与验收范围](scenarios/mtu/README.md) · [实现代码](scripts/lab_cross_node.py)。
 
-已完成真实 Kind + Calico 双节点 VXLAN 验收，见 [2026-11-21 验收报告](docs/verification/2026-11-21-cross-node-vxlan-e2e.md)：源/目的 Worker 不同，双节点 PCAP 关联唯一 HTTP proof token，Baseline/Capture/Recheck 均通过。**VM MTU/PMTU 故障注入仍待开发**，不能用 Kind 的数据代替物理网络故障证据。
+已完成真实 Kind + Calico 双节点 VXLAN 验收，见 [2026-11-21 验收报告](docs/verification/2026-11-21-cross-node-vxlan-e2e.md)：源/目的 Worker 不同，双节点 PCAP 关联唯一 HTTP proof token，Baseline/Capture/Recheck 均通过。**独立 VM MTU/PMTU 已有受控实现，但真实三 VM 故障验收仍未完成**，不能用 Kind 的数据代替物理网络故障证据。
 
 ## LAB-03B · Linux PMTU 黑洞与恢复实测
 
@@ -208,7 +208,7 @@ GitHub Actions CI 只运行上述静态/模拟测试，**不是 Kind 或真实 K
 - 公开 evidence 前务必检查日志、地址、令牌及可能包含的敏感配置。
 - 所有命令输出随 Kubernetes、Linux 内核、CNI、Service Proxy 版本和模式变化，应记录实际版本。
 
-本仓库已验证 LAB-01/02、LAB-03A 和 LAB-04 的 Kind 数据面，LAB-03B Linux ICMP PMTU 故障，以及 LAB-03C 真实 TCP/HTTP 黑洞、MSS 缓解和恢复。独立双 VM、Envoy 与 Istio 尚未完成真实 E2E。
+本仓库已验证 LAB-01/02、LAB-03A 和 LAB-04 的 Kind 数据面，LAB-03B Linux ICMP PMTU 故障，以及 LAB-03C 真实 TCP/HTTP 黑洞、MSS 缓解和恢复。独立三 VM Underlay、Cilium、Envoy 与 Istio 尚未完成真实 E2E。历史验收不等于当前提交的回归通过。
 
 
 ### LAB-03D Stage 2D — VM TCP PMTU controls (code only; live E2E NOT VERIFIED)
