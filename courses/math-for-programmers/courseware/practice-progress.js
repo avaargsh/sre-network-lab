@@ -46,6 +46,28 @@
     }
     return {read,save,clear};
   }
-  if(typeof module==="object"&&module.exports)module.exports={createProgressStore,createDraftStore};
-  else root.PracticeProgress={createProgressStore,createDraftStore};
+  function summarizePractice(rows,store){
+    const ids=new Set(),groups=new Map(),review=[],next=[];
+    let attempted=0,everPassed=0,currentPassed=0;
+    for(const row of rows){
+      if(!validId(row.id)||row.id!==row.topic_id+":l"+row.level||ids.has(row.id))throw Error("Invalid practice inventory");
+      ids.add(row.id);
+      const state=store.read(row.id);
+      const group=groups.get(row.topic_id)||{id:row.topic_id,total:0,passed:0,attempted:0,levels:[]};
+      group.total++;
+      if(state.attempts){attempted++;group.attempted++;}
+      if(state.everPassed)everPassed++;
+      if(state.lastOutcome==="passed"){currentPassed++;group.passed++;}
+      const item={...row,state};
+      group.levels.push(item);
+      groups.set(row.topic_id,group);
+      if(state.lastOutcome==="failed")review.push(item);
+      if(!state.attempts)next.push(item);
+    }
+    const topics=Array.from(groups.values(),g=>({...g,mastered:g.total===3&&g.passed===3}));
+    review.sort((a,b)=>b.state.lastAt-a.state.lastAt||a.id.localeCompare(b.id));
+    return {total:rows.length,attempted,everPassed,currentPassed,topics,masteredTopics:topics.filter(g=>g.mastered).length,review,next};
+  }
+  if(typeof module==="object"&&module.exports)module.exports={createProgressStore,createDraftStore,summarizePractice};
+  else root.PracticeProgress={createProgressStore,createDraftStore,summarizePractice};
 })(typeof globalThis==="object"?globalThis:this);
