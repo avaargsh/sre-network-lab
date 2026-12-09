@@ -68,6 +68,46 @@
     review.sort((a,b)=>b.state.lastAt-a.state.lastAt||a.id.localeCompare(b.id));
     return {total:rows.length,attempted,everPassed,currentPassed,topics,masteredTopics:topics.filter(g=>g.mastered).length,review,next};
   }
+  function backupInventory(ids){
+    if(!Array.isArray(ids)||ids.length>72||ids.some(id=>!validId(id))||new Set(ids).size!==ids.length)throw Error("Invalid practice inventory");
+    return new Set(ids);
+  }
+  function validRecord(v){
+    return v&&count(v.attempts)&&v.attempts>0&&count(v.passed)&&v.passed<=v.attempts&&
+      ["passed","failed"].includes(v.lastOutcome)&&Number.isSafeInteger(v.lastAt)&&v.lastAt>=0&&
+      (v.lastOutcome==="passed"?v.passed>0:v.passed<v.attempts);
+  }
+  function exportPractice(ids,store){
+    const records=[];
+    for(const id of backupInventory(ids)){
+      const v=store.read(id);
+      if(validRecord(v))records.push({id,attempts:v.attempts,passed:v.passed,lastOutcome:v.lastOutcome,lastAt:v.lastAt});
+    }
+    return {format:"sre-lab-practice-progress",schema:1,records};
+  }
+  function importPractice(raw,ids,storage){
+    const allowed=backupInventory(ids);
+    if(typeof raw!=="string"||raw.length>262144)throw Error("Backup exceeds size limit");
+    const backup=JSON.parse(raw);
+    if(!backup||backup.format!=="sre-lab-practice-progress"||backup.schema!==1||
+       !Array.isArray(backup.records)||backup.records.length>allowed.size)throw Error("Invalid backup format");
+    const seen=new Set();
+    const records=backup.records.map(v=>{
+      if(!validRecord(v)||!allowed.has(v.id)||seen.has(v.id)||
+         Object.keys(v).some(k=>!["id","attempts","passed","lastOutcome","lastAt"].includes(k)))throw Error("Invalid backup record");
+      seen.add(v.id);
+      return {id:v.id,schema:1,attempts:v.attempts,passed:v.passed,lastOutcome:v.lastOutcome,lastAt:v.lastAt};
+    });
+    const result={imported:0,skipped:0,failed:0};
+    for(const {id,...v} of records){
+      try{
+        if(storage.getItem(PREFIX+id)!==null){result.skipped++;continue;}
+        storage.setItem(PREFIX+id,JSON.stringify(v));
+        result.imported++;
+      }catch{result.failed++;}
+    }
+    return result;
+  }
   function renderDashboard(doc,storage){
     const dashboard=doc.querySelector("[data-practice-dashboard]");
     if(!dashboard)return;
@@ -123,9 +163,9 @@
       status.textContent="无法读取本地学习记录；仍可打开题目练习。";
     }
   }
-  if(typeof module==="object"&&module.exports)module.exports={createProgressStore,createDraftStore,summarizePractice,renderDashboard};
+  if(typeof module==="object"&&module.exports)module.exports={createProgressStore,createDraftStore,summarizePractice,renderDashboard,exportPractice,importPractice};
   else{
-    root.PracticeProgress={createProgressStore,createDraftStore,summarizePractice};
+    root.PracticeProgress={createProgressStore,createDraftStore,summarizePractice,exportPractice,importPractice};
     const render=()=>{
       if(!root.document.querySelector("[data-practice-dashboard]"))return;
       try{renderDashboard(root.document,root.localStorage);}
