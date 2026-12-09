@@ -48,3 +48,40 @@ assert.equal(blockedDrafts.read(a),null);
 assert.equal(blockedDrafts.save(a,"x"),false);
 assert.equal(blockedDrafts.clear(a),false);
 console.log("practice draft contracts PASS");
+
+const {summarizePractice}=require("./practice-progress.js");
+const rows=[
+ {id:"llm-studio:02:l1",topic_id:"llm-studio:02",level:1},
+ {id:"llm-studio:02:l2",topic_id:"llm-studio:02",level:2},
+ {id:"llm-studio:02:l3",topic_id:"llm-studio:02",level:3},
+ {id:"ai-infra:04:l1",topic_id:"ai-infra:04",level:1},
+ {id:"ai-infra:04:l2",topic_id:"ai-infra:04",level:2},
+ {id:"ai-infra:04:l3",topic_id:"ai-infra:04",level:3}
+];
+const records=new Map();
+let clock=0;
+const masteryStore=createProgressStore({getItem:k=>records.get(k)??null,setItem:(k,v)=>records.set(k,v)},()=>++clock);
+masteryStore.record(rows[0].id,"passed");
+masteryStore.record(rows[1].id,"failed");
+masteryStore.record(rows[3].id,"passed");
+masteryStore.record(rows[3].id,"failed");
+let summary=summarizePractice(rows,masteryStore);
+assert.equal(summary.total,6);
+assert.equal(summary.attempted,3);
+assert.equal(summary.everPassed,2);
+assert.equal(summary.currentPassed,1);
+assert.equal(summary.masteredTopics,0);
+assert.deepEqual(summary.review.map(x=>x.id),[rows[3].id,rows[1].id]);
+assert.equal(summary.topics[0].mastered,false);
+assert.equal(summary.topics[0].passed,1);
+assert.equal(summary.topics[0].total,3);
+assert.deepEqual(summary.next.map(x=>x.id),[rows[2].id,rows[4].id,rows[5].id]);
+masteryStore.record(rows[1].id,"passed");
+masteryStore.record(rows[2].id,"passed");
+summary=summarizePractice(rows,masteryStore);
+assert.equal(summary.masteredTopics,1);
+assert.equal(summary.review.length,1);
+assert.equal(summary.currentPassed,3);
+assert.equal(summarizePractice([],masteryStore).total,0);
+assert.throws(()=>summarizePractice([...rows,rows[0]],masteryStore));
+console.log("practice mastery and review contracts PASS");
