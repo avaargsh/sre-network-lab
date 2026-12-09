@@ -66,3 +66,23 @@ python3 scripts/hubble_envelope.py flows.jsonl --diagnostics diagnostics.jsonl
 ### 固定版本格式回归
 
 新增 `tests/test_hubble_upstream_contract.py`，依据 Cilium v1.20.5 [打印器测试](https://github.com/cilium/cilium/blob/v1.20.5/hubble/pkg/printer/printer_test.go)（blob `0e904d041a695e47e295974f58c6a5eca06aa7b6`）独立构造精简合成样本，验证 JSONPB 包装流及 trace 字段、独立丢失通知和 Legacy 无包装格式拒绝。使用 `python3 -m unittest discover -s tests -p 'test_hubble_upstream_contract.py' -v` 执行。此回归仅验证外层格式契约，不包含真实采集文件或完整上游样本，不验证请求关联、事件完整性或数据面行为。
+
+## 15 分钟离线课堂练习（无需 Kubernetes）
+
+以下三个文件均为人工合成教学记录，不是真实抓包或故障证据。请在仓库根目录执行，先预测输出，再运行 CLI 比较。
+
+```bash
+python3 scripts/hubble_envelope.py scenarios/cilium-policy/samples/flows.jsonl
+python3 scripts/hubble_envelope.py scenarios/cilium-policy/samples/flows.jsonl --diagnostics scenarios/cilium-policy/samples/diagnostics.jsonl
+python3 scripts/hubble_envelope.py scenarios/cilium-policy/samples/mixed-invalid.jsonl
+```
+
+| 练习 | 预期结果 | 思考题 |
+| --- | --- | --- |
+| 仅流文件 | 2 条流，PARSED，loss UNKNOWN，退出码 0 | 为什么不能证明没有丢失？ |
+| 加入诊断 | 2 条流、1 条节点状态、1 条丢失通知，loss REPORTED，退出码 0 | 为什么通知条数不等于丢失事件总数？ |
+| 混合非法输入 | 1 条流、1 条非法记录，INVALID，退出码 1 | 为什么有合法流仍不能认为整个输入可用？ |
+
+三组结果均为 data_plane=NOT_VERIFIED。课堂复述：我先区分记录结构和实际业务结果，再核对诊断流中的观测限制。结构解析成功只证明输入可读，不能证明策略生效、根因或恢复。提交一段 90 秒口述 RCA，明确缺少哪类独立证据。不要把本练习当成真实 E2E。
+
+自动化验证：`python3 -m unittest discover -s tests -p 'test_lab07_classroom.py' -v`。
