@@ -1,10 +1,10 @@
 name: Core AI interactive teaching
 on:
   pull_request:
-    paths: ['courses/**', 'tests/test_core_ai*', 'tests/test_llm_visual*', 'tests/test_kv_lora*', 'tests/test_dpo_ppo*', 'tests/test_infra_visual*', 'tests/test_batching*', 'tests/test_ddp_visual*', 'tests/test_tp_visual*', 'tests/test_pp_visual*', 'tests/test_ring_visual*', 'tests/test_zero_visual*', '.github/workflows/core-ai-labs.yml']
+    paths: ['courses/**', 'tests/test_core_ai*', 'tests/test_llm_visual*', 'tests/test_kv_lora*', 'tests/test_dpo_ppo*', 'tests/test_infra_visual*', 'tests/test_batching*', 'tests/test_ddp_visual*', 'tests/test_tp_visual*', 'tests/test_pp_visual*', 'tests/test_ring_visual*', 'tests/test_zero_visual*', 'tests/test_paged_visual*', '.github/workflows/core-ai-labs.yml']
   push:
     branches: [main]
-    paths: ['courses/**', 'tests/test_core_ai*', 'tests/test_llm_visual*', 'tests/test_kv_lora*', 'tests/test_dpo_ppo*', 'tests/test_infra_visual*', 'tests/test_batching*', 'tests/test_ddp_visual*', 'tests/test_tp_visual*', 'tests/test_pp_visual*', 'tests/test_ring_visual*', 'tests/test_zero_visual*', '.github/workflows/core-ai-labs.yml']
+    paths: ['courses/**', 'tests/test_core_ai*', 'tests/test_llm_visual*', 'tests/test_kv_lora*', 'tests/test_dpo_ppo*', 'tests/test_infra_visual*', 'tests/test_batching*', 'tests/test_ddp_visual*', 'tests/test_tp_visual*', 'tests/test_pp_visual*', 'tests/test_ring_visual*', 'tests/test_zero_visual*', 'tests/test_paged_visual*', '.github/workflows/core-ai-labs.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -31,6 +31,7 @@ jobs:
       - run: node tests/test_pp_visual_models.cjs
       - run: node tests/test_ring_visual_models.cjs
       - run: node tests/test_zero_visual_models.cjs
+      - run: node tests/test_paged_visual_models.cjs
       - run: python -m unittest discover -s tests -p 'test_core_ai_content.py' -v
       - run: python -m unittest discover -s tests -p 'test_llm_visual_content.py' -v
       - run: python -m unittest discover -s tests -p 'test_kv_lora_content.py' -v
@@ -42,6 +43,7 @@ jobs:
       - run: python -m unittest discover -s tests -p 'test_pp_visual_content.py' -v
       - run: python -m unittest discover -s tests -p 'test_ring_visual_content.py' -v
       - run: python -m unittest discover -s tests -p 'test_zero_visual_content.py' -v
+      - run: python -m unittest discover -s tests -p 'test_paged_visual_content.py' -v
       - run: python -m pip install playwright==1.51.0
       - run: python -m playwright install --with-deps chromium
       - run: python courses/math-for-programmers/courseware/build.py
@@ -56,3 +58,4 @@ jobs:
       - run: python courses/math-for-programmers/courseware/pp_visual_browser_check.py courses/math-for-programmers/dist
       - run: python courses/math-for-programmers/courseware/ring_visual_browser_check.py courses/math-for-programmers/dist
       - run: python courses/math-for-programmers/courseware/zero_visual_browser_check.py courses/math-for-programmers/dist
+      - run: python courses/math-for-programmers/courseware/paged_visual_browser_check.py courses/math-for-programmers/dist
