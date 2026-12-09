@@ -912,5 +912,47 @@
     "exercise": "将离群值倍率调到5，比较全组与细分组的误差、packed 和 scale 字节；验证全零权重。",
     "answer": "全组的最大值上升可能放大其他项误差；较细分组可减小部分步长却增加元数据。全零组 scale=1，反量化全零。",
     "model_note": "单组默认与原 quantize/dequantize 一致；分组扩展仅用于教学。"
+  },
+  {
+    "module": "post-training",
+    "number": 5,
+    "title": "Reward Model：偏好概率、相对奖励与长度捷径",
+    "lab": "reward",
+    "hook": "奖励模型给正确回答更高分了吗？训练排序好并不能保证长度反转后的留出排序仍正确。",
+    "diagram": [
+      "同一 prompt 的 chosen / rejected",
+      "线性 reward → 差值 Δr → sigmoid",
+      "负对数似然 → 独立留出排序"
+    ],
+    "steps": [
+      "固定原 Notebook 的二特征 (正确性,长度) 与六对样本；线性奖励 r=w_q q+w_l l+b。",
+      "同一偏好对差值 Δr=r_chosen−r_rejected，共同 bias 抵消。",
+      "Bradley–Terry 偏好概率 sigmoid(Δr)，反向概率为 sigmoid(−Δr)，两者和为1。",
+      "每对 NLL=−log sigmoid(Δr)=softplus(−Δr)，等权平均；严格排序仅 Δr>0 为正确，平局单独计。",
+      "对比训练与长度反转留出集；改变长度权重，观察潜在捷径。真实训练更新权重，网页仅手动改变权重。"
+    ],
+    "worked": "w_q=2,w_l=0,b=0：六对差值均2，偏好概率约88.08%，NLL约0.127，训练4/4、留出2/2。若 w_l=1，留出差值变成8与−4，留出仅1/2；bias=5不改变概率。",
+    "pre": {
+      "question": "奖励模型输出的绝对值能直接解释为真实正确率吗？",
+      "options": [
+        "能",
+        "不能"
+      ],
+      "correct": 1,
+      "explanation": "成对损失约束相对差值，共同偏移不改变概率；跨任务校准另需证据。"
+    },
+    "post": {
+      "question": "同一 prompt 的两个奖励同时增加5，Bradley–Terry 概率是否变化？",
+      "options": [
+        "变化",
+        "不变"
+      ],
+      "correct": 1,
+      "explanation": "差值不变。"
+    },
+    "boundary": "原 Notebook 为真实 PyTorch CPU Linear + AdamW 训练。本实验仅手动设定权重并计算原样本，合成特征不是自然语言质量，不能作为真实奖励模型的可靠性、正确率或安全性证据。不使用不同 prompt 的奖励差值比较。",
+    "exercise": "将长度权重从0改成1，再改成−1；观察两个留出样本交换失败。移动 bias，比较绝对分与 NLL。",
+    "answer": "长度权重1时留出差值8、−4，−1时为−4、8，均只正确一对；共同偏移不影响任何差值。",
+    "model_note": "使用原 Notebook 中四组训练对和两组留出对；手动权重并非训练后的模型参数。"
   }
 ]
