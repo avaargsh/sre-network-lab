@@ -230,3 +230,5 @@ npm run deploy:site
 深度学习第 13、14 讲与后训练第 09 讲新增概念图、逐步推导、手算、前后测及实时参数实验。Attention 的权重与输出、Transformer 的九阶段矩阵、GRPO 的组内优势均使用本地数值计算。默认结果通过 Node/Python 对照原 Notebook；交互验收在 Chromium 中执行。仅为固定参数教学模型，不声称真实大模型训练或多 token GRPO 验收。其他课程继续使用原有实验入口。
 
 LLM Studio 第 02、05 讲新增 BPE 合并历史与 UTF-8 字节 ID、RoPE 二维旋转图及四维相对点积。固定训练语料、合并平局规则、相邻配对和频率均与原 Notebook 对齐；BPE 字节片段按十六进制显示，非逐 token UTF-8 解码。交互模型不代替生产 tokenizer 或模型长上下文验证。
+
+LLM Studio 第 10 讲新增 KV payload 与矩形因果掩码账本；Post-Training 第 03 讲新增 LoRA 参数量与二维矩阵前向/合并对照。两课保留原本地 PyTorch Notebook，不开放标准库在线编辑器。网页只解释固定教学模型，不训练 LoRA，也不测量真实 GPU cache 性能。默认 KV payload 和 LoRA 参数量与原 Notebook 维度一致；二维 LoRA 数值用独立 Python Fraction 参考验收。
