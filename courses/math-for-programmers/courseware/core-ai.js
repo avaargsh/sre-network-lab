@@ -106,7 +106,19 @@
     const deltas=[gamma*.4-.2,1-.4],gae=[deltas[0]+gamma*lam*deltas[1],deltas[1]];
     return {ratio,advantage,eps,clipped,raw,bounded,objective,actorLoss:-objective,deltas,gae};
   }
-  if(typeof module!=="undefined"&&module.exports)module.exports={attention,transformer,grpo,bpe,rope,kvCache,lora,dpo,ppo};
+  function rooflineLab(m=1024,n=1024,k=1024,b=2,peak=100,bw=1000){
+    if(![m,n,k].every(v=>Number.isSafeInteger(v)&&v>=1&&v<=4096)||![2,4].includes(b)||![peak,bw].every(v=>Number.isFinite(v)&&v>0&&v<=4000))throw new RangeError("GEMM budget");
+    const flops=2*m*n*k,traffic=(m*k+k*n+m*n)*b,intensity=flops/traffic,ridge=peak*1000/bw,bandwidthTF=bw*intensity/1000;
+    return {flops,traffic,intensity,ridge,peak,bw,bandwidthTF,boundTF:Math.min(peak,bandwidthTF),limit:intensity<ridge?"bandwidth":intensity>ridge?"compute":"ridge",unfused:5*1024*4,fused:3*1024*4};
+  }
+  function memoryLab(billions=7,gradBytes=2,master=true,activation=0,workspace=0,capacity=64){
+    if(!Number.isFinite(billions)||billions<0||billions>32||!Number.isSafeInteger(billions*1e9)||![2,4].includes(gradBytes)||typeof master!=="boolean"||![activation,workspace,capacity].every(v=>Number.isFinite(v)&&v>=0&&v<=256))throw new RangeError("memory budget");
+    const p=billions*1e9,gib=2**30;
+    const parts={weights:2*p,gradients:gradBytes*p,master:master?4*p:0,adam_m:4*p,adam_v:4*p,activations:activation*gib,workspace:workspace*gib};
+    const persistent=parts.weights+parts.gradients+parts.master+parts.adam_m+parts.adam_v,total=Object.values(parts).reduce((s,v)=>s+v,0),headroom=capacity*gib-total;
+    return {parts,persistent,total,headroom,fits:headroom>=0,capacityBytes:capacity*gib};
+  }
+  if(typeof module!=="undefined"&&module.exports)module.exports={attention,transformer,grpo,bpe,rope,kvCache,lora,dpo,ppo,rooflineLab,memoryLab};
   if(typeof document==="undefined")return;
   const fmt=v=>Math.abs(v)<.0000005?"0":v.toFixed(3);
   function matrix(title,rows,heat=false){
@@ -199,6 +211,37 @@
         const legend=document.createElement("p");legend.textContent="横轴概率比 ρ；纵轴代理目标。棕色虚线：未裁剪；绿色实线：取 min 后的目标；浅绿区域为裁剪区间。";visual.append(legend);
         visual.append(matrix("两步 TD residual 与 GAE：[t=0,t=1]",[m.deltas,m.gae]));
         output.textContent="未裁剪 "+fmt(m.raw)+"；裁剪分支 "+fmt(m.bounded)+"；代理目标 "+fmt(m.objective)+"；actor loss "+fmt(m.actorLoss)+"；GAE ["+m.gae.map(fmt).join(", ")+"]。";
+      }else if(el.dataset.coreAi==="roofline"){
+        const m=rooflineLab(...vals);
+        const ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg");
+        svg.setAttribute("viewBox","0 0 360 238");svg.setAttribute("role","img");svg.setAttribute("aria-label","Roofline 双对数理论吞吐上界");
+        const shape=(tag,attrs)=>{const e=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,v));svg.append(e);return e;};
+        const label=(x,y,t,align="middle")=>{const e=shape("text",{x,y,"text-anchor":align,fill:"currentColor","font-size":10});e.textContent=t;};
+        const X=x=>45+(Math.log10(x)+1)/5*290,Y=y=>200-(Math.log10(y)+2)/5*178;
+        for(const x of [.1,1,10,100,1000,10000]){shape("line",{x1:X(x),x2:X(x),y1:22,y2:200,stroke:"#849a97",opacity:.22});label(X(x),215,String(x));}
+        for(const y of [.01,.1,1,10,100,1000]){shape("line",{x1:45,x2:335,y1:Y(y),y2:Y(y),stroke:"#849a97",opacity:.22});label(38,Y(y)+3,String(y),"end");}
+        const curve=[.1,m.ridge,10000].filter(x=>x>=.1&&x<=10000).sort((a,b)=>a-b);
+        shape("path",{d:curve.map((x,i)=>(i?"L":"M")+X(x)+" "+Y(Math.min(m.peak,m.bw*x/1000))).join(" "),stroke:"#176e69","stroke-width":3,fill:"none"});
+        shape("line",{x1:X(m.ridge),x2:X(m.ridge),y1:22,y2:200,stroke:"#a14b27","stroke-dasharray":"4 3"});
+        shape("circle",{cx:X(m.intensity),cy:Y(m.boundTF),r:4.5,fill:"#a14b27"});
+        label(190,232,"算术强度 FLOPs/B");label(45,13,"TFLOP/s","start");
+        visual.append(svg);
+        visual.append(matrix("独立 FP32 1024 元素 add+ReLU：未融合 / 融合流量（B）",[[m.unfused,m.fused]]));
+        const kind={bandwidth:"带宽受限",compute:"计算受限",ridge:"理论交点"}[m.limit];
+        output.textContent="FLOPs "+m.flops+"；流量 "+m.traffic+" B；AI "+fmt(m.intensity)+" FLOPs/B；交点 "+fmt(m.ridge)+"；理论上界 "+fmt(m.boundTF)+" TFLOP/s；"+kind+"。";
+      }else if(el.dataset.coreAi==="training-memory"){
+        const m=memoryLab(vals[0],vals[1],check.checked,vals[2],vals[3],vals[4]),gib=2**30;
+        const names={weights:"BF16 权重",gradients:"梯度",master:"FP32 master",adam_m:"Adam m",adam_v:"Adam v",activations:"激活",workspace:"workspace / 通信 / 余量"};
+        const colors=["#176e69","#375b99","#a14b27","#8465a7","#c27b42","#557d8b","#849a97"];
+        const track=document.createElement("div");track.className="memory-track";track.setAttribute("role","img");track.setAttribute("aria-label","分项理论显存与设备容量");
+        const scale=Math.max(m.total,m.capacityBytes,1);
+        Object.entries(m.parts).forEach(([key,value],i)=>{const bar=document.createElement("span");bar.style.width=(value/scale*100)+"%";bar.style.backgroundColor=colors[i];bar.title=names[key]+"："+(value/gib).toFixed(2)+" GiB";track.append(bar);});
+        const marker=document.createElement("span");marker.className="memory-capacity";marker.style.left=(m.capacityBytes/scale*100)+"%";track.append(marker);visual.append(track);
+        const list=document.createElement("dl");list.className="memory-parts";
+        Object.entries(m.parts).forEach(([key,value],i)=>{const dt=document.createElement("dt"),dd=document.createElement("dd"),dot=document.createElement("span");dot.style.backgroundColor=colors[i];dt.append(dot,document.createTextNode(names[key]));dd.textContent=(value/gib).toFixed(2)+" GiB";list.append(dt,dd);});
+        visual.append(list);
+        const note=document.createElement("p");note.textContent="竖线表示设备容量；超出竖线的分项不是实际分配结果。";visual.append(note);
+        output.textContent="持久账本 "+(m.persistent/gib).toFixed(2)+" GiB；总预算 "+(m.total/gib).toFixed(2)+" GiB；剩余 "+(m.headroom/gib).toFixed(2)+" GiB；"+(m.fits?"理论预算内":"理论预算不足")+"。";
       }else if(el.dataset.coreAi==="grpo"){
         const m=grpo(...vals);
         visual.append(matrix("四个回答的奖励",[m.rewards]),matrix("组内相对优势",[m.advantages]));
