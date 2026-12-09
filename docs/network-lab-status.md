@@ -55,6 +55,17 @@ python3 -m unittest discover -s tests -p 'test_lab_metadata.py' -v
 
 METADATA_PASS 只代表必要元数据结构一致，不代表哈希、事件顺序、真实请求、根因或恢复证据已独立验证；仍需执行对应场景的验收步骤。该工具不连接 Kubernetes、不执行故障注入、不修改证据，也不覆盖专用 PMTU/VM 校验器。
 
+## 离线阶段完整性检查
+
+```bash
+python3 scripts/verify_lab_integrity.py evidence/<RUN_ID>/baseline
+python3 -m unittest discover -s tests -p 'test_lab_integrity.py' -v
+```
+
+对每个所需阶段分别运行。检查现有 GNU SHA256SUMS 格式、必需文件、清单唯一性、完整文件集合和文件内容摘要；拒绝缺失、额外、重复、损坏或非普通文件。仅接受现有采集器生成的平面阶段目录；不替换 PMTU/VM 专用校验器。校验期间应保持目录静止，不对并发修改的目录作保证。
+
+INTEGRITY_PASS 仅说明阶段文件与当前清单一致，不验证清单来源、未被清单覆盖的根目录 environment.json、时间顺序、元数据语义或真实数据面。仍需独立元数据与场景验收；重算清单不能证明真实实验发生。
+
 ## Hubble 证据接入验收要求（待实现）
 
 独立 Cilium 环境需记录 Kubernetes、内核、Cilium、Hubble CLI/Relay 版本与实际 Service proxy 模式。使用实验范围内的合成请求和限定观测窗口，不采集生产流量。
