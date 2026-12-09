@@ -13,14 +13,23 @@ from exercises import get_exercise,EXERCISES
 
 class ExerciseTests(unittest.TestCase):
     def test_solutions_and_incomplete_starters(self):
-        self.assertEqual(len(EXERCISES),3)
+        self.assertEqual(set(EXERCISES), {
+            ("llm-studio",12), ("ai-infra",7), ("post-training",7),
+            ("ai-infra",4), ("ai-infra",6), ("ai-infra",13),
+        })
         for (slug,n),e in EXERCISES.items():
             with self.subTest(slug=slug,n=n):
                 self.assertIs(e,get_exercise(slug,n))
-                self.assertGreaterEqual(len(e["cases"]),3)
+                self.assertEqual(len(e["cases"]),5)
                 for code,expected in [(e["solution"],0),(e["starter"],1),(e["wrong"],1)]:
                     r=subprocess.run([sys.executable,"-S","-c",code+"\n"+e["checks"]],capture_output=True,text=True,timeout=5)
                     self.assertEqual(r.returncode,expected,r.stdout+r.stderr)
+                    if expected == 0:
+                        self.assertIn("通过 5/5",r.stdout)
+                    else:
+                        self.assertIn("FAIL:",r.stdout)
+                        if code == e["starter"]:
+                            self.assertIn("通过 0/5",r.stdout)
         self.assertIsNone(get_exercise("ai-infra",1))
     def test_generated_pages(self):
         with tempfile.TemporaryDirectory() as tmp:
