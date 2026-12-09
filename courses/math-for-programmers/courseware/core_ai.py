@@ -1,0 +1,34 @@
+"""Core AI teaching cards; reuse the Math Studio derivation and quiz widgets."""
+import html
+import json
+from pathlib import Path
+from pedagogy import concept, derivation, quiz
+
+H=html.escape
+ROOT=Path(__file__).resolve().parent
+
+def control(label,lo,hi,step,value):
+    return f'<label>{H(label)} <output>{value}</output><input type="range" min="{lo}" max="{hi}" step="{step}" value="{value}"></label>'
+
+def lab(g):
+    kind=g["lab"]
+    if kind=="attention":
+        controls=control("第二个 query 的第一维（第二维固定为 1）",0,10,.1,0)+'<label><input type="checkbox" checked> 启用因果掩码</label>'
+    elif kind=="transformer":
+        stages=["输入 X","第一次 LayerNorm","Head 1","Head 2","拼接与输出投影","第一残差 U","第二次 LayerNorm","FFN 增量","最终输出 Y"]
+        controls=control("FFN 增量缩放",0,2,.1,1)+'<label>计算阶段<select data-ai-stage>'+''.join(f'<option value="{i}">{H(s)}</option>' for i,s in enumerate(stages))+'</select></label>'
+    elif kind=="bpe":
+        controls=control("训练合并轮数",0,8,1,8)+'<label>测试文本<select data-bpe-sample><option>low lower</option><option>slow</option><option>低🧠</option><option value="">空字符串</option></select></label>'
+    elif kind=="rope":
+        controls=control("Query 位置 m",0,110,1,0)+control("Key 位置 n",0,110,1,5)
+    elif kind=="grpo":
+        controls=''.join(control(f"回答 {i+1} 奖励",0,1,.1,v) for i,v in enumerate([1,0,1,0]))
+    return f'<div class="math-lab" data-core-ai="{kind}"><p>先预测变化，再调整参数。默认设置与原 Notebook 数值一致。</p><div data-ai-controls hidden>{controls}<button type="button" data-ai-reset>重置</button></div><div class="ai-visual" data-ai-visual></div><p data-ai-result aria-live="polite">启用 JavaScript 查看交互计算，或运行原 Notebook。</p><p class="muted">{H(g["boundary"])}</p></div>'
+
+def sections(module,number):
+    rows=json.loads((ROOT/"core_ai_guides.json").read_text(encoding="utf-8"))
+    g=next((row for row in rows if (row["module"],row["number"])==(module,number)),None)
+    if g is None: return [],[]
+    start=[quiz(g,"pre"),concept(g),derivation(g),f'<h3>手算示范</h3><p>{H(g["worked"])}</p>',lab(g)]
+    end=[quiz(g,"post"),f'<p>{H(g["exercise"])}</p><details><summary>参考答案</summary><p>{H(g["answer"])}</p></details><p><strong>适用边界：</strong>{H(g["boundary"])}</p>']
+    return [f'<section class="slide"><h2>原理图解与分步计算</h2>{"".join(start)}</section>'],[f'<section class="slide"><h2>课后检测与迁移</h2>{"".join(end)}</section>']

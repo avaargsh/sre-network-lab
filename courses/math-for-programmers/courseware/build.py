@@ -45,7 +45,7 @@ def page(title, body, *, lesson=None, course=None, course_count=18, brand='MATH 
     return f'''<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{H(title)} · SRE Network Lab</title><meta name="description" content="数学直觉、公式与可运行 Python 实验：程序员数学通识课。">
-<link rel="stylesheet" href="style.css"><script src="app.js" defer></script><script src="pedagogy.js" defer></script><script src="online.js" defer></script></head>
+<link rel="stylesheet" href="style.css"><script src="app.js" defer></script><script src="pedagogy.js" defer></script><script src="online.js" defer></script><script src="core-ai.js" defer></script></head>
 <body{data}><a class="skip" href="#main">跳到课程内容</a><header class="topbar"><a class="brand" href="learning-path.html"><span class="brand-mark" aria-hidden="true">∑</span><span>SRE NETWORK LAB<small> / {H(brand)}</small></span></a><a class="repo" href="https://github.com/avaargsh/sre-network-lab">源代码 ↗</a></header>
 {body}<footer>SRE Network Lab · Notebook 为内容源 · 教学示例非生产模型</footer></body></html>'''
 
@@ -120,13 +120,13 @@ def build(destination, with_slides=False):
     destination.mkdir(parents=True, exist_ok=True)
     downloads=destination/"notebooks"
     downloads.mkdir(exist_ok=True)
-    for name in ["style.css","app.js","pedagogy.js","online.js","runner-frame.html","runner-frame.js","python-worker.js","_headers"]:
+    for name in ["style.css","app.js","pedagogy.js","online.js","runner-frame.html","runner-frame.js","python-worker.js","_headers","core-ai.js"]:
         shutil.copyfile(COURSEWARE/name,destination/name)
     shutil.copytree(ROOT/"projects",destination/"projects",dirs_exist_ok=True,ignore=shutil.ignore_patterns("__pycache__",".ipynb_checkpoints"))
     write_guides(destination)
     local_bundle(destination)
     (destination/"projects.html").write_text(page("阶段综合实验",projects_body()),encoding="utf-8")
-    build_catalog(destination,page,lessons)
+    build_catalog(destination,page,lessons,with_slides)
     (destination/"index.html").write_text(home(lessons, with_slides),encoding="utf-8")
     for l in lessons:
         (destination/href(l)).write_text(lesson_page(l,lessons,with_slides),encoding="utf-8")

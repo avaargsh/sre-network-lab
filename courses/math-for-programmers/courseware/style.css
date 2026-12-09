@@ -131,3 +131,25 @@ details summary{cursor:pointer;color:var(--accent-dark)}
 .mastery-exercise{padding:.8rem 0;border-bottom:1px solid var(--line)}
 .mastery-exercise h3{margin:.2rem 0;font-size:1.05rem}
 .mastery-exercise details{margin-top:.6rem}
+
+/* Core AI numerical teaching widgets */
+[data-ai-controls]{display:grid;gap:.6rem;margin:.7rem 0}
+[data-ai-controls] label{display:block}
+[data-ai-controls] input[type=range]{width:100%;display:block;min-height:44px}
+[data-ai-controls] select{max-width:100%;display:block;font:inherit}
+[data-ai-controls] button{justify-self:start;padding:.45rem .8rem;min-height:44px;background:white;border:1px solid var(--line)}
+.ai-visual{display:grid;gap:1rem;min-width:0}
+.ai-matrix{margin:0;overflow-x:auto}
+.ai-matrix figcaption{font-weight:700;margin:.4rem 0}
+.ai-matrix table{width:100%;border-collapse:collapse;font: .85rem var(--mono);font-variant-numeric:tabular-nums}
+.ai-matrix td,.ai-matrix th{text-align:center;border:1px solid var(--line);padding:.5rem .25rem}
+.ai-bars>div{display:grid;grid-template-columns:minmax(90px,1fr) 2fr;gap:.5rem;align-items:center;margin:.4rem 0}
+.ai-bar-track{height:18px;background:#edf3ef;position:relative}
+.ai-bar-track::after{content:"";position:absolute;left:50%;height:100%;border-left:1px solid var(--ink)}
+.ai-bar-track span{position:absolute;height:100%;display:block}
+.ai-bar-track .positive{background:var(--accent)}.ai-bar-track .negative{background:var(--warm)}
+[data-ai-result]{font-weight:700}
+
+.bpe-tokens{display:flex;flex-wrap:wrap;gap:.45rem}
+.bpe-tokens span{font:.8rem var(--mono);padding:.4rem .6rem;border:1px solid var(--line);border-radius:4px;background:#edf3ef;overflow-wrap:anywhere}
+[data-core-ai="rope"] svg{width:100%;max-width:480px;display:block;margin:auto}
