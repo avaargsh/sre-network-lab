@@ -660,5 +660,47 @@
     "exercise": "设置 P=2，逐轮检查归约和复制；设置 P=8、chunk=128 B，核对每 rank 总发送字节与最终完整分片副本数。",
     "answer": "两 rank 用两轮得到完整 SUM；八 rank 用14轮，payload1024 B，发送1792 B；最终64个分片副本均完整归约。",
     "model_note": "两 rank 数值与原 Notebook 相同；多 rank 扩展为确定性整数数据，理论字节口径复用 ring_sent()。"
+  },
+  {
+    "module": "ai-infra",
+    "number": 10,
+    "title": "ZeRO 与 FSDP：持久状态分片与临时聚合",
+    "lab": "zero",
+    "hook": "训练时把优化器、梯度、参数分给不同 rank 可以节省持久显存，但计算某层时仍可能临时聚合完整参数。",
+    "diagram": [
+      "权重 2、梯度 2、优化器相关 12 B/param",
+      "ZeRO-1 → ZeRO-2 → ZeRO-3",
+      "临时完整层 + 激活 + 额外预算"
+    ],
+    "steps": [
+      "沿用原 Notebook BF16 权重2 B、梯度2 B、master 与 Adam 状态共12 B；每参数合计16 B。",
+      "设参数总量 N、分片组 D，ZeRO-0 每 rank 持久量16N；ZeRO-1 为 N(4+12/D)。",
+      "ZeRO-2 为 N(2+14/D)；ZeRO-3 为 16N/D。FULL_SHARD 在此仅共享理想持久分片口径。",
+      "对 ZeRO-3、D>1，额外预算一个最大完整层的 BF16 参数 2L；此处保守重复计算已有本地分片，不是精确峰值。",
+      "持久量加临时层、激活及额外空间，与设备预算比较；所有显示均使用十进制 GB=10^9 B，不是 GiB。"
+    ],
+    "worked": "8B 参数、8 rank：四阶段持久量依次 128、44、30、16 GB。ZeRO-3 加一个完整 1B 层2 GB和激活4 GB，保守预算22 GB。24 GB 预算下余2 GB；改成4 rank 后 ZeRO-3 持久32 GB，已超24 GB。",
+    "pre": {
+      "question": "ZeRO-1 首先分片哪一类状态？",
+      "options": [
+        "优化器相关状态",
+        "全部参数和激活"
+      ],
+      "correct": 0,
+      "explanation": "ZeRO-1 的权重和梯度在本模型中仍复制。"
+    },
+    "post": {
+      "question": "ZeRO-3 持久账本低于设备容量，能否保证不会 OOM？",
+      "options": [
+        "能",
+        "不能"
+      ],
+      "correct": 1,
+      "explanation": "还要检查临时聚合、预取、激活、碎片与通信缓冲等实际峰值。"
+    },
+    "boundary": "理想等分、固定 Adam 与精度假设，无 CPU/NVMe offload、padding、重叠预取、allocator 或真实 NCCL。FSDP 生命周期依配置与实现变化，不与 ZeRO-3 等同。保守额外完整层预算可重复计算本地分片；不是全局上界或真实峰值，D=1 不计额外 gather。",
+    "exercise": "固定8B 参数，将分片组从8改4、16；比较各阶段，再增大最大层和激活，观察预算变化。",
+    "answer": "分片数增加只缩小对应持久分片；完整层和激活在本模型中不会随 D 自动减少。预算内仍需真实阶段测量。",
+    "model_note": "默认持久字节及额外完整层的保守算例与原 Notebook 一致。"
   }
 ]
