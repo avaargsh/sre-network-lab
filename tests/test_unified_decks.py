@@ -31,8 +31,8 @@ class UnifiedDeckTests(unittest.TestCase):
                 for row in module["lessons"]:
                     n=row["number"]
                     self.assertIn(f'routeAlias: lesson-{n:02d}',generated)
-                    self.assertIn(f'](/{row["download"]})',generated)
-                    self.assertIn(f'](/{row["page"]}#practice)',generated)
+                    self.assertIn(f'href="/{row["download"]}" download',generated)
+                    self.assertIn(f'href="/{row["page"]}#practice"',generated)
                     self.assertIn(f'decks/{slug}/#/lesson-{n:02d}',(out/row["page"]).read_text())
                     self.assertIn(f'decks/{slug}/#/presenter/lesson-{n:02d}',(out/row["page"]).read_text())
                 self.assertEqual((ROOT/"courses"/slug/"slides/slides.md").read_text(),source)
