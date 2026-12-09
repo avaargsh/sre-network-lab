@@ -451,5 +451,46 @@
     "boundary": "假设单 rank 未分片的 Adam 账本；不将 TP/DDP/ZeRO 的所有项目机械除以 rank 数，不将 reserved 和 allocated 直接相加。真实峰值须在授权环境按阶段测量。",
     "exercise": "比较默认 7B、关闭 master、FP32 梯度；再设 1B、2 GiB 激活、1 GiB 额外空间和 24 GiB 容量。",
     "answer": "持久账本分别 112、84、126 GB；1B 默认加 3 GiB 约 17.90 GiB，预算内但仍非真实训练验收。"
+  },
+  {
+    "module": "llm-studio",
+    "number": 12,
+    "title": "Continuous Batching：为什么短请求不必等待整批结束",
+    "lab": "batching",
+    "hook": "一个长请求和一个短请求同批开始。短请求结束后，空出来的槽位究竟要不要继续等待？",
+    "diagram": [
+      "到达 → FIFO 排队",
+      "Prefill → Decode → 释放槽位",
+      "静态整批接纳 / 连续逐槽接纳"
+    ],
+    "steps": [
+      "固定 A(到达0,prompt4,输出5)、B(0,1,1)、C(1,1,2)、D(2,1,1)，两个槽位。",
+      "每个 tick 中每个活跃请求处理一个单位，先完成 Prefill，后续 tick 才能 Decode。",
+      "静态批处理只在所有活跃请求结束后接纳；连续批处理每个 tick 开始时填补空槽位。",
+      "首 token 在其首个 Decode tick 结束时产生；TTFT=first−arrival，E2E=end−arrival。",
+      "多 token 的 TPOT=(end−first)/(count−1)；单 token 未定义。比较同一 trace 的 makespan、TTFT 与槽位利用率。"
+    ],
+    "worked": "B 在 tick 1 的 Decode 结束时完成（时刻2）。连续批可在 tick 2 接纳 C，tick 3 结束时刻4产生首 token，因此 C 的 TTFT=4−1=3。静态批需等 A 在时刻9结束，C 的首 token 时刻11、TTFT=10。默认 makespan 12 对比 9 ticks。",
+    "pre": {
+      "question": "静态批处理中的短请求结束后，能否立即用新请求补齐槽位？",
+      "options": [
+        "本课静态策略可以",
+        "本课静态策略不可以"
+      ],
+      "correct": 1,
+      "explanation": "本课静态策略需等待整批结束，连续策略才会在下一 tick 补位。"
+    },
+    "post": {
+      "question": "只有一个生成 token 时，TPOT 应如何报告？",
+      "options": [
+        "0",
+        "未定义"
+      ],
+      "correct": 1,
+      "explanation": "分母为生成 token 数减一，此时为零，不能用 0 伪造测量。"
+    },
+    "boundary": "固定每槽每 tick 工作量，不模拟真实 GPU kernel 时间、token budget、KV 容量、chunked prefill、抢占或 prefix cache。槽位工作利用率不是 GPU utilization；本算例改善不保证生产吞吐或延迟。",
+    "exercise": "先改成 1 槽，再改成 4 槽；观察两种策略是否一致。恢复 2 槽，增加 A 的生成 token 数，比较 C/D 排队和 TTFT。",
+    "answer": "1 槽时两者一致；4 槽时连续批可提前接纳后来到达的 C/D，因此不一定一致。长 A 可能使静态批等待增长；用时间轴核验，而非只看均值。"
   }
 ]

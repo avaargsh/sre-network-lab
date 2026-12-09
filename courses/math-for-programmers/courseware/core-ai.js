@@ -118,7 +118,39 @@
     const persistent=parts.weights+parts.gradients+parts.master+parts.adam_m+parts.adam_v,total=Object.values(parts).reduce((s,v)=>s+v,0),headroom=capacity*gib-total;
     return {parts,persistent,total,headroom,fits:headroom>=0,capacityBytes:capacity*gib};
   }
-  if(typeof module!=="undefined"&&module.exports)module.exports={attention,transformer,grpo,bpe,rope,kvCache,lora,dpo,ppo,rooflineLab,memoryLab};
+  function batchingLab(slots=2,prompt=4,count=5){
+    if(!Number.isInteger(slots)||slots<1||slots>4||!Number.isInteger(prompt)||prompt<1||prompt>8||!Number.isInteger(count)||count<1||count>10)throw new RangeError("batching dimensions");
+    const trace=[["A",0,prompt,count],["B",0,1,1],["C",1,1,2],["D",2,1,1]];
+    function schedule(continuous){
+      const pending=trace.map(([id,arrival,p,g])=>({id,arrival,p,g,count:g,first:null,admitted:null}));
+      const waiting=[],active=[],metrics={},frames=[];
+      let clock=0;
+      while(pending.length||waiting.length||active.length){
+        while(pending.length&&pending[0].arrival<=clock)waiting.push(pending.shift());
+        if(continuous||!active.length){
+          while(waiting.length&&active.length<slots){const req=waiting.shift();req.admitted=clock;active.push(req);}
+        }
+        const frame={};
+        for(const [id,arrival] of trace)frame[id]=clock<arrival?"not-arrived":metrics[id]?"done":"waiting";
+        for(const req of [...active]){
+          if(req.p>0){frame[req.id]="prefill";req.p--;}
+          else{
+            frame[req.id]="decode";req.g--;
+            if(req.first===null)req.first=clock+1;
+            if(req.g===0){
+              const end=clock+1;
+              metrics[req.id]={ttft:req.first-req.arrival,e2e:end-req.arrival,tpot:req.count>1?(end-req.first)/(req.count-1):null,admitted:req.admitted,first:req.first,end};
+              active.splice(active.indexOf(req),1);
+            }
+          }
+        }
+        frames.push(frame);clock++;
+      }
+      return {metrics,frames,makespan:clock,meanTTFT:Object.values(metrics).reduce((s,v)=>s+v.ttft,0)/trace.length,utilization:frames.reduce((s,f)=>s+Object.values(f).filter(v=>v==="prefill"||v==="decode").length,0)/(clock*slots)};
+    }
+    return {trace,slots,static:schedule(false),continuous:schedule(true)};
+  }
+  if(typeof module!=="undefined"&&module.exports)module.exports={attention,transformer,grpo,bpe,rope,kvCache,lora,dpo,ppo,rooflineLab,memoryLab,batchingLab};
   if(typeof document==="undefined")return;
   const fmt=v=>Math.abs(v)<.0000005?"0":v.toFixed(3);
   function matrix(title,rows,heat=false){
@@ -242,6 +274,30 @@
         visual.append(list);
         const note=document.createElement("p");note.textContent="竖线表示设备容量；超出竖线的分项不是实际分配结果。";visual.append(note);
         output.textContent="持久账本 "+(m.persistent/gib).toFixed(2)+" GiB；总预算 "+(m.total/gib).toFixed(2)+" GiB；剩余 "+(m.headroom/gib).toFixed(2)+" GiB；"+(m.fits?"理论预算内":"理论预算不足")+"。";
+      }else if(el.dataset.coreAi==="batching"){
+        const m=batchingLab(...vals),horizon=Math.max(m.static.makespan,m.continuous.makespan);
+        const stateNames={"not-arrived":"未到达",waiting:"排队",prefill:"Prefill",decode:"Decode",done:"完成"};
+        const stateShort={"not-arrived":"·",waiting:"W",prefill:"P",decode:"D",done:"✓"};
+        function timeline(policy,name){
+          const fig=document.createElement("figure"),cap=document.createElement("figcaption"),scroll=document.createElement("div"),table=document.createElement("table");
+          fig.className="batch-timeline";cap.textContent=name+" · "+policy.makespan+" ticks";fig.append(cap);scroll.className="batch-scroll";table.setAttribute("aria-label",name+"请求时间轴");
+          const head=table.createTHead().insertRow();const corner=document.createElement("th");corner.textContent="请求";head.append(corner);
+          for(let t=0;t<horizon;t++){const th=document.createElement("th");th.scope="col";th.textContent=String(t);head.append(th);}
+          const body=table.createTBody();
+          for(const [id] of m.trace){
+            const row=body.insertRow(),th=document.createElement("th");th.scope="row";th.textContent=id;row.append(th);
+            for(let t=0;t<horizon;t++){const state=policy.frames[t]?.[id]??"done",td=row.insertCell();td.dataset.state=state;td.textContent=stateShort[state];td.title="请求 "+id+"，tick "+t+"："+stateNames[state];td.setAttribute("aria-label",td.title);}
+          }
+          scroll.append(table);fig.append(scroll);
+          const summary=document.createElement("p");summary.textContent="平均 TTFT "+fmt(policy.meanTTFT)+" ticks；槽位工作利用率 "+(policy.utilization*100).toFixed(1)+"%。";fig.append(summary);
+          const metrics=document.createElement("table");metrics.className="batch-metrics";metrics.setAttribute("aria-label",name+"请求时延");
+          const h=metrics.createTHead().insertRow();["请求","TTFT","E2E","TPOT"].forEach(v=>{const th=document.createElement("th");th.scope="col";th.textContent=v;h.append(th);});
+          const mb=metrics.createTBody();m.trace.forEach(([id])=>{const row=mb.insertRow(),v=policy.metrics[id];[id,v.ttft,v.e2e,v.tpot===null?"未定义":fmt(v.tpot)].forEach(x=>{row.insertCell().textContent=String(x);});});
+          fig.append(metrics);return fig;
+        }
+        const legend=document.createElement("p");legend.textContent="W 排队 · P Prefill · D Decode · ✓ 完成 · · 未到达。每格表示 [tick, tick+1)，首 token 在 Decode 格结束时产生。";
+        visual.append(legend,timeline(m.static,"静态批处理"),timeline(m.continuous,"连续批处理"));
+        output.textContent="静态 "+m.static.makespan+" ticks；连续 "+m.continuous.makespan+" ticks；C 请求 TTFT "+m.static.metrics.C.ttft+" → "+m.continuous.metrics.C.ttft+" ticks。";
       }else if(el.dataset.coreAi==="grpo"){
         const m=grpo(...vals);
         visual.append(matrix("四个回答的奖励",[m.rewards]),matrix("组内相对优势",[m.advantages]));
