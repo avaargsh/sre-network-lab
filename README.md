@@ -44,6 +44,8 @@ Kubernetes 网络故障诊断与**证据化排查实验室**，面向 SRE / 平�
 
 [统一课程学习路线（数学 → 人工智能 → 深度学习 → 大语言模型 → 后训练 → AI Infra）](courses/README.md)。
 
+[独立技术教案与 Jupyter Notebook](docs/teaching/)（补充课程资料，不属于 Kubernetes 网络故障实验）。
+
 ## 目录
 
 ~~~text
