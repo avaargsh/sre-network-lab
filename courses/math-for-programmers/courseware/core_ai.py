@@ -37,6 +37,8 @@ def lab(g):
         controls=control("并行请求槽位",1,4,1,2)+control("A 请求 Prefill 工作量",1,8,1,4)+control("A 请求生成 token 数",1,10,1,5)
     elif kind=="ddp":
         controls=control("rank 0 的样本数（全局共 4 个）",1,3,1,1)+control("当前权重 w",0,2,.25,1)
+    elif kind=="tp":
+        controls=control("切分点（维度 4）",1,3,1,2)+'<label>切分方式<select data-tp-mode><option value="column">列切分 / 输出维</option><option value="row">行切分 / 输入维</option></select></label><label><input type="checkbox" checked> 加 bias（一次）</label>'
     elif kind=="grpo":
         controls=''.join(control(f"回答 {i+1} 奖励",0,1,.1,v) for i,v in enumerate([1,0,1,0]))
     return f'<div class="math-lab" data-core-ai="{kind}"><p>先预测变化，再调整参数。{H(g.get("model_note","默认设置与原 Notebook 数值一致。"))}</p><div data-ai-controls hidden>{controls}<button type="button" data-ai-reset>重置</button></div><div class="ai-visual" data-ai-visual></div><p data-ai-result aria-live="polite">启用 JavaScript 查看交互计算，或运行原 Notebook。</p><p class="muted">{H(g["boundary"])}</p></div>'
