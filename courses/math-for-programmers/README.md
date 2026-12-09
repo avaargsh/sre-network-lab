@@ -224,3 +224,7 @@ npm run deploy:site
 
 本轮仍使用现有 npm run build:site 与 Cloudflare 静态资源配置，无新增服务或云密钥。原有 Math Studio 的阅读、进度、Slidev 路径保持不变。
 \n\n统一投屏验收：python3 -m unittest discover -s tests -p 'test_unified_decks.py' -v；完整构建后运行 slides/deck_browser_check.py dist（需 Playwright Chromium）。纯阅读构建不展示未生成的课件链接。\n
+
+## 核心 AI 图解试点
+
+深度学习第 13、14 讲与后训练第 09 讲新增概念图、逐步推导、手算、前后测及实时参数实验。Attention 的权重与输出、Transformer 的九阶段矩阵、GRPO 的组内优势均使用本地数值计算。默认结果通过 Node/Python 对照原 Notebook；交互验收在 Chromium 中执行。仅为固定参数教学模型，不声称真实大模型训练或多 token GRPO 验收。其他课程继续使用原有实验入口。
