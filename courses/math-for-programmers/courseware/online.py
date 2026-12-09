@@ -1,6 +1,6 @@
 """Generate one editable, self-contained core Python lab from each notebook."""
 import html
-import io
+import os
 import zipfile
 from pathlib import Path
 
@@ -37,7 +37,7 @@ def core_source(lesson):
 def lab(lesson):
     source=core_source(lesson)
     return f'''<div class="online-python" data-online-python data-lesson-number="{lesson["number"]}">
-<p>编辑整讲核心 Python 实验后运行；每次使用新的 Python 进程环境（浏览器 Web Worker），不依赖上次变量。</p>
+<p>编辑整讲核心 Python 实验后运行；每次使用新的 Python 解释器环境（浏览器 Web Worker），不依赖上次变量。</p>
 <p class="muted">首次运行需加载本站 Python/Wasm 静态资源。仅支持教学用标准库与 show_plot；可选 Matplotlib 单元保留在 Notebook。不要输入密码或运行来源不明的代码。</p>
 <label class="editor-label">Python 代码<textarea spellcheck="false" autocapitalize="off" autocomplete="off" data-python-editor rows="16" aria-label="Python 实验代码">{H(source)}</textarea></label>
 <div class="python-actions"><button class="primary" type="button" data-python-run disabled>运行 Python</button><button class="secondary" type="button" data-python-stop disabled>停止</button><button class="secondary" type="button" data-python-reset>还原示例</button><button class="secondary" type="button" data-python-download>下载当前代码 .py</button></div>
@@ -49,12 +49,14 @@ def local_bundle(destination):
     # Explicit course source only, no git metadata, user files or credentials.
     includes=[ROOT/"README.md",ROOT/"REVISION.md",ROOT/"wrangler.jsonc"]
     for name in ("notebooks","courseware","slides"):
-        for path in (ROOT/name).rglob("*"):
-            rel=path.relative_to(ROOT)
-            if not path.is_file() or any(p in {"node_modules","dist","public","derivations","__pycache__",".wrangler",".slidev",".ipynb_checkpoints"} for p in rel.parts):
-                continue
-            if path.suffix in {".py",".js",".mjs",".json",".jsonc",".md",".css",".html",".ipynb",".vue",".ts"} or path.name==".gitignore":
-                if path.name!="slides.unified.md": includes.append(path)
+        excluded={"node_modules","dist","public","derivations","__pycache__",".wrangler",".slidev",".ipynb_checkpoints"}
+        for directory, dirs, names in os.walk(ROOT/name,followlinks=False):
+            dirs[:]=[d for d in dirs if d not in excluded and not d.startswith(".") and not (Path(directory)/d).is_symlink()]
+            for filename in names:
+                path=Path(directory)/filename
+                if path.is_symlink() or filename=="slides.unified.md": continue
+                if path.suffix in {".py",".js",".mjs",".json",".jsonc",".md",".css",".html",".ipynb",".vue",".ts"} or filename in {".gitignore","_headers"}:
+                    includes.append(path)
     local=destination/"math-studio-local.zip"
     with zipfile.ZipFile(local,"w",zipfile.ZIP_DEFLATED) as archive:
         for path in sorted(set(includes)):

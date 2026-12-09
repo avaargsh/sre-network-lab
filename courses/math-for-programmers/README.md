@@ -190,3 +190,23 @@ python3 courses/math-for-programmers/courseware/browser_check.py courses/math-fo
 ~~~
 
 CI 另保留原有数学 Notebook、统一站点与 SRE 回归。此增量不执行任何 Cloudflare 发布。
+
+## 在线 Python 实验与 Cloudflare 静态部署
+
+阅读页直接编辑整讲核心 Python 代码，点击运行，查看真实 CPython/Wasm 输出与数值图形（show_plot）。18 个 Notebook 是核心代码唯一来源，11 讲预置绘图示例；可选 Matplotlib 单元仍在原 Notebook 中。下载当前 .py 包含本地绘图适配器；首页提供完整数学课程源 ZIP、整仓库 main ZIP 和逐讲 Notebook 下载。
+
+浏览器运行时锁定 Pyodide 0.29.3，在构建时通过 npm pack 获取并同站点静态托管，记录 npm integrity，检查单文件 25 MiB 限制；学生运行时不依赖第三方 CDN。隔离 iframe（opaque origin）+ disposable Web Worker，输出以文本/数值渲染，不将代码发送给后端。加载 90 秒、执行 15 秒超时，允许停止重跑。课程只运行自写/可信代码；这不是生产多租户安全沙箱，不承诺对恶意代码或极端内存占用提供完全隔离。标准库教学范围，不自动安装任意第三方包；iOS/Safari 等兼容性另行验证。
+
+~~~bash
+cd courses/math-for-programmers/slides
+npm ci
+npm run build:site
+npm run preview:site
+npm run dry-run:site
+# 已确认 Cloudflare 账号与现有 Worker 归属后，由有权限的维护者发布：
+npm run deploy:site
+~~~
+
+本地 HTTP 预览需同 Cloudflare 的 _headers 一样对 /python-runtime/* 和 /python-worker.js 返回 Access-Control-Allow-Origin: *，否则 opaque iframe 无法获取运行时。推荐用 courseware/preview.py（如已安装），或使用 Wrangler 本地 dev。直接 file:// 打开不支持 Wasm 运行。
+
+部署使用已有 sre-math-studio Workers Static Assets 配置，不新建 Worker/API，不写入或读取 Cloudflare 密钥。CI 验收真实 Chromium、真实 WASM 和 Wrangler dry-run；实际发布需要账号授权，不能把 dry-run 当已发布。
