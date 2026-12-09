@@ -71,3 +71,5 @@ python3 -m unittest discover -s tests -p 'test_ai_foundations.py' -v
 - [Artificial Intelligence: A Modern Approach](https://aima.cs.berkeley.edu/)：经典人工智能知识体系。
 
 完成后建议进一步学习神经网络、反向传播、Attention、Transformer、策略梯度、Actor-Critic、PPO 和 GRPO。本课程尚不包含完整大模型训练或 GPU 工程实验。
+
+下一课系：[Deep Learning Studio · 深度学习基础课](../deep-learning/README.md)，从神经元、梯度与反传到可训练 Transformer。
