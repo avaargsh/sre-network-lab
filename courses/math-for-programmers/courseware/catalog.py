@@ -6,6 +6,7 @@ import shutil
 from pathlib import Path
 
 from online import lab
+from core_ai import sections as core_ai_sections
 from render import markdown, code_block
 
 ROOT=Path(__file__).resolve().parent.parent
@@ -63,6 +64,8 @@ def render_lesson(slug,title,rows,row,page,with_slides=False):
         experiment=f'<section class="slide" id="practice"><h2>本地真实 PyTorch CPU 实验</h2><p>本课依赖 PyTorch，不在当前标准库 Wasm 环境运行。下载原始 Notebook，按模块 README 安装 CPU PyTorch 后运行全部单元。不能用浏览器数值模拟替代真实训练或张量验证。</p><a class="primary" href="{H(row["download"])}" download>下载 Notebook ↓</a></section>'
     last_code=max(i for i,c in enumerate(row["nb"]["cells"]) if c["cell_type"]=="code")
     blocks.insert(last_code+1,experiment)
+    intro,review=core_ai_sections(slug,n)
+    blocks=blocks[:1]+intro+blocks[1:]+review
     prev=f'<a href="{rows[n-2]["page"]}">← 上一课</a>' if n>1 else f'<a href="course-{slug}.html">← 模块目录</a>'
     nxt=f'<a href="{rows[n]["page"]}">下一课 →</a>' if n<len(rows) else f'<a href="course-{slug}.html">模块目录 →</a>'
     presentation=(f'<div class="lesson-actions"><a class="primary" href="decks/{slug}/#/lesson-{n:02d}">打开 Slidev 课件 ↗</a><a class="secondary" href="decks/{slug}/#/presenter/lesson-{n:02d}">讲师模式</a></div>' if with_slides else '')
