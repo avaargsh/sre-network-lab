@@ -176,7 +176,27 @@
     const busy=frames.flat().filter(v=>v!==null).length,slots=p*makespan,utilization=busy/slots;
     return {p,m,makespan,frames,busy,slots,idle:slots-busy,utilization,bubble:1-utilization};
   }
-  if(typeof module!=="undefined"&&module.exports)module.exports={attention,transformer,grpo,bpe,rope,kvCache,lora,dpo,ppo,rooflineLab,memoryLab,batchingLab,ddpLab,tpLab,ppLab};
+  function ringLab(p=4,chunkBytes=256){
+    if(!Number.isInteger(p)||p<2||p>8||!Number.isInteger(chunkBytes)||chunkBytes<128||chunkBytes>1024||chunkBytes%128)throw new RangeError("ring input");
+    const rows=Array.from({length:p},(_,r)=>Array.from({length:2*p},(_,i)=>(r===0?1:r*10)*(i+1)));
+    const reduced=rows[0].map((_,i)=>rows.reduce((s,row)=>s+row[i],0));
+    const copy=c=>({values:[...c.values],contributors:[...c.contributors]});
+    let cells=rows.map((row,r)=>Array.from({length:p},(_,k)=>({values:row.slice(2*k,2*k+2),contributors:[r]})));
+    const frames=[{phase:"initial",cells,moves:[]}],mod=x=>(x%p+p)%p;
+    for(const phase of ["reduce-scatter","all-gather"]){
+      for(let step=0;step<p-1;step++){
+        const next=cells.map(row=>row.map(copy)),moves=[];
+        for(let from=0;from<p;from++){
+          const to=(from+1)%p,k=mod(from-step-(phase==="reduce-scatter"?1:0)),src=cells[from][k],dst=cells[to][k];
+          next[to][k]=phase==="reduce-scatter"?{values:src.values.map((v,i)=>v+dst.values[i]),contributors:src.contributors.concat(dst.contributors)}:copy(src);
+          moves.push({from,to,chunk:k});
+        }
+        cells=next;frames.push({phase,cells,moves});
+      }
+    }
+    return {p,chunkBytes,payload:p*chunkBytes,sentBytes:2*(p-1)*chunkBytes,rows,reduced,frames};
+  }
+  if(typeof module!=="undefined"&&module.exports)module.exports={attention,transformer,grpo,bpe,rope,kvCache,lora,dpo,ppo,rooflineLab,memoryLab,batchingLab,ddpLab,tpLab,ppLab,ringLab};
   if(typeof document==="undefined")return;
   const fmt=v=>Math.abs(v)<.0000005?"0":v.toFixed(3);
   function matrix(title,rows,heat=false){
@@ -365,6 +385,26 @@
         const track=document.createElement("div");track.className="memory-track";track.setAttribute("role","img");track.setAttribute("aria-label","忙碌时隙与空闲气泡比例");
         const active=document.createElement("span");active.style.width=(m.utilization*100)+"%";active.style.backgroundColor="#176e69";track.append(active);visual.append(track);
         output.textContent="总时长 "+m.makespan+" ticks；忙碌 "+m.busy+" / "+m.slots+" 槽位时隙；空闲 "+m.idle+"；利用率 "+(m.utilization*100).toFixed(2)+"%；气泡率 "+(m.bubble*100).toFixed(2)+"%。";
+      }else if(el.dataset.coreAi==="ring"){
+        const m=ringLab(vals[0],vals[1]),step=Math.min(vals[2],m.frames.length-1),f=m.frames[step];
+        params[2].value=String(step);params[2].max=String(m.frames.length-1);
+        params[2].closest("label").querySelector("output").textContent=String(step);
+        const phaseNames={initial:"初始", "reduce-scatter":"ReduceScatter", "all-gather":"AllGather"};
+        const fig=document.createElement("figure"),cap=document.createElement("figcaption"),scroll=document.createElement("div"),table=document.createElement("table");
+        fig.className="batch-timeline";cap.textContent=phaseNames[f.phase]+" · 第 "+step+" / "+(m.frames.length-1)+" 轮";fig.append(cap);scroll.className="batch-scroll";
+        table.setAttribute("aria-label","Ring 各 rank 的分片状态");
+        const head=table.createTHead().insertRow(),corner=document.createElement("th");corner.textContent="Rank";head.append(corner);
+        for(let k=0;k<m.p;k++){const th=document.createElement("th");th.scope="col";th.textContent="C"+k;head.append(th);}
+        const body=table.createTBody();
+        f.cells.forEach((row,r)=>{const tr=body.insertRow(),th=document.createElement("th");th.scope="row";th.textContent=String(r);tr.append(th);
+          row.forEach((c,k)=>{const td=tr.insertCell();td.dataset.complete=String(c.contributors.length===m.p);td.textContent=c.values.join(", ")+" ("+c.contributors.length+"/"+m.p+")";
+            td.title="Rank "+r+" 分片 "+k+"；贡献 rank: "+c.contributors.join(", ");td.setAttribute("aria-label",td.title+"；数值 "+c.values.join(", "));});
+        });
+        scroll.append(table);fig.append(scroll);visual.append(fig);
+        const note=document.createElement("p");note.textContent="每格显示两个教学数值及贡献 rank 数；绿色表示已完整归约。ReduceScatter 结束时只取 rank r 的 C_r，其他格为演示保留的旧中间值。";visual.append(note);
+        if(f.moves.length){visual.append(matrix("本轮发送：源 rank / 目标 rank / 分片 ID",f.moves.map(v=>[v.from,v.to,v.chunk])));}
+        const result=document.createElement("p");result.textContent="全局 SUM 参考："+m.reduced.join(", ")+"。";visual.append(result);
+        output.textContent=phaseNames[f.phase]+"；轮次 "+step+" / "+(m.frames.length-1)+"；每 rank payload "+m.payload+" B；每 rank 总发送 "+m.sentBytes+" B，接收相同。已完成 "+f.cells.flat().filter(c=>c.contributors.length===m.p).length+" / "+(m.p*m.p)+" 分片副本。";
       }else if(el.dataset.coreAi==="grpo"){
         const m=grpo(...vals);
         visual.append(matrix("四个回答的奖励",[m.rewards]),matrix("组内相对优势",[m.advantages]));
@@ -377,7 +417,7 @@
       }
     }
     el.addEventListener("input",render);el.addEventListener("change",render);
-    el.querySelector("[data-ai-reset]").addEventListener("click",()=>{params.forEach(p=>{if(el.dataset.coreAi==="kv-cache"&&p===params[1])p.max="32";p.value=p.defaultValue;});el.querySelectorAll("[data-kv-heads],[data-kv-bytes],[data-tp-mode]").forEach(s=>s.selectedIndex=0);if(check)check.checked=check.defaultChecked;if(stage)stage.selectedIndex=0;const sample=el.querySelector("[data-bpe-sample]");if(sample)sample.selectedIndex=0;render();});
+    el.querySelector("[data-ai-reset]").addEventListener("click",()=>{params.forEach(p=>{if(el.dataset.coreAi==="kv-cache"&&p===params[1])p.max="32";if(el.dataset.coreAi==="ring"&&p===params[2])p.max="14";p.value=p.defaultValue;});el.querySelectorAll("[data-kv-heads],[data-kv-bytes],[data-tp-mode]").forEach(s=>s.selectedIndex=0);if(check)check.checked=check.defaultChecked;if(stage)stage.selectedIndex=0;const sample=el.querySelector("[data-bpe-sample]");if(sample)sample.selectedIndex=0;render();});
     el.querySelector("[data-ai-controls]").hidden=false;render();
   });
 })();

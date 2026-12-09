@@ -618,5 +618,47 @@
     "exercise": "固定 P=4，比较 M=1、8、32；再固定 M=8，比较 P=1、4、8。预测气泡比例，核对时间轴。",
     "answer": "P=4 时气泡率为 75%、27.27%、8.57%；M=8 时 P=1 无气泡，P=8 气泡率 46.67%。这里只讨论单位 stage 时间，不声称实际加速。",
     "model_note": "默认时间轴与原 Notebook timeline() 一致；微批次在显示时从 1 编号。"
+  },
+  {
+    "module": "ai-infra",
+    "number": 11,
+    "title": "Ring AllReduce：先归约分片，再交换完整分片",
+    "lab": "ring",
+    "hook": "每个 rank 有完整本地向量。目标不是拼接所有原始向量，而是让每个 rank 获得相同的全局 SUM。",
+    "diagram": [
+      "每个 rank 的向量分成 P 个 chunk",
+      "ReduceScatter：P−1 轮传递并累加",
+      "AllGather：P−1 轮传递已归约 chunk"
+    ],
+    "steps": [
+      "固定 P 个 rank、单向环 r→(r+1) mod P，向量按 P 个等长分片切分。",
+      "ReduceScatter 第 s 轮（s 从 0 起），rank r 发送 C_(r−1−s mod P)；接收后与本地相应分片相加，每轮读取上一轮状态。",
+      "经过 P−1 轮，rank r 持有完整归约的 C_r；每个分片恰好包含所有 rank 的贡献。",
+      "AllGather 第 s 轮，rank r 发送 C_(r−s mod P)；接收后复制完整归约分片，不再次相加。P−1 轮后所有 rank 得到完整 SUM。",
+      "每 rank 原始 payload N=P×chunkBytes，每轮发送一个 chunk，两阶段共发送 2(P−1)N/P 字节，接收同量。"
+    ],
+    "worked": "原 Notebook 两个 rank 输入 [1,2,3,4] 与 [10,20,30,40]；分片 C0/C1 各两个元素。第一轮 rank0 发送 C1、rank1 发送 C0；得到 rank0 的 [11,22] 和 rank1 的 [33,44]。第二轮交换这两个归约分片，双方得到 [11,22,33,44]。P=8、N=1024 B 时，每 rank 理论发送 1792 B（分片128 B）。",
+    "pre": {
+      "question": "AllReduce 的 SUM 输出是否是各 rank 原始向量的拼接？",
+      "options": [
+        "是",
+        "不是"
+      ],
+      "correct": 1,
+      "explanation": "SUM 按对应元素归约，输出形状不变；AllGather 才拼接输入。"
+    },
+    "post": {
+      "question": "AllGather 阶段接收的完整归约分片应该再次与本地旧值相加吗？",
+      "options": [
+        "应该",
+        "不应该"
+      ],
+      "correct": 1,
+      "explanation": "直接复制完整分片，重复相加会重复计算部分贡献。"
+    },
+    "boundary": "单向逻辑环、等长 chunk、SUM、同步离散轮次。每个分片仅显示两个整数，与可调理论字节预算独立。保留旧中间值仅供教学，不表示最终 ReduceScatter 输出含所有格。真实 NCCL 可选其他算法、协议和拓扑，字节预算不是实测吞吐或延迟；原 CPU Gloo lab 不执行 NCCL。",
+    "exercise": "设置 P=2，逐轮检查归约和复制；设置 P=8、chunk=128 B，核对每 rank 总发送字节与最终完整分片副本数。",
+    "answer": "两 rank 用两轮得到完整 SUM；八 rank 用14轮，payload1024 B，发送1792 B；最终64个分片副本均完整归约。",
+    "model_note": "两 rank 数值与原 Notebook 相同；多 rank 扩展为确定性整数数据，理论字节口径复用 ring_sent()。"
   }
 ]
