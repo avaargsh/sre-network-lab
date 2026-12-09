@@ -18,14 +18,16 @@ class Assets(http.server.SimpleHTTPRequestHandler):
 def main():
     assert (DIST/"python-runtime/pyodide.asm.wasm").is_file()
     handler=functools.partial(Assets,directory=str(DIST))
-    with socketserver.TCPServer(("127.0.0.1",0),handler) as server:
+    with http.server.ThreadingHTTPServer(("127.0.0.1",0),handler) as server:
         thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
         origin=f"http://127.0.0.1:{server.server_address[1]}"
         try:
             with sync_playwright() as p:
                 browser=p.chromium.launch()
                 page=browser.new_page(accept_downloads=True,viewport={"width":1280,"height":900})
-                errors=[];external=[]
+                errors=[];external=[];diagnostics=[]
+                page.on("console",lambda msg: diagnostics.append(msg.text) if msg.type=="error" else None)
+                page.on("requestfailed",lambda req: diagnostics.append(f"{req.url}: {req.failure}"))
                 page.on("pageerror",lambda err:errors.append(str(err)))
                 page.on("request",lambda req:external.append(req.url) if not req.url.startswith((origin+"/","blob:","data:")) else None)
                 for n in range(1,19):
@@ -34,7 +36,7 @@ def main():
                     output=page.locator("[data-python-output]")
                     run.click()
                     expect(run).to_be_enabled(timeout=110000)
-                    assert page.locator("[data-python-status]").inner_text()=="执行完成。",f"lesson {n}: {output.inner_text()}"
+                    assert page.locator("[data-python-status]").inner_text()=="执行完成。",f"lesson {n}: {page.locator('[data-python-status]').inner_text()} | {output.inner_text()} | {diagnostics[-15:]}"
                     expect(output).to_contain_text(f"MATH-STUDIO-{n:02d} PASS")
                     if n in (1,3,5,8,9,10,13,15,16,17,18):
                         expect(page.locator("[data-python-plots] svg polyline")).to_have_count(1)
