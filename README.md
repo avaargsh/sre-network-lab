@@ -190,7 +190,7 @@ python3 -m unittest discover -s tests -v
 
 已实现 src/router/dst 的内部数据网络、机器身份、跨网段路由和真实 64 KiB HTTP 基线的只读验证程序。**GitHub CI 仅运行离线契约测试；实际三 VM 启动、PCAP 和故障注入尚未验收。**
 
-## 六个场景
+## 七个实验场景
 
 | 场景 | 内容 | 最低可接受证据 |
 | --- | --- | --- |
@@ -200,6 +200,7 @@ python3 -m unittest discover -s tests -v
 | [LAB-04 NetworkPolicy](scenarios/network-policy/) | 网络策略拒绝 | 实际有策略能力的 CNI、拒绝/恢复 |
 | [LAB-05 Envoy](scenarios/envoy-503/) | 503 | 响应标志、Route/Cluster/Endpoint |
 | [LAB-06 Istio mTLS](scenarios/istio-mtls/) | 认证冲突 | 明文/mTLS 请求矩阵、策略与证书 |
+| [LAB-07 Cilium / Hubble](scenarios/cilium-policy/) | 观测证据与策略诊断 | 已交付离线 CLI 与样本；真实策略、请求关联和恢复尚未验收 |
 
 ## 安全和可信边界
 
@@ -208,7 +209,7 @@ python3 -m unittest discover -s tests -v
 - 公开 evidence 前务必检查日志、地址、令牌及可能包含的敏感配置。
 - 所有命令输出随 Kubernetes、Linux 内核、CNI、Service Proxy 版本和模式变化，应记录实际版本。
 
-本仓库已验证 LAB-01/02、LAB-03A 和 LAB-04 的 Kind 数据面，LAB-03B Linux ICMP PMTU 故障，以及 LAB-03C 真实 TCP/HTTP 黑洞、MSS 缓解和恢复。独立三 VM Underlay、Cilium、Envoy 与 Istio 尚未完成真实 E2E。历史验收不等于当前提交的回归通过。
+本仓库已验证 LAB-01/02、LAB-03A 和 LAB-04 的 Kind 数据面，LAB-03B Linux ICMP PMTU 故障，以及 LAB-03C 真实 TCP/HTTP 黑洞、MSS 缓解和恢复。LAB-07 已完成独立 Cilium Provider 安装与组件就绪验收，以及 Hubble 离线教学工具和样本交付；独立三 VM Underlay、Cilium 策略/Service、Envoy 与 Istio 尚未完成真实 E2E。历史验收不等于当前提交的回归通过。
 
 
 ### LAB-03D Stage 2D — VM TCP PMTU controls (code only; live E2E NOT VERIFIED)
