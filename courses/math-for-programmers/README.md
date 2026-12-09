@@ -242,3 +242,5 @@ LLM Studio 第 12 讲新增静态/连续批处理双时间轴、请求级 TTFT/E
 AI Infra 第 07 讲新增 DDP 样本分配、局部梯度和、错误 rank 等权平均与全局有效样本归一化。27 组参数对照原 Notebook 数学模型；保留在线 Python 与原本地 labs/ddp_cpu.py 真实 CPU Gloo 实验。网页不执行分布式通信，也不测 NCCL/GPU 性能。
 
 AI Infra 第 08 讲新增 TP 行列矩阵切分、局部结果形状、concat/sum 与重复 bias 反例。12 组设置对照原 Notebook 的 mm()，保留真实标准库在线 Python。非等长分片仅为数学示例，实际框架可能有整除、布局和通信约束；网页不执行真实多 GPU 通信或性能测量。
+
+AI Infra 第 09 讲新增等时长前向 PP 微批次时间轴、stage 数与 microbatch 数滑块、忙碌/空闲时隙和气泡率。256 组设置对照原 Notebook timeline()。网页只模拟前向依赖，不宣称 GPipe/1F1B 完整训练、激活峰值或真实设备性能；保留原在线 Python 与下载。

@@ -576,5 +576,47 @@
     "exercise": "切分点依次设为 1、2、3；切换列切分和行切分，核对局部矩阵形状与完整结果。关闭 bias，再开启并观察行切分反例。",
     "answer": "列切分局部输出宽度分别为 s 与 4−s，拼接复原；行切分局部结果均为 2×4，sum 复原。重复 bias 只在含 bias 的行切分反例中产生额外偏差。",
     "model_note": "矩阵、bias 与原 Notebook 一致；交互只验证数学等价，不执行真实多 GPU 通信。"
+  },
+  {
+    "module": "ai-infra",
+    "number": 9,
+    "title": "PP：流水线填充、稳态与排空气泡",
+    "lab": "pp",
+    "hook": "把模型层切成多个 stage，每个微批次依次经过这些 stage。前一个 stage 尚未完成时，后一个 stage 只能等待。",
+    "diagram": [
+      "模型层 → P 个等时长 stage",
+      "Batch → M 个 microbatch",
+      "前向依赖 → 时间轴与空闲比例"
+    ],
+    "steps": [
+      "设 P 个 stage、M 个 microbatch；每次前向占一个单位时隙，通信开销为零。",
+      "微批次 j（从 0 开始）在 stage s 的开始时刻是 t=s+j，前一 stage 必须在 t−1 完成。",
+      "第一个微批次完成需 P 个时隙，之后每时隙完成一个，因此总时长 T=P+M−1。",
+      "有效工作量为 PM 个 stage-slot，总容量 PT；空闲为 PT−PM=P(P−1)。",
+      "理想前向利用率 U=M/(P+M−1)，气泡率 1−U=(P−1)/(P+M−1)。"
+    ],
+    "worked": "原 Notebook P=4,M=8：总时长 11，容量 44 个 stage-slot，忙碌 32，空闲 12，利用率 72.73%，气泡率 27.27%。M=32 时总时长35，忙碌128/140，气泡率8.57%。",
+    "pre": {
+      "question": "第一批数据未到达最后一个 stage 时，最后一个 stage 能否提前处理该微批次？",
+      "options": [
+        "可以",
+        "不可以"
+      ],
+      "correct": 1,
+      "explanation": "存在前向数据依赖。"
+    },
+    "post": {
+      "question": "增大 M 是否无条件降低实际训练的总时长？",
+      "options": [
+        "是",
+        "否"
+      ],
+      "correct": 1,
+      "explanation": "理想气泡比例下降不等于固定全局 batch 的实际训练时间下降；微批大小、kernel、通信和内存都可能变化。"
+    },
+    "boundary": "仅模拟等时长前向依赖。不是 GPipe 或 1F1B 完整训练 schedule，不计算 backward、激活峰值、stage 不均衡或真实通信。GPipe 先前向后反向与 1F1B 交替调度会改变激活驻留，须另行验证。",
+    "exercise": "固定 P=4，比较 M=1、8、32；再固定 M=8，比较 P=1、4、8。预测气泡比例，核对时间轴。",
+    "answer": "P=4 时气泡率为 75%、27.27%、8.57%；M=8 时 P=1 无气泡，P=8 气泡率 46.67%。这里只讨论单位 stage 时间，不声称实际加速。",
+    "model_note": "默认时间轴与原 Notebook timeline() 一致；微批次在显示时从 1 编号。"
   }
 ]
