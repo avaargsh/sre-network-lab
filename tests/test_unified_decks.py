@@ -24,6 +24,7 @@ class UnifiedDeckTests(unittest.TestCase):
                 generated,headings=prepare_entry(slug,source,module["lessons"])
                 self.assertEqual(len(headings),count)
                 self.assertEqual(generated.count("routerMode: hash"),1)
+                self.assertEqual(generated.count("wakeLock: false"),1)
                 self.assertEqual(generated.count("routeAlias: contents"),1)
                 self.assertIn(f'href="/course-{slug}.html"',generated)
                 self.assertEqual(module["deck"],f"decks/{slug}/#/contents")
