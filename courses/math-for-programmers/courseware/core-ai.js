@@ -299,7 +299,26 @@
     const restored=groups.flatMap(g=>g.restored),packedBytes=groups.reduce((s,g)=>s+g.packed.length,0),scaleBytes=groups.length*4,rawBytes=values.length*4;
     return {values,groups,restored,packedBytes,scaleBytes,rawBytes,totalBytes:packedBytes+scaleBytes,maxError:Math.max(...groups.map(g=>g.error))};
   }
-  if(typeof module!=="undefined"&&module.exports)module.exports={attention,transformer,grpo,bpe,rope,kvCache,lora,dpo,ppo,rooflineLab,memoryLab,batchingLab,ddpLab,tpLab,ppLab,ringLab,zeroLab,pagedLab,prefixLab,servingLab,sftLab,qloraLab};
+  function rewardLab(quality=2,length=0,bias=0){
+    if(![quality,length,bias].every(Number.isInteger)||quality<-2||quality>4||length<-2||length>2||bias<-5||bias>5)throw new RangeError("reward input");
+    const score=([q,l])=>quality*q+length*l+bias;
+    function evaluate(chosen,rejected){
+      const pairs=chosen.map((a,i)=>{
+        const b=rejected[i],plus=score(a),minus=score(b),delta=plus-minus;
+        const prob=1/(1+Math.exp(-delta)),reverseProb=1/(1+Math.exp(delta));
+        const loss=Math.max(0,-delta)+Math.log1p(Math.exp(-Math.abs(delta)));
+        return {a,b,plus,minus,delta,prob,reverseProb,loss};
+      });
+      return {pairs,loss:pairs.reduce((s,p)=>s+p.loss,0)/pairs.length,correct:pairs.filter(p=>p.delta>0).length,ties:pairs.filter(p=>p.delta===0).length};
+    }
+    return {quality,length,bias,train:evaluate([[1,0],[1,2],[1,-1],[1,1]],[[0,2],[0,-1],[0,1],[0,0]]),held:evaluate([[1,3],[1,-3]],[[0,-3],[0,3]])};
+  }
+  function reinforceLab(theta=.7,b=0){
+    if(!Number.isFinite(theta)||theta< -3||theta>3||!Number.isFinite(b)||b<-.5||b>1.5)throw new RangeError("REINFORCE input");
+    const p=1/(1+Math.exp(-theta)),exact=p*(1-p),estimates=[b*p,(1-b)*(1-p)],expected=(1-p)*estimates[0]+p*estimates[1],variance=p*(1-p)*(estimates[1]-estimates[0])**2;
+    return {p,exact,expected,estimates,variance,optimal:1-p,without:p*(1-p)**3};
+  }
+  if(typeof module!=="undefined"&&module.exports)module.exports={attention,transformer,grpo,bpe,rope,kvCache,lora,dpo,ppo,rooflineLab,memoryLab,batchingLab,ddpLab,tpLab,ppLab,ringLab,zeroLab,pagedLab,prefixLab,servingLab,sftLab,qloraLab,rewardLab,reinforceLab};
   if(typeof document==="undefined")return;
   const fmt=v=>Math.abs(v)<.0000005?"0":v.toFixed(3);
   function matrix(title,rows,heat=false){
@@ -612,6 +631,28 @@
           parts.forEach((v,i)=>{const bar=document.createElement("span");bar.style.width=100*v/scale+"%";bar.style.backgroundColor=i?"#c99d52":"#176e69";track.append(bar);});visual.append(track);
         }
         output.textContent="原始 "+m.rawBytes+" B；packed "+m.packedBytes+" B；scale "+m.scaleBytes+" B；合计 "+m.totalBytes+" B（未计长度/布局等元数据）；最大误差 "+fmt(m.maxError)+"。";
+      }else if(el.dataset.coreAi==="reward"){
+        const m=rewardLab(...vals);
+        const intro=document.createElement("p");intro.textContent="r(q,l)=w_quality×q+w_length×l+b。使用原 Notebook 的训练四对和留出两对，手动调权重，不执行训练。";visual.append(intro);
+        for(const [name,set] of [["训练偏好对",m.train],["独立留出偏好对",m.held]]){
+          const h=document.createElement("h4");h.textContent=name+" · 严格排序 "+set.correct+"/"+set.pairs.length+"；平局 "+set.ties+"；平均 loss "+fmt(set.loss);visual.append(h);
+          const table=document.createElement("table");table.className="batch-metrics";table.setAttribute("aria-label",name);
+          const head=table.createTHead().insertRow();["chosen(q,l)","rejected(q,l)","r+","r−","Δr","P(chosen)","NLL"].forEach(v=>{const th=document.createElement("th");th.scope="col";th.textContent=v;head.append(th);});
+          const body=table.createTBody();
+          set.pairs.forEach(p=>{const tr=body.insertRow();tr.dataset.order=p.delta>0?"correct":p.delta===0?"tie":"wrong";
+            [p.a.join(","),p.b.join(","),p.plus,p.minus,p.delta,(100*p.prob).toFixed(2)+"%",fmt(p.loss)].forEach(v=>{tr.insertCell().textContent=String(v);});});
+          const scroll=document.createElement("div");scroll.className="batch-scroll";scroll.append(table);visual.append(scroll);
+        }
+        const p=document.createElement("p");p.textContent="共同 bias 改变两侧绝对 reward，但不改变 Δr、偏好概率、NLL。严格排序要求 Δr>0；Δr=0 记录平局，不计正确。";visual.append(p);
+        output.textContent="训练排序 "+m.train.correct+"/4；留出排序 "+m.held.correct+"/2；留出平局 "+m.held.ties+"；训练 NLL "+fmt(m.train.loss)+"；留出 NLL "+fmt(m.held.loss)+"。";
+      }else if(el.dataset.coreAi==="reinforce"){
+        const m=reinforceLab(...vals);
+        const show=v=>v.toFixed(6);
+        visual.append(matrix("动作 / 概率 / 奖励 / 梯度估计",[[0,1-m.p,0,m.estimates[0]],[1,m.p,1,m.estimates[1]]]));
+        visual.append(matrix("解析梯度 / 估计期望 / 当前方差 / 无基线方差",[[m.exact,m.expected,m.variance,m.without]]));
+        const note=document.createElement("p");note.textContent="最优动作无关基线 b*=1−p="+show(m.optimal)+"；仅在此两动作算例中可使两个动作的梯度估计相等。";visual.append(note);
+        const compare=document.createElement("p");compare.textContent=m.variance>m.without+1e-12?"当前基线使方差增大":m.variance<m.without-1e-12?"当前基线使方差减小":"当前方差与无基线相同";visual.append(compare);
+        output.textContent="p="+show(m.p)+"；解析梯度 "+show(m.exact)+"；估计期望 "+show(m.expected)+"；方差 "+show(m.variance)+"；无基线方差 "+show(m.without)+"。";
       }else if(el.dataset.coreAi==="grpo"){
         const m=grpo(...vals);
         visual.append(matrix("四个回答的奖励",[m.rewards]),matrix("组内相对优势",[m.advantages]));

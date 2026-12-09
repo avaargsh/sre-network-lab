@@ -1,17 +1,35 @@
 # LAB-07 正常业务基线回执契约（v1）
 
-本契约仅定义合成业务正常访问的离线一致性检查，供后续专用一次性 Kind 实验采集器接入。不是实际 Kubernetes、DNS、Service 或策略 E2E 验收，也不证明回执来源。
+本契约仅定义合成业务正常访问的离线一致性检查，已接入专用一次性 Kind 实验采集器。离线函数本身不是实际 Kubernetes、DNS、Service 或策略 E2E 验收，也不证明回执来源。
 
 `lab07_baseline.assess(record)` 接受 JSON 对象：`schema_version: 1`、`scenario: cilium-policy`、`phase: baseline`、`probes`。三个 probe 分别使用 `path: pod-ip / cluster-ip / service-dns`，每条需要整数 `exit_code: 0`、整数 `http_status: 200`、完全相等的 `body: sre-lab07-ok`。三个 path 各出现一次；缺失、重复、非预期路径、类型错误或请求结果不符合契约，均为 `NOT_VERIFIED`。调用方负责从合成服务真实采集结果，不能用预置值替代采集。
 
-成功仅返回 `BASELINE_RECEIPTS_CONSISTENT`；不验证目标地址、客户端与后端身份、请求时序、证据哈希、真实性或 Hubble 关联。将来采集器应保存这些独立证据，并记录实际连接模式与清理结果；尚未实现，不计入真实 E2E。
+成功仅返回 `BASELINE_RECEIPTS_CONSISTENT`；不验证目标地址、客户端与后端身份、请求时序、证据哈希、真实性或 Hubble 关联。采集器已保存目标地址、Pod/Service/EndpointSlice 快照和请求起止时间；独立身份及时间顺序的静态审计已形成实现候选，哈希与实时关联仍未实现。
 
-本阶段不连接集群、不修改资源、不执行网络请求。专项回归：
+离线函数不连接集群、不修改资源、不执行网络请求。专项回归：
 
 ```bash
 python3 -m unittest discover -s tests -p 'test_lab07_baseline.py' -v
 ```
 
-## 一次性 Kind CI 接入（候选）
+## 一次性 Kind CI 接入（历史正常业务验收通过）
 
-Cilium Kind provider smoke 在现有 Relay 检查后创建专用 `sre-lab07-baseline` 命名空间和两个合成业务 Pod，以及内部 ClusterIP Service。仅在该工作流创建的一次性集群运行；不复用既有命名空间，不执行故障注入或真实流采集。保留实际 Pod/Service/EndpointSlice 快照、三条请求目标、开始结束时间、原始 stdout/stderr 与命令退出码。`scripts/lab07_receipts.py` 从保存的 stdout 尾部解析 HTTP 状态，最多去掉一个 http-echo 正文末尾换行，再调用既有回执契约；缺失或异常返回 NOT_VERIFIED 和非零退出。产物随原工作流状态归档，集群仍由原清理步骤处理。首次真实 CI 通过前为候选，不证明跨节点、策略、Hubble 关联或恢复。
+Cilium Kind provider smoke 在现有 Relay 检查后创建专用 `sre-lab07-baseline` 命名空间和两个合成业务 Pod，以及内部 ClusterIP Service。仅在该工作流创建的一次性集群运行；不复用既有命名空间，不执行故障注入或真实流采集。保留实际 Pod/Service/EndpointSlice 快照、三条请求目标、开始结束时间、原始 stdout/stderr 与命令退出码。`scripts/lab07_receipts.py` 从保存的 stdout 尾部解析 HTTP 状态，最多去掉一个 http-echo 正文末尾换行，再调用既有回执契约；缺失或异常返回 NOT_VERIFIED 和非零退出。产物随原工作流状态归档，集群仍由原清理步骤处理。精确候选 `0566bac` 的 [真实 CI](https://github.com/avaargsh/sre-network-lab/actions/runs/48247563735) 日志记录三个请求均 HTTP 200、exit 0、正文 sre-lab07-ok，输出 BASELINE_RECEIPTS_CONSISTENT 与 APPLICATION_BASELINE_ONLY；归档和清理均成功。合并提交 `b0395ad`。本记录不证明跨节点、策略、Hubble 关联或恢复。
+
+## 离线证据关联审计目标
+
+- 对照固定实验命名空间、客户端和后端 Pod 名称、UID、Ready 状态及节点，拒绝缺失或重复身份；记录是否同节点，不把未记录的跨节点路径视为通过。
+- 从已保存的 Service 和 EndpointSlice 快照核对内部 VIP、TCP 端口、后端 UID、地址及就绪条件；对照三条 target 记录与固定实验路径。
+- 核对 UTC 请求开始/结束时间、顺序、原始退出码与响应回执；缺失、矛盾或解析错误返回 NOT_VERIFIED。单次快照不能证明请求时刻身份未变，秒级时间戳不能推导精确时延。
+- 设计独立静态证据清单与校验，不以重算哈希证明真实性。审计不执行网络请求或修改集群，不输出生产信息；策略、流关联、恢复必须另行验收。
+
+## 离线快照审计（实现候选）
+
+```bash
+python3 scripts/lab07_audit.py <extracted-artifact>/application-baseline
+python3 -m unittest discover -s tests -p 'test_lab07_audit.py' -v
+```
+
+仅针对静止、可信来源的实验目录，读取固定名称的文件，核对两个 Pod 的名称、标签、命名空间、UID、节点和 Ready 状态；Service 与 EndpointSlice 单一 IPv4 后端、端口、地址、UID 和节点一致；三个固定请求目标及 UTC 起止顺序一致；从原始响应和退出码重新计算回执并与保存的 JSON 比较。`SNAPSHOT_AUDIT_PASS` 只表示这些记录内部一致，节点分类 `SAME_NODE_SNAPSHOT` / `DISTINCT_NODE_SNAPSHOT` 不是实时转发路径证明。失败返回 NOT_VERIFIED 和非零退出。未验证文件清单、来源真实性、请求期间身份变化、精确时延、Hubble 关联、策略或恢复。此工具不执行请求或修改集群。
+
+本地专项测试 12/12 通过，并针对 GitHub Actions 48247563735 的原始 ZIP 归档（artifact 16258225529）独立复验通过，结果为 SAME_NODE_SNAPSHOT。真实归档仅在本地读取，未提交原始数据到仓库。远端候选全量 CI 仍待验收。

@@ -912,5 +912,89 @@
     "exercise": "将离群值倍率调到5，比较全组与细分组的误差、packed 和 scale 字节；验证全零权重。",
     "answer": "全组的最大值上升可能放大其他项误差；较细分组可减小部分步长却增加元数据。全零组 scale=1，反量化全零。",
     "model_note": "单组默认与原 quantize/dequantize 一致；分组扩展仅用于教学。"
+  },
+  {
+    "module": "post-training",
+    "number": 5,
+    "title": "Reward Model：偏好概率、相对奖励与长度捷径",
+    "lab": "reward",
+    "hook": "奖励模型给正确回答更高分了吗？训练排序好并不能保证长度反转后的留出排序仍正确。",
+    "diagram": [
+      "同一 prompt 的 chosen / rejected",
+      "线性 reward → 差值 Δr → sigmoid",
+      "负对数似然 → 独立留出排序"
+    ],
+    "steps": [
+      "固定原 Notebook 的二特征 (正确性,长度) 与六对样本；线性奖励 r=w_q q+w_l l+b。",
+      "同一偏好对差值 Δr=r_chosen−r_rejected，共同 bias 抵消。",
+      "Bradley–Terry 偏好概率 sigmoid(Δr)，反向概率为 sigmoid(−Δr)，两者和为1。",
+      "每对 NLL=−log sigmoid(Δr)=softplus(−Δr)，等权平均；严格排序仅 Δr>0 为正确，平局单独计。",
+      "对比训练与长度反转留出集；改变长度权重，观察潜在捷径。真实训练更新权重，网页仅手动改变权重。"
+    ],
+    "worked": "w_q=2,w_l=0,b=0：六对差值均2，偏好概率约88.08%，NLL约0.127，训练4/4、留出2/2。若 w_l=1，留出差值变成8与−4，留出仅1/2；bias=5不改变概率。",
+    "pre": {
+      "question": "奖励模型输出的绝对值能直接解释为真实正确率吗？",
+      "options": [
+        "能",
+        "不能"
+      ],
+      "correct": 1,
+      "explanation": "成对损失约束相对差值，共同偏移不改变概率；跨任务校准另需证据。"
+    },
+    "post": {
+      "question": "同一 prompt 的两个奖励同时增加5，Bradley–Terry 概率是否变化？",
+      "options": [
+        "变化",
+        "不变"
+      ],
+      "correct": 1,
+      "explanation": "差值不变。"
+    },
+    "boundary": "原 Notebook 为真实 PyTorch CPU Linear + AdamW 训练。本实验仅手动设定权重并计算原样本，合成特征不是自然语言质量，不能作为真实奖励模型的可靠性、正确率或安全性证据。不使用不同 prompt 的奖励差值比较。",
+    "exercise": "将长度权重从0改成1，再改成−1；观察两个留出样本交换失败。移动 bias，比较绝对分与 NLL。",
+    "answer": "长度权重1时留出差值8、−4，−1时为−4、8，均只正确一对；共同偏移不影响任何差值。",
+    "model_note": "使用原 Notebook 中四组训练对和两组留出对；手动权重并非训练后的模型参数。"
+  },
+  {
+    "module": "post-training",
+    "number": 7,
+    "title": "REINFORCE：离散采样、对数概率与方差控制",
+    "lab": "reinforce",
+    "hook": "采样动作是离散的，不能直接对它求导。策略梯度通过动作的 log-prob 将奖励信息传递给策略参数。",
+    "diagram": [
+      "theta → sigmoid → 采样动作",
+      "动作 → 环境奖励",
+      "(reward−baseline)×score → 梯度估计"
+    ],
+    "steps": [
+      "一状态两动作：p=σ(theta)，动作1奖励1，动作0奖励0，J=p。",
+      "解析梯度 dJ/dtheta=p(1−p)。Bernoulli 的 score 为 a−p。",
+      "使用估计量 (r−b)(a−p)：动作0得到 bp，动作1得到 (1−b)(1−p)。",
+      "按概率取期望，两项相加后 b 抵消，仍为 p(1−p)，前提是 b 不依赖采样动作。",
+      "两点分布方差为 p(1−p)(1−p−b)²；本算例 b*=1−p 时方差为零，但任意 baseline 并不必然降方差。"
+    ],
+    "worked": "theta=0 时 p=0.5。b=0 得估计值 0、0.5，期望0.25、方差0.0625；b=0.5 得两个估计值都为0.25，方差0；b=1.5 得方差0.25，比无基线更差。原 Notebook theta=0.7 的解析梯度约0.221713。",
+    "pre": {
+      "question": "REINFORCE 是否需要对离散动作采样结果本身求导？",
+      "options": [
+        "是",
+        "否"
+      ],
+      "correct": 1,
+      "explanation": "使用所采样动作的对数概率梯度，奖励作为估计量权重。"
+    },
+    "post": {
+      "question": "动作无关 baseline 是否保证降低方差？",
+      "options": [
+        "必然降低",
+        "不保证"
+      ],
+      "correct": 1,
+      "explanation": "理论期望不变，方差取决于基线选择。"
+    },
+    "boundary": "固定 Bernoulli bandit、已知奖励和解析期望，网页精确计算两点分布，不模拟随机 rollout、真实 LLM token 序列或 optimizer。原 Notebook 的 Monte Carlo 与有限差分实验仍可在线运行。",
+    "exercise": "先设 theta=0，将 b 从0改为0.5，再改为1.5；观察期望与方差。改变 theta 后比较最优基线位置。",
+    "answer": "期望始终等于解析梯度；方差先减至0再增大。最优基线随 p 改变，在真实任务中通常未知。",
+    "model_note": "原 Notebook 使用 theta=0.7 的两动作模型；这里解析展示任意动作无关基线，不替代 Monte Carlo 验证。"
   }
 ]
