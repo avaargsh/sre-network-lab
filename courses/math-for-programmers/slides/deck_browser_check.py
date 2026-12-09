@@ -39,7 +39,11 @@ def main():
                         n=row["number"]
                         heading=entry["headings"][str(n)]
                         url=f"{origin}/decks/{slug}/#/lesson-{n:02d}"
-                        assert page.goto(url).ok
+                        response=page.goto(url)
+                        # Hash-only navigation does not issue an HTTP request.
+                        if response is not None:
+                            assert response.ok
+                        expect(page).to_have_url(url)
                         expect(page.get_by_role("heading",name=heading,exact=True).first).to_be_visible(timeout=20000)
                         lessons+=1
                         print(f"{slug} lesson {n:02d} lecture route PASS",flush=True)
