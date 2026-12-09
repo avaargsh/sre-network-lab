@@ -34,7 +34,21 @@ class CapstoneCatalogTests(unittest.TestCase):
                 self.assertTrue(row["deliverables"])
                 self.assertTrue(row["acceptance"])
                 self.assertTrue(row["boundary"])
+                self.assertEqual(len(row["milestones"]),3)
+                self.assertEqual([m["id"] for m in row["milestones"]],["plan","execute","verify"])
+                report=out/row["report_template"]
+                self.assertTrue(report.is_file())
+                template=report.read_text()
+                self.assertIn(row["title"],template)
+                self.assertIn(row["boundary"],template)
+                for milestone in row["milestones"]:
+                    self.assertIn(milestone["task"],template)
+                    self.assertIn(milestone["evidence"],template)
+                self.assertIn("NOT_RUN",template)
+                self.assertIn(f'href="{row["report_template"]}"',html)
+                self.assertIn("60 秒口述",template)
                 self.assertIn(f'data-capstone-id="{slug}"',html)
+                self.assertEqual(len({m["task"] for m in row["milestones"]}),3)
                 for asset in row["assets"]:
                     self.assertTrue((out/asset["href"]).is_file(),asset)
                     self.assertIn(f'href="{asset["href"]}"',html)
