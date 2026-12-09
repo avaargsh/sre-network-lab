@@ -492,5 +492,47 @@
     "boundary": "固定每槽每 tick 工作量，不模拟真实 GPU kernel 时间、token budget、KV 容量、chunked prefill、抢占或 prefix cache。槽位工作利用率不是 GPU utilization；本算例改善不保证生产吞吐或延迟。",
     "exercise": "先改成 1 槽，再改成 4 槽；观察两种策略是否一致。恢复 2 槽，增加 A 的生成 token 数，比较 C/D 排队和 TTFT。",
     "answer": "1 槽时两者一致；4 槽时连续批可提前接纳后来到达的 C/D，因此不一定一致。长 A 可能使静态批等待增长；用时间轴核验，而非只看均值。"
+  },
+  {
+    "module": "ai-infra",
+    "number": 7,
+    "title": "DDP：为什么不等样本数时不能直接平均局部梯度",
+    "lab": "ddp",
+    "hook": "两个 GPU rank 各有一个模型副本，但处理的有效样本数可能不同。同步梯度之前，先确认 loss 的分母。",
+    "diagram": [
+      "四个样本 → 两个模型副本",
+      "局部梯度和 / 全局有效样本数",
+      "AllReduce 平均 → 一致参数更新"
+    ],
+    "steps": [
+      "标量模型 ŷ=wx，平方损失 (wx−y)²；单样本梯度为 2x(wx−y)。",
+      "rank i 计算梯度和 Sᵢ 与有效样本数 nᵢ，局部均值为 Sᵢ/nᵢ。",
+      "全局目标是 (ΣSᵢ)/(Σnᵢ)，不是无条件对各 rank 局部均值取平均。",
+      "假设 DDP 默认跨 R 个 rank 平均梯度，局部 loss sum 应乘 R/(Σnᵢ)，再反向传播。",
+      "DDP 同步后得到全局均值；用相同初始参数、学习率和样本集与单进程参考对照。"
+    ],
+    "worked": "原 Notebook w=1，四个样本为 (1,3)、(2,0)、(3,1)、(4,2)。梯度分别 −4、8、12、16。rank0 只有首个样本，S₀=−4；rank1 三个样本，S₁=36。错误平均为 (−4+12)/2=4；全局正确梯度为 (−4+36)/4=8。局部缩放梯度为 −2、18，平均也是 8。学习率 0.01 时分别更新到 0.96、0.92。",
+    "pre": {
+      "question": "两个 rank 样本数为 1 和 3 时，直接平均两个 local mean gradient 一定等于全局均值吗？",
+      "options": [
+        "一定等于",
+        "不一定"
+      ],
+      "correct": 1,
+      "explanation": "全局均值需要按有效样本数加权。"
+    },
+    "post": {
+      "question": "若 DDP 对 R 个 rank 的梯度取平均，local loss sum 应如何缩放？",
+      "options": [
+        "乘 R/全局有效样本数",
+        "除以本 rank 样本数即可"
+      ],
+      "correct": 0,
+      "explanation": "跨 rank 再除以 R 后得到全局分母。"
+    },
+    "boundary": "固定两 rank、非空样本、平方损失及默认梯度平均假设；不模拟 DDP join、自定义通信 hook、梯度累积的不同同步策略或 NCCL 性能。真实 CPU 两进程验证见 AI Infra labs/ddp_cpu.py，GPU 和跨机实测仍需授权环境。",
+    "exercise": "分别设置 rank0 样本数为 1、2、3，保持 w=1。再改变 w，核对全局参考与修正 DDP 是否相等。",
+    "answer": "等样本数时错误方法恰好等价；不等时不保证。无论如何切分，修正 DDP 都与单进程参考一致（浮点数使用容差）。",
+    "model_note": "默认样本、权重和归一化公式与原 Notebook 一致；网页只是数学模型，真实 Gloo 实验仍在本地。"
   }
 ]
