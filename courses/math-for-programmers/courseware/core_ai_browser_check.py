@@ -48,7 +48,7 @@ def main():
                         lab.locator("select").select_option("5")
                         assert lab.locator("table").inner_text()==zero
                     else:
-                        for i in range(4): ranges.nth(i).fill(".5")
+                        for i in range(4): ranges.nth(i).fill("0.5")
                         expect(lab.locator("[data-ai-result]")).to_contain_text("组内无相对奖励信号")
                         assert all(float(v)==0 for v in lab.locator("table").nth(1).locator("td").all_inner_texts())
                     lab.locator("[data-ai-reset]").click()
