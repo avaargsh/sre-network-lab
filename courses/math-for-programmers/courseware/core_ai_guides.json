@@ -954,5 +954,47 @@
     "exercise": "将长度权重从0改成1，再改成−1；观察两个留出样本交换失败。移动 bias，比较绝对分与 NLL。",
     "answer": "长度权重1时留出差值8、−4，−1时为−4、8，均只正确一对；共同偏移不影响任何差值。",
     "model_note": "使用原 Notebook 中四组训练对和两组留出对；手动权重并非训练后的模型参数。"
+  },
+  {
+    "module": "post-training",
+    "number": 7,
+    "title": "REINFORCE：离散采样、对数概率与方差控制",
+    "lab": "reinforce",
+    "hook": "采样动作是离散的，不能直接对它求导。策略梯度通过动作的 log-prob 将奖励信息传递给策略参数。",
+    "diagram": [
+      "theta → sigmoid → 采样动作",
+      "动作 → 环境奖励",
+      "(reward−baseline)×score → 梯度估计"
+    ],
+    "steps": [
+      "一状态两动作：p=σ(theta)，动作1奖励1，动作0奖励0，J=p。",
+      "解析梯度 dJ/dtheta=p(1−p)。Bernoulli 的 score 为 a−p。",
+      "使用估计量 (r−b)(a−p)：动作0得到 bp，动作1得到 (1−b)(1−p)。",
+      "按概率取期望，两项相加后 b 抵消，仍为 p(1−p)，前提是 b 不依赖采样动作。",
+      "两点分布方差为 p(1−p)(1−p−b)²；本算例 b*=1−p 时方差为零，但任意 baseline 并不必然降方差。"
+    ],
+    "worked": "theta=0 时 p=0.5。b=0 得估计值 0、0.5，期望0.25、方差0.0625；b=0.5 得两个估计值都为0.25，方差0；b=1.5 得方差0.25，比无基线更差。原 Notebook theta=0.7 的解析梯度约0.221713。",
+    "pre": {
+      "question": "REINFORCE 是否需要对离散动作采样结果本身求导？",
+      "options": [
+        "是",
+        "否"
+      ],
+      "correct": 1,
+      "explanation": "使用所采样动作的对数概率梯度，奖励作为估计量权重。"
+    },
+    "post": {
+      "question": "动作无关 baseline 是否保证降低方差？",
+      "options": [
+        "必然降低",
+        "不保证"
+      ],
+      "correct": 1,
+      "explanation": "理论期望不变，方差取决于基线选择。"
+    },
+    "boundary": "固定 Bernoulli bandit、已知奖励和解析期望，网页精确计算两点分布，不模拟随机 rollout、真实 LLM token 序列或 optimizer。原 Notebook 的 Monte Carlo 与有限差分实验仍可在线运行。",
+    "exercise": "先设 theta=0，将 b 从0改为0.5，再改为1.5；观察期望与方差。改变 theta 后比较最优基线位置。",
+    "answer": "期望始终等于解析梯度；方差先减至0再增大。最优基线随 p 改变，在真实任务中通常未知。",
+    "model_note": "原 Notebook 使用 theta=0.7 的两动作模型；这里解析展示任意动作无关基线，不替代 Monte Carlo 验证。"
   }
 ]
