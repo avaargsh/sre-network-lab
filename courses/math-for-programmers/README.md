@@ -210,3 +210,9 @@ npm run deploy:site
 本地 HTTP 预览需同 Cloudflare 的 _headers 一样对 /python-runtime/* 和 /python-worker.js 返回 Access-Control-Allow-Origin: *，否则 opaque iframe 无法获取运行时。推荐用 courseware/preview.py（如已安装），或使用 Wrangler 本地 dev。直接 file:// 打开不支持 Wasm 运行。
 
 部署使用已有 sre-math-studio Workers Static Assets 配置，不新建 Worker/API，不写入或读取 Cloudflare 密钥。CI 验收真实 Chromium、真实 WASM 和 Wrangler dry-run；实际发布需要账号授权，不能把 dry-run 当已发布。
+
+## 深化教学内容（18 讲）
+
+每讲新增学习目标、手算示范、常见误区及反例、工程迁移与适用条件，并设置 L1 手算、L2 迁移、L3 编程验证共 54 道题（附答案或验收思路）。阅读页与下载讲师稿复用同一 JSON。讲师稿包含可口述解释与停顿、互动提示，仍非完整 30 分钟逐字稿。
+
+三阶段综合实验已提供独立可运行 Python 与 Notebook 参考实现，分别验证计费/数值/几何、动态系统/数值误差、合成告警/统计/频谱/回归。仅使用标准库；先独立完成再查看参考实现，合成数据不作为生产指标。生成站点与数学课程 ZIP 均包括这些项目。

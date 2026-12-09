@@ -126,3 +126,8 @@ details summary{cursor:pointer;color:var(--accent-dark)}
 .python-actions{display:flex;gap:.5rem;flex-wrap:wrap}
 .python-output{min-height:5rem;max-height:340px;overflow:auto;background:#f1f5f2;padding:.8rem;white-space:pre-wrap;overflow-wrap:anywhere;font:.9rem/1.6 var(--mono)}
 @media print{.python-actions{display:none!important}}
+
+.mastery-note{padding:1rem;border:1px solid var(--line);background:#f1f5f2;border-left:3px solid var(--accent)}
+.mastery-exercise{padding:.8rem 0;border-bottom:1px solid var(--line)}
+.mastery-exercise h3{margin:.2rem 0;font-size:1.05rem}
+.mastery-exercise details{margin-top:.6rem}

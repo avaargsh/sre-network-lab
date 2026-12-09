@@ -48,7 +48,7 @@ def lab(lesson):
 def local_bundle(destination):
     # Explicit course source only, no git metadata, user files or credentials.
     includes=[ROOT/"README.md",ROOT/"REVISION.md",ROOT/"wrangler.jsonc"]
-    for name in ("notebooks","courseware","slides"):
+    for name in ("notebooks","courseware","slides","projects"):
         excluded={"node_modules","dist","public","derivations","__pycache__",".wrangler",".slidev",".ipynb_checkpoints"}
         for directory, dirs, names in os.walk(ROOT/name,followlinks=False):
             dirs[:]=[d for d in dirs if d not in excluded and not d.startswith(".") and not (Path(directory)/d).is_symlink()]

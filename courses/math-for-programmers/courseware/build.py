@@ -119,6 +119,7 @@ def build(destination, with_slides=False):
     downloads.mkdir(exist_ok=True)
     for name in ["style.css","app.js","pedagogy.js","online.js","runner-frame.html","runner-frame.js","python-worker.js","_headers"]:
         shutil.copyfile(COURSEWARE/name,destination/name)
+    shutil.copytree(ROOT/"projects",destination/"projects",dirs_exist_ok=True,ignore=shutil.ignore_patterns("__pycache__",".ipynb_checkpoints"))
     write_guides(destination)
     local_bundle(destination)
     (destination/"projects.html").write_text(page("阶段综合实验",projects_body()),encoding="utf-8")

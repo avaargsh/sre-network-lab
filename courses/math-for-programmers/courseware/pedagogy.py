@@ -2,6 +2,7 @@
 import html
 import json
 from pathlib import Path
+from mastery import sections as mastery_sections, narration as mastery_narration
 
 ROOT=Path(__file__).resolve().parent
 H=html.escape
@@ -71,6 +72,10 @@ def teaching_sections(n):
         {"title":"课后检测与练习","body":[quiz(g,"post"),f'<p><strong>动手练习：</strong>{H(g["exercise"])}</p><details><summary>参考答案</summary><p>{H(g["solution"])}</p></details>']},
         {"title":"视频授课 · 讲师备课","body":[f'<p>{H(g["narration"])}</p><p><a href="guides/lesson-{n:02d}.md" download>下载分段口述稿与录制提示</a></p><p class="muted">这是分段讲授稿和课堂互动提示，不是逐字 30 分钟录音脚本。</p>']},
     ]
+    extra=mastery_sections(n)
+    sections.insert(1,extra[0])
+    sections.extend(extra[1:3])
+    end.insert(1,extra[3])
     return sections,end
 
 
@@ -109,7 +114,7 @@ def write_guides(destination):
 
 > 备课提示：这是分段讲授稿，时间含板书、代码运行和互动，不是逐字录音全文。
 """
-        (directory/f"lesson-{n:02d}.md").write_text(text,encoding="utf-8")
+        (directory/f"lesson-{n:02d}.md").write_text(text+"\n"+mastery_narration(n),encoding="utf-8")
 
 
 def projects_body():
@@ -124,8 +129,8 @@ def projects_body():
          "生成可复现告警与延迟数据，计算 Bayes 后验和全局 P95；提取合成波形频谱，训练回归并独立留出评估。",
          "明确概率与分位数口径；验证 DFT/IDFT；报告训练与留出 MSE；不声称真实生产效果。"),
     ]
-    cards=''.join(f'<section class="slide"><p class="eyebrow">{H(stage)}</p><h2>{H(title)}</h2><p>{H(task)}</p><p><strong>验收：</strong>{H(gate)}</p><p><strong>交付：</strong>Notebook、参数表、图解、断言日志及 60 秒口述。</p></section>' for stage,title,task,gate in assignments)
-    return f'<main id="main" class="home"><h1>阶段综合实验</h1><p>三个阶段项目均为教学任务说明与验收清单，不是已经实现的完整项目。</p>{cards}<a href="index.html">返回 Math Studio</a></main>'
+    cards=''.join(f'<section class="slide"><p class="eyebrow">{H(stage)}</p><h2>{H(title)}</h2><p>{H(task)}</p><p><strong>验收：</strong>{H(gate)}</p><p><strong>交付：</strong>Notebook、参数表、图解、断言日志及 60 秒口述。</p><p><a href="projects/project-{i}.ipynb" download>下载参考 Notebook</a> · <a href="projects/project-{i}.py" download>下载 Python 源码</a></p></section>' for i,(stage,title,task,gate) in enumerate(assignments,1))
+    return f'<main id="main" class="home"><h1>阶段综合实验</h1><p>三个阶段项目提供完整参考实验源码与验收清单。建议先独立完成，再核对参考实现。</p>{cards}<a href="index.html">返回 Math Studio</a></main>'
 
 
 def learning_body():
