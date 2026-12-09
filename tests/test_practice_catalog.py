@@ -32,25 +32,29 @@ class PracticeCatalogTests(unittest.TestCase):
 
     def test_generated_catalog_matches_live_registry(self):
         from exercises import EXERCISES
+        from tiered_exercises import TIERED_EXERCISES
         root = Path(__file__).resolve().parents[1]
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "dist"
             subprocess.run([sys.executable, str(root/"courses/math-for-programmers/courseware/build.py"), "--output", str(out)], check=True, timeout=60)
             manifest = json.loads((out/"practice-manifest.json").read_text())
             self.assertEqual(manifest["schema"], 1)
-            self.assertEqual(manifest["count"], len(EXERCISES))
+            self.assertEqual(manifest["count"], len(EXERCISES)+len(TIERED_EXERCISES))
             rows = manifest["exercises"]
-            self.assertEqual({(r["course"], r["lesson"]) for r in rows}, set(EXERCISES))
+            self.assertEqual({(r["course"], r["lesson"]) for r in rows if r["level"]==1}, set(EXERCISES))
             self.assertEqual(len({r["id"] for r in rows}), len(rows))
             self.assertIn('href="practice.html"', (out/"learning-path.html").read_text())
             index = (out/"practice.html").read_text()
             for row in rows:
-                href, anchor = row["href"].split("#")
+                href, _, anchor = row["href"].partition("#")
                 self.assertIn(f'href="{row["href"]}"', index)
-                self.assertIn(f'id="{anchor}"', (out/href).read_text())
+                self.assertTrue((out/href).is_file())
+                if anchor:
+                    self.assertIn(f'id="{anchor}"', (out/href).read_text())
                 self.assertNotIn("solution", row)
                 self.assertNotIn("checks", row)
-                self.assertEqual(row["case_count"], len(EXERCISES[(row["course"],row["lesson"])]["cases"]))
+                exercise=EXERCISES[(row["course"],row["lesson"])] if row["level"]==1 else TIERED_EXERCISES[(row["course"],row["lesson"],row["level"])]
+                self.assertEqual(row["case_count"], len(exercise["cases"]))
 
 
 if __name__ == "__main__":
