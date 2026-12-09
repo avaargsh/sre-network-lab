@@ -149,3 +149,7 @@ details summary{cursor:pointer;color:var(--accent-dark)}
 .ai-bar-track span{position:absolute;height:100%;display:block}
 .ai-bar-track .positive{background:var(--accent)}.ai-bar-track .negative{background:var(--warm)}
 [data-ai-result]{font-weight:700}
+
+.bpe-tokens{display:flex;flex-wrap:wrap;gap:.45rem}
+.bpe-tokens span{font:.8rem var(--mono);padding:.4rem .6rem;border:1px solid var(--line);border-radius:4px;background:#edf3ef;overflow-wrap:anywhere}
+[data-core-ai="rope"] svg{width:100%;max-width:480px;display:block;margin:auto}
