@@ -26,6 +26,12 @@ Kubernetes 网络故障诊断与**证据化排查实验室**，面向 SRE / 平�
 
 [11 讲课程导航、Jupyter Notebook 和 Slidev 授课版](courses/ai-foundations/README.md)。从状态空间搜索、智能优化、逻辑和贝叶斯推理，到监督/无监督/半监督学习、强化学习与博弈论。独立的标准库 Python 实验，无需 GPU、集群或网络；不改变现有 Math Studio 部署。
 
+## 深度学习基础课 · Deep Learning Studio
+
+[16 讲课程导航、Jupyter Notebook 和 Slidev 授课版](courses/deep-learning/README.md)：从神经元、激活函数、自动微分与反向传播，到 CNN/RNN、Attention、Transformer 和 CPU 训练小型语言模型。前 14 讲仅用 Python 标准库，末两讲用 CPU PyTorch。
+
+[统一课程学习路线（数学 → 人工智能 → 深度学习）](courses/README.md)。
+
 ## 目录
 
 ~~~text
