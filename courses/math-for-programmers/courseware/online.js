@@ -3,7 +3,16 @@
   const lab=document.querySelector("[data-online-python]");
   if(!lab)return;
   const editor=lab.querySelector("[data-python-editor]"),run=lab.querySelector("[data-python-run]"),stop=lab.querySelector("[data-python-stop]"),status=lab.querySelector("[data-python-status]"),output=lab.querySelector("[data-python-output]"),plots=lab.querySelector("[data-python-plots]");
-  const initial=editor.value;
+  const initial=editor.value,mode=lab.querySelector("[data-python-mode]"),practice=lab.querySelector("[data-python-practice]");
+  const starter=lab.querySelector("[data-python-starter]")?.value||"",checks=lab.querySelector("[data-python-checks]")?.value||"";
+  const drafts={example:initial,practice:starter};
+  let current="example",activeMode="example",activeCode="";
+  if(mode)mode.addEventListener("change",()=>{
+    if(active){mode.value=current;return;}
+    drafts[current]=editor.value;current=mode.value;editor.value=drafts[current];
+    practice.hidden=current!=="practice";run.textContent=current==="practice"?"运行自测":"运行 Python";
+    output.textContent="";plots.replaceChildren();status.textContent=current==="practice"?"完成 TODO 后运行公开测试。":"准备就绪。点击运行加载 Python。";
+  });
   let frame=null,sequence=0,timer=null,active=0,frameReady=false,plotCount=0;
   const NS="http://www.w3.org/2000/svg";
   function add(parent,tag,attrs,text){
@@ -37,33 +46,34 @@
   function finish(message){
     clearTimeout(timer);timer=null;active=0;frameReady=false;
     if(frame){frame.remove();frame=null;}
-    run.disabled=false;stop.disabled=true;editor.readOnly=false;status.textContent=message;
+    run.disabled=false;stop.disabled=true;editor.readOnly=false;if(mode)mode.disabled=false;status.textContent=message;
   }
   function timeout(ms,message){clearTimeout(timer);timer=setTimeout(()=>finish(message),ms);}
   window.addEventListener("message",event=>{
     if(!frame||event.source!==frame.contentWindow||event.origin!=="null"||!active)return;
     const d=event.data;if(!d||typeof d!=="object")return;
     if(d.type==="frame-ready"&&!frameReady){
-      frameReady=true;frame.contentWindow.postMessage({type:"run",id:active,code:editor.value},"*");return;
+      frameReady=true;frame.contentWindow.postMessage({type:"run",id:active,code:activeCode},"*");return;
     }
     if(d.id!==active)return;
     if(d.type==="ready"){status.textContent="Python 正在执行…";timeout(15000,"执行超过 15 秒，已终止。");}
     if(d.type==="stdout"||d.type==="stderr"){if(typeof d.text==="string")output.textContent=(output.textContent+d.text.slice(0,32000)).slice(0,33000);}
     if(d.type==="plot")plot(d.text);
-    if(d.type==="done")finish("执行完成。");
-    if(d.type==="error"){if(typeof d.text==="string")output.textContent=(output.textContent+"\n"+d.text.slice(0,4000)).slice(0,37000);finish("执行失败，请查看输出。");}
+    if(d.type==="done")finish(activeMode==="practice"?"自测执行完成，请查看逐项结果。":"执行完成。");
+    if(d.type==="error"){if(typeof d.text==="string")output.textContent=(output.textContent+"\n"+d.text.slice(0,4000)).slice(0,37000);finish(activeMode==="practice"?"自测未通过或执行失败，请查看逐项结果。":"执行失败，请查看输出。");}
   });
   run.addEventListener("click",()=>{
     if(active)return;
-    if(editor.value.length>64000){status.textContent="代码超过 64,000 字符，请下载后本地运行。";return;}
+    activeMode=current;activeCode=editor.value+(current==="practice"?"\n"+checks:"");
+    if(activeCode.length>64000){status.textContent="代码超过 64,000 字符，请下载后本地运行。";return;}
     active=++sequence;frameReady=false;plotCount=0;output.textContent="";plots.replaceChildren();
-    run.disabled=true;stop.disabled=false;editor.readOnly=true;status.textContent="正在加载 Python/Wasm（首次可能较慢）…";
+    run.disabled=true;stop.disabled=false;editor.readOnly=true;if(mode)mode.disabled=true;status.textContent="正在加载 Python/Wasm（首次可能较慢）…";
     frame=document.createElement("iframe");frame.title="隔离 Python 实验";frame.hidden=true;
     frame.setAttribute("sandbox","allow-scripts");frame.src="runner-frame.html";lab.appendChild(frame);
     timeout(90000,"运行时加载超时，请重试或下载本地实验。");
   });
   stop.addEventListener("click",()=>finish("已停止，可重新运行。"));
-  lab.querySelector("[data-python-reset]").addEventListener("click",()=>{if(active)finish("已停止并还原。");editor.value=initial;output.textContent="";plots.replaceChildren();status.textContent="已还原课程示例。";});
+  lab.querySelector("[data-python-reset]").addEventListener("click",()=>{if(active)finish("已停止并还原。");editor.value=current==="practice"?starter:initial;output.textContent="";plots.replaceChildren();status.textContent=current==="practice"?"已还原填空代码。":"已还原课程示例。";});
   lab.querySelector("[data-python-download]").addEventListener("click",()=>{
     const helper="# Standalone plot adapter: matplotlib is optional.\n"
       +"def show_plot(xs, ys, title='Python plot'):\n"
@@ -71,7 +81,7 @@
       +"    try:\n        import matplotlib.pyplot as plt\n"
       +"    except ImportError:\n        print(title, list(zip(xs, ys))[:10], '(install matplotlib for chart)')\n"
       +"    else:\n        plt.plot(xs, ys); plt.title(title); plt.show()\n\n";
-    const url=URL.createObjectURL(new Blob([helper,editor.value],{type:"text/x-python;charset=utf-8"}));
+    const url=URL.createObjectURL(new Blob([helper,editor.value,current==="practice"?"\n"+checks:""],{type:"text/x-python;charset=utf-8"}));
     const a=document.createElement("a");a.href=url;a.download=(lab.dataset.courseId==="math-for-programmers"?"":lab.dataset.courseId+"-")+"lesson-"+lab.dataset.lessonNumber.padStart(2,"0")+".py";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   });
   run.disabled=false;status.textContent="准备就绪。点击运行加载 Python。";
