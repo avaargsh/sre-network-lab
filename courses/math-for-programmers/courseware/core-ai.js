@@ -157,7 +157,20 @@
     const total=counts.reduce((s,n)=>s+n,0),world=counts.length,serial=rows.reduce((s,row)=>s+grad(row),0)/total,wrong=means.reduce((s,v)=>s+v,0)/world,scaled=sums.map(s=>s*world/total),correct=scaled.reduce((s,v)=>s+v,0)/world;
     return {ranks,counts,sums,means,scaled,serial,wrong,correct,updatedWrong:w-.01*wrong,updatedCorrect:w-.01*correct};
   }
-  if(typeof module!=="undefined"&&module.exports)module.exports={attention,transformer,grpo,bpe,rope,kvCache,lora,dpo,ppo,rooflineLab,memoryLab,batchingLab,ddpLab};
+  function tpLab(split=2,mode="column",bias=true){
+    if(![1,2,3].includes(split)||!["row","column"].includes(mode)||typeof bias!=="boolean")throw new RangeError("TP input");
+    const x=[[1,2,3,4],[4,3,2,1]],w=[[1,2,3,4],[2,3,4,5],[3,4,5,6],[4,5,6,7]],b=[1,2,3,4];
+    const mm=(a,c)=>a.map(row=>c[0].map((_,j)=>row.reduce((s,v,i)=>s+v*c[i][j],0)));
+    const full=mm(x,w);
+    const inputs=mode==="column"?[x,x]:[x.map(r=>r.slice(0,split)),x.map(r=>r.slice(split))];
+    const weights=mode==="column"?[w.map(r=>r.slice(0,split)),w.map(r=>r.slice(split))]:[w.slice(0,split),w.slice(split)];
+    const local=inputs.map((a,i)=>mm(a,weights[i]));
+    const combined=local[0].map((row,i)=>mode==="column"?row.concat(local[1][i]):row.map((v,j)=>v+local[1][i][j]));
+    const output=combined.map(row=>row.map((v,j)=>v+(bias?b[j]:0)));
+    const duplicatedBias=mode==="row"?combined.map(row=>row.map((v,j)=>v+(bias?2*b[j]:0))):null;
+    return {x,w,b,mode,split,inputs,weights,local,full,combined,output,duplicatedBias};
+  }
+  if(typeof module!=="undefined"&&module.exports)module.exports={attention,transformer,grpo,bpe,rope,kvCache,lora,dpo,ppo,rooflineLab,memoryLab,batchingLab,ddpLab,tpLab};
   if(typeof document==="undefined")return;
   const fmt=v=>Math.abs(v)<.0000005?"0":v.toFixed(3);
   function matrix(title,rows,heat=false){
@@ -314,6 +327,19 @@
         const label=document.createElement("p");label.textContent="AllReduce SUM 后除以 world size=2；局部 loss sum 乘以 2/全局样本数。";visual.append(label);
         visual.append(matrix("错误 rank 等权 / 单进程全局均值 / 修正 DDP",[[m.wrong,m.serial,m.correct]]),matrix("学习率 0.01：错误 / 正确更新后的 w",[[m.updatedWrong,m.updatedCorrect]]));
         output.textContent="错误梯度 "+fmt(m.wrong)+"；全局梯度 "+fmt(m.serial)+"；修正 DDP "+fmt(m.correct)+"；更新权重 "+fmt(m.updatedWrong)+" / "+fmt(m.updatedCorrect)+"。";
+      }else if(el.dataset.coreAi==="tp"){
+        const m=tpLab(vals[0],el.querySelector("[data-tp-mode]").value,check.checked);
+        const dim=a=>a.length+"×"+a[0].length;
+        visual.append(matrix("完整输入 X",m.x),matrix("完整权重 W",m.w));
+        for(let i=0;i<2;i++){
+          const heading=document.createElement("h4");heading.textContent="Rank "+i+"：("+dim(m.inputs[i])+") × ("+dim(m.weights[i])+") → "+dim(m.local[i]);visual.append(heading);
+          visual.append(matrix("局部 X",m.inputs[i]),matrix("局部 W",m.weights[i]),matrix("局部计算结果",m.local[i]));
+        }
+        const note=document.createElement("p");note.textContent=m.mode==="column"?"输出维 concat：按原顺序拼接不同输出特征。若后续保持切分布局，不一定立即 all-gather。":"输入维 sum：相同输出位置的部分和相加。若需要完整复制结果，可用 all-reduce；其他布局可能采用 reduce-scatter。";visual.append(note);
+        visual.append(matrix("归并结果（不含 bias）",m.combined),matrix("完整矩阵参考（不含 bias）",m.full),matrix("最终输出（bias 只加一次）",m.output));
+        if(m.duplicatedBias)visual.append(matrix("反例：每个部分和都加入完整 bias",m.duplicatedBias));
+        const err=Math.max(...m.combined.flatMap((r,i)=>r.map((v,j)=>Math.abs(v-m.full[i][j]))));
+        output.textContent=(m.mode==="column"?"列切分 / concat":"行切分 / sum")+"；局部结果 "+dim(m.local[0])+" 和 "+dim(m.local[1])+"；归并 "+dim(m.combined)+"；与完整矩阵最大差 "+fmt(err)+"；"+(check.checked?"bias 已加一次":"未加 bias")+"。";
       }else if(el.dataset.coreAi==="grpo"){
         const m=grpo(...vals);
         visual.append(matrix("四个回答的奖励",[m.rewards]),matrix("组内相对优势",[m.advantages]));
@@ -326,7 +352,7 @@
       }
     }
     el.addEventListener("input",render);el.addEventListener("change",render);
-    el.querySelector("[data-ai-reset]").addEventListener("click",()=>{params.forEach(p=>{if(el.dataset.coreAi==="kv-cache"&&p===params[1])p.max="32";p.value=p.defaultValue;});el.querySelectorAll("[data-kv-heads],[data-kv-bytes]").forEach(s=>s.selectedIndex=0);if(check)check.checked=check.defaultChecked;if(stage)stage.selectedIndex=0;const sample=el.querySelector("[data-bpe-sample]");if(sample)sample.selectedIndex=0;render();});
+    el.querySelector("[data-ai-reset]").addEventListener("click",()=>{params.forEach(p=>{if(el.dataset.coreAi==="kv-cache"&&p===params[1])p.max="32";p.value=p.defaultValue;});el.querySelectorAll("[data-kv-heads],[data-kv-bytes],[data-tp-mode]").forEach(s=>s.selectedIndex=0);if(check)check.checked=check.defaultChecked;if(stage)stage.selectedIndex=0;const sample=el.querySelector("[data-bpe-sample]");if(sample)sample.selectedIndex=0;render();});
     el.querySelector("[data-ai-controls]").hidden=false;render();
   });
 })();
