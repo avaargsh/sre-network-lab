@@ -38,7 +38,11 @@ Kubernetes 网络故障诊断与**证据化排查实验室**，面向 SRE / 平�
 
 [12 讲课程导航、Jupyter Notebook 和 Slidev 授课版](courses/post-training/README.md)：SFT 助手监督掩码、LoRA/QLoRA、奖励模型与 DPO、策略梯度、PPO/GRPO、Rollout 工程与评估门禁。7 讲纯 Python、5 讲真实 CPU PyTorch 更新；不宣称真实 GPU/大模型后训练验收。
 
-[统一课程学习路线（数学 → 人工智能 → 深度学习 → 大语言模型 → 后训练）](courses/README.md)。
+## AI 基础设施 · AI Infra Studio
+
+[第一阶段 8 讲课程导航、Jupyter Notebook 和 Slidev 授课版](courses/ai-infra/README.md)：GPU SIMT、CUDA 索引、访存、Roofline、数值格式、训练显存、DDP 与 TP；配套真实 CPU Gloo 教学实验入口，GPU 验收独立。
+
+[统一课程学习路线（数学 → 人工智能 → 深度学习 → 大语言模型 → 后训练 → AI Infra）](courses/README.md)。
 
 ## 目录
 
