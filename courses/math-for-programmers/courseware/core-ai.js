@@ -77,7 +77,21 @@
     const qr=rotate(q,m),kr=rotate(k,n);
     return {q,k,qr,kr,score:dot(qr,kr),relative:dot(q,rotate(k,n-m)),delta:n-m};
   }
-  if(typeof module!=="undefined"&&module.exports)module.exports={attention,transformer,grpo,bpe,rope};
+  function kvCache(t=7,chunk=3,heads=4,bytesPer=4){
+    if(!Number.isInteger(t)||!Number.isInteger(chunk)||t<1||t>32||chunk<1||chunk>t||![1,2,4].includes(heads)||![2,4].includes(bytesPer))throw new RangeError("cache dimensions");
+    const offset=t-chunk,mask=Array.from({length:chunk},(_,i)=>Array.from({length:t},(_,j)=>Number(j<=offset+i)));
+    return {t,chunk,offset,heads,bytesPer,bytes:2*2*2*t*heads*8*bytesPer,fullScores:t*t,newScores:chunk*t,visibleScores:mask.flat().reduce((s,v)=>s+v,0),mask};
+  }
+  function lora(rank=2,alpha=4,strength=1){
+    if(![1,2].includes(rank)||!Number.isFinite(alpha)||alpha<0||alpha>8||!Number.isFinite(strength)||strength<0||strength>1)throw new RangeError("LoRA input");
+    const a=[[1,2],[3,4]].slice(0,rank),b=[[1,0],[0,1]].map(row=>row.slice(0,rank).map(v=>v*strength));
+    const scale=alpha/rank,base=[[1,0],[0,1]],x=[1,2];
+    const delta=b.map(row=>[0,1].map(j=>scale*row.reduce((s,v,i)=>s+v*a[i][j],0)));
+    const merged=base.map((row,i)=>add(row,delta[i]));
+    const adapterOutput=add(base.map(row=>dot(row,x)),b.map(row=>scale*dot(row,a.map(r=>dot(r,x)))));
+    return {rank,alpha,strength,a,b,scale,delta,merged,adapterOutput,mergedOutput:merged.map(row=>dot(row,x)),trainable:rank*(12+10),full:120};
+  }
+  if(typeof module!=="undefined"&&module.exports)module.exports={attention,transformer,grpo,bpe,rope,kvCache,lora};
   if(typeof document==="undefined")return;
   const fmt=v=>Math.abs(v)<.0000005?"0":v.toFixed(3);
   function matrix(title,rows,heat=false){
@@ -130,6 +144,16 @@
         visual.append(svg);
         const caption=document.createElement("p");caption.textContent="绿色 Q、棕色 K；虚线为原始向量，实线为旋转向量。图仅展示第一对分量，点积使用完整四维。";visual.append(caption);
         output.textContent="位差 n−m="+m.delta+"；旋转点积 "+fmt(m.score)+"；相对旋转点积 "+fmt(m.relative)+"。";
+      }else if(el.dataset.coreAi==="kv-cache"){
+        const t=vals[0],chunk=Math.min(t,vals[1]);params[1].max=String(t);params[1].value=String(chunk);
+        params[1].closest("label").querySelector("output").textContent=String(chunk);
+        const m=kvCache(t,chunk,Number(el.querySelector("[data-kv-heads]").value),Number(el.querySelector("[data-kv-bytes]").value));
+        visual.append(matrix("矩形因果掩码：1 可见，0 屏蔽",m.mask,true),matrix("分数矩阵元素：完整 / 当前 chunk / 当前可见",[[m.fullScores,m.newScores,m.visibleScores]]));
+        output.textContent="历史 offset "+m.offset+"；KV payload "+m.bytes+" B；当前分数矩阵 "+m.chunk+"×"+m.t+"；可见元素 "+m.visibleScores+"。";
+      }else if(el.dataset.coreAi==="lora"){
+        const m=lora(...vals);
+        visual.append(matrix("A（r×2）",m.a),matrix("B（2×r）",m.b),matrix("低秩增量 α/r · BA",m.delta),matrix("合并权重 W₀+ΔW",m.merged),matrix("Adapter 与合并前向",[m.adapterOutput,m.mergedOutput]));
+        output.textContent="12→10 层可训练参数 "+m.trainable+" / "+m.full+"；缩放 "+fmt(m.scale)+"；前向最大差 "+fmt(Math.max(...m.adapterOutput.map((v,i)=>Math.abs(v-m.mergedOutput[i]))))+"。";
       }else if(el.dataset.coreAi==="grpo"){
         const m=grpo(...vals);
         visual.append(matrix("四个回答的奖励",[m.rewards]),matrix("组内相对优势",[m.advantages]));
@@ -142,7 +166,7 @@
       }
     }
     el.addEventListener("input",render);el.addEventListener("change",render);
-    el.querySelector("[data-ai-reset]").addEventListener("click",()=>{params.forEach(p=>p.value=p.defaultValue);if(check)check.checked=check.defaultChecked;if(stage)stage.selectedIndex=0;const sample=el.querySelector("[data-bpe-sample]");if(sample)sample.selectedIndex=0;render();});
+    el.querySelector("[data-ai-reset]").addEventListener("click",()=>{params.forEach(p=>{if(el.dataset.coreAi==="kv-cache"&&p===params[1])p.max="32";p.value=p.defaultValue;});el.querySelectorAll("[data-kv-heads],[data-kv-bytes]").forEach(s=>s.selectedIndex=0);if(check)check.checked=check.defaultChecked;if(stage)stage.selectedIndex=0;const sample=el.querySelector("[data-bpe-sample]");if(sample)sample.selectedIndex=0;render();});
     el.querySelector("[data-ai-controls]").hidden=false;render();
   });
 })();

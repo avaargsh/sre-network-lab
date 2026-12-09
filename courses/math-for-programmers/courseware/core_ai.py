@@ -21,9 +21,13 @@ def lab(g):
         controls=control("训练合并轮数",0,8,1,8)+'<label>测试文本<select data-bpe-sample><option>low lower</option><option>slow</option><option>低🧠</option><option value="">空字符串</option></select></label>'
     elif kind=="rope":
         controls=control("Query 位置 m",0,110,1,0)+control("Key 位置 n",0,110,1,5)
+    elif kind=="kv-cache":
+        controls=control("总序列长度 T",1,32,1,7)+control("当前 chunk 长度 C",1,32,1,3)+'<label>KV heads<select data-kv-heads><option>4</option><option>2</option><option>1</option></select></label><label>每元素字节<select data-kv-bytes><option>4</option><option>2</option></select></label>'
+    elif kind=="lora":
+        controls=control("rank r",1,2,1,2)+control("alpha",0,8,1,4)+control("B 的缩放（0=初始化）",0,1,.1,1)
     elif kind=="grpo":
         controls=''.join(control(f"回答 {i+1} 奖励",0,1,.1,v) for i,v in enumerate([1,0,1,0]))
-    return f'<div class="math-lab" data-core-ai="{kind}"><p>先预测变化，再调整参数。默认设置与原 Notebook 数值一致。</p><div data-ai-controls hidden>{controls}<button type="button" data-ai-reset>重置</button></div><div class="ai-visual" data-ai-visual></div><p data-ai-result aria-live="polite">启用 JavaScript 查看交互计算，或运行原 Notebook。</p><p class="muted">{H(g["boundary"])}</p></div>'
+    return f'<div class="math-lab" data-core-ai="{kind}"><p>先预测变化，再调整参数。{H(g.get("model_note","默认设置与原 Notebook 数值一致。"))}</p><div data-ai-controls hidden>{controls}<button type="button" data-ai-reset>重置</button></div><div class="ai-visual" data-ai-visual></div><p data-ai-result aria-live="polite">启用 JavaScript 查看交互计算，或运行原 Notebook。</p><p class="muted">{H(g["boundary"])}</p></div>'
 
 def sections(module,number):
     rows=json.loads((ROOT/"core_ai_guides.json").read_text(encoding="utf-8"))
