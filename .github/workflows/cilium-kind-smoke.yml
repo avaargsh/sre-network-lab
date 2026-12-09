@@ -94,6 +94,7 @@ jobs:
           k create -f scenarios/cilium-policy/baseline-manifests.yaml
           k -n "$ns" wait --for=condition=Ready pod/lab07-client pod/lab07-echo --timeout=180s
           k -n "$ns" get pods -o json > "$out/pods.json"
+          jq -e '.items | length == 2 and any(.[]; .metadata.name == "lab07-echo" and .spec.nodeName == "sre-cilium-lab-worker") and any(.[]; .metadata.name == "lab07-client" and .spec.nodeName == "sre-cilium-lab-worker2")' "$out/pods.json"
           k -n "$ns" get service lab07-echo -o json > "$out/service.json"
           k -n "$ns" get endpointslices -l kubernetes.io/service-name=lab07-echo -o json > "$out/endpointslices.json"
           pod_ip="$(jq -er '.items[] | select(.metadata.name == "lab07-echo") | .status.podIP | select(type == "string" and test("^[0-9]{1,3}([.][0-9]{1,3}){3}$"))' "$out/pods.json")"
@@ -138,7 +139,7 @@ jobs:
         run: |
           set -euo pipefail
           out=/tmp/cilium-provider-state/application-baseline
-          python3 scripts/lab07_audit.py "$out" | tee /tmp/cilium-provider-state/application-baseline-audit.txt
+          python3 scripts/lab07_audit.py "$out" --require-distinct-nodes | tee /tmp/cilium-provider-state/application-baseline-audit.txt
       - name: Seal and verify application baseline
         run: |
           set -euo pipefail

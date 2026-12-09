@@ -44,7 +44,7 @@ python3 -m unittest discover -s tests -p 'test_lab07_audit.py' -v
 
 在正式三路径检查之前增加独立的有界启动检查，最多 8 次、间隔 2 秒；仅允许明确的连接失败回执（rc=7 且 HTTP 000 空正文）重试，其他异常直接失败。实际成功需退出码 0、HTTP 200 与精确正文。各次尝试的原始记录保存于 application-startup/<attempt>，不覆盖正式 application-baseline 证据；正式基线依旧只执行原有三条检查，不增加重试或降低断言。该变更不是性能或首请求可靠性验收，也不证明根因。精确候选 `eb40394` 的真实 CI 通过，历史失败根因仍未证明。
 
-## 正式基线 SHA256 封存门禁（候选）
+## 正式基线 SHA256 封存门禁（历史验收通过）
 
 独立校验器已通过 [PR #71](https://github.com/avaargsh/sre-network-lab/pull/71) 合并（`2734120`），其离线契约及默认 Kind DNS/Service CI 均成功。新门禁在正常业务基线和快照审计均成功后、归档前生成 `application-baseline/SHA256SUMS`，随后调用校验器；拒绝已存在清单或非真实目录，临时清单在目录外生成，校验失败使工作流失败，仍保留原 always 归档与清理步骤。
 
@@ -52,4 +52,8 @@ python3 -m unittest discover -s tests -p 'test_lab07_audit.py' -v
 python3 scripts/verify_lab07_integrity.py <extracted-artifact>/application-baseline
 ```
 
-范围为正式基线目录的 22 个必需文件及同目录其他已列入清单的普通文件，不含清单自身、独立启动尝试、审计文本和其他 Provider 状态。摘要输出 `application-baseline-integrity.txt` 与原始证据一起归档。只证明静止文件与清单一致，不证明真实性、采集前完整性或策略/流/实时转发；不对并发写入目录提供保证。历史归档的本地新封存不是原始采集清单验收。新候选真实 CI 待验收。
+范围为正式基线目录的 22 个必需文件及同目录其他已列入清单的普通文件，不含清单自身、独立启动尝试、审计文本和其他 Provider 状态。摘要输出 `application-baseline-integrity.txt` 与原始证据一起归档。只证明静止文件与清单一致，不证明真实性、采集前完整性或策略/流/实时转发；不对并发写入目录提供保证。历史归档的本地新封存不是原始采集清单验收。精确候选 `4334a43` 的 [真实 CI](https://github.com/avaargsh/sre-network-lab/actions/runs/48283123117) 通过正式业务、快照审计、22 文件 SHA256 校验、归档和清理，合并提交 `3b54f31`。原始 artifact 16273353053 的采集时清单已在本地独立比对，22/22 一致；不证明来源真实性。
+
+## 跨 Worker 正常业务基线（候选）
+
+保留专用一次性三节点 Kind 集群及原有 kube-proxy 模式。工作负载使用固定实验节点 hostname selector：后端在 `sre-cilium-lab-worker`，客户端在 `sre-cilium-lab-worker2`。正式请求前从已保存的 Pod 快照检查实际节点归属，不接受调度到同一节点；现有启动就绪检查、三路径 HTTP 回执、EndpointSlice 核对及 SHA256 封存不变。审计命令增加 `--require-distinct-nodes`，同节点证据返回非零退出，默认模式仍兼容历史同节点归档。新增两个 CLI 回归测试。此候选只验证不同节点部署下的正常业务，尚需真实 CI 通过，不证明具体底层路径、策略、Hubble 流关联或恢复。
