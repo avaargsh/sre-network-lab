@@ -1,5 +1,6 @@
 """Offline tests for notebook and static courseware; no Kubernetes or network."""
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -64,8 +65,37 @@ class MathCourseTest(unittest.TestCase):
                 result=subprocess.run([sys.executable,"-S","-c",code],capture_output=True,text=True,timeout=30)
                 self.assertEqual(result.returncode,0,result.stderr)
                 self.assertTrue(result.stdout.strip())
+                self.assertIn(f"MATH-STUDIO-{i:02d} PASS",result.stdout)
                 if i in expected:
                     self.assertIn(expected[i],result.stdout)
+
+    def test_real_notebook_kernels(self):
+        if os.getenv("MATH_REQUIRE_JUPYTER") != "1":
+            self.skipTest("Required by Math Studio CI, optional locally")
+        import nbformat
+        from nbclient import NotebookClient
+        self.assertEqual(len(NOTEBOOKS),18)
+        for i,path in enumerate(NOTEBOOKS,1):
+            with self.subTest(path=path.name):
+                nb=nbformat.read(path,as_version=4)
+                nbformat.validate(nb)
+                out=NotebookClient(nb,timeout=90,kernel_name="python3").execute()
+                stdout="\n".join(o["text"] for c in out.cells if c.cell_type=="code"
+                                 for o in c.outputs if o.output_type=="stream" and o.name=="stdout")
+                self.assertIn(f"MATH-STUDIO-{i:02d} PASS",stdout)
+
+    def test_slide_and_notebook_bridge(self):
+        for i,path in enumerate(NOTEBOOKS,1):
+            with self.subTest(path=path.name):
+                nb=json.loads(path.read_text())
+                md="\n".join("".join(c["source"]) for c in nb["cells"] if c["cell_type"]=="markdown")
+                slide=(COURSE/"slides"/"lessons"/(path.stem+".md")).read_text()
+                self.assertIn("## 进阶理解 ·",md)
+                self.assertIn("# 进阶理解 ·",slide)
+                title=next(line[3:] for line in md.splitlines() if line.startswith("## 进阶理解 ·"))
+                self.assertIn("# "+title,slide)
+                self.assertEqual(slide.count(f"routeAlias: lesson-{i:02d}"),1)
+                self.assertIn("参考答案",md)
 
     def test_build_and_link_download_contract(self):
         with tempfile.TemporaryDirectory() as temp:

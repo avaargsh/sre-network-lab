@@ -51,6 +51,16 @@ $$
 
 ---
 
+# 进阶理解 · 弧度、相位与旋转矩阵
+
+<div class="prompt">为什么 Python 中 sin(90) 不等于 1？</div>
+
+单位圆满足 cos²θ+sin²θ=1。列向量逆时针旋转矩阵的两行是 [cosθ,−sinθ] 与 [sinθ,cosθ]；旋转保持长度，两个旋转的合成角度相加。
+
+<!-- 参考答案：math.sin 的输入是弧度，90° 应转换为 π/2。 -->
+
+---
+
 # 动手验证 · Notebook
 
 <div class="eyebrow">LAB 05 / 先预测，再运行</div>
