@@ -44,6 +44,17 @@ setup → baseline → inject → fault → restore → verify → cleanup。
 - 保留现有脚本参数、证据路径与字段。各场景原有阶段名称可以映射到统一语义，不要求重写历史附件。
 - 新增证据字段须先定义版本及向后兼容策略；采集器与独立校验器应分离。尚未实现的能力标为 NOT_VERIFIED。
 
+## 离线元数据兼容检查
+
+```bash
+python3 scripts/verify_lab_metadata.py evidence/<RUN_ID>
+python3 -m unittest discover -s tests -p 'test_lab_metadata.py' -v
+```
+
+现有 DNS、Service 的三阶段与 Calico NetworkPolicy 的五阶段分别校验，不强制把历史策略阶段压成三阶段。校验运行目录、场景、阶段、probe_exit_code 与 probe_status 一致；缺失、无效或未支持的元数据返回 NOT_VERIFIED 和非零退出。
+
+METADATA_PASS 只代表必要元数据结构一致，不代表哈希、事件顺序、真实请求、根因或恢复证据已独立验证；仍需执行对应场景的验收步骤。该工具不连接 Kubernetes、不执行故障注入、不修改证据，也不覆盖专用 PMTU/VM 校验器。
+
 ## Hubble 证据接入验收要求（待实现）
 
 独立 Cilium 环境需记录 Kubernetes、内核、Cilium、Hubble CLI/Relay 版本与实际 Service proxy 模式。使用实验范围内的合成请求和限定观测窗口，不采集生产流量。
