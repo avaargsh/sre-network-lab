@@ -25,11 +25,11 @@ class LabMetadataTests(unittest.TestCase):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(value), encoding="utf-8")
 
-    def phase(self, phase, **overrides):
-        record = dict(run_id="demo", scenario=self.scenario, phase=phase,
+    def phase(self, directory, **overrides):
+        record = dict(run_id="demo", scenario=self.scenario, phase=directory,
                       probe_exit_code=0, probe_status="PASS")
         record.update(overrides)
-        self.write(phase + "/phase-status.json", record)
+        self.write(directory + "/phase-status.json", record)
 
     def verify(self, success):
         result = subprocess.run([sys.executable, str(SCRIPT), str(self.root)],
