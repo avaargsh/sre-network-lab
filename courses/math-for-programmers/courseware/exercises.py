@@ -278,6 +278,89 @@ EXERCISES.update({
     ),
 })
 
+EXERCISES.update({
+    ("ai-infra",8):make(
+        "TP 行切分归约与偏置",
+        "实现 row_parallel(partials, bias)。partials 是至少一个 rank 的等长输出部分和向量，bias 为同长度向量。逐元素归约全部部分和并只加一次 bias，返回新列表。",
+        "对每个输出位置求跨 rank 的和，最后加偏置。不能让每个分片都加完整 bias。",
+        "row_parallel",
+        "def row_parallel(partials, bias):\n    # TODO: 归约部分和并加入偏置\n    raise NotImplementedError\n",
+        "def row_parallel(partials, bias):\n    return [sum(row[i] for row in partials)+b for i,b in enumerate(bias)]\n",
+        "def row_parallel(partials, bias):\n    return [sum(row[i]+b for row in partials) for i,b in enumerate(bias)]\n",
+        [("原课首分量",([[5],[25]],[1]),[31]),
+         ("两列输出",([[2,3],[4,5]],[1,-1]),[7,7]),
+         ("单 rank",([[1,2]],[3,4]),[4,6]),
+         ("三个 rank",([[1,2],[3,4],[-1,-2]],[2,0]),[5,4]),
+         ("零偏置",([[1,-1],[-1,2]],[0,0]),[0,1])]
+    ),
+    ("ai-infra",9):make(
+        "PP 理想前向气泡率",
+        "实现 pipeline_bubble(stages, microbatches)。两个参数均为正整数，每个 stage 每个 microbatch 使用一个时隙，通信开销为零，仅考虑前向。返回空闲 stage-slot 占全部 stage-slot 的比例。",
+        "总时长 P+M-1，总容量 P*T，有效工作 P*M。",
+        "pipeline_bubble",
+        "def pipeline_bubble(stages, microbatches):\n    # TODO: 计算流水线气泡率\n    raise NotImplementedError\n",
+        "def pipeline_bubble(stages, microbatches):\n    return (stages-1)/(stages+microbatches-1)\n",
+        "def pipeline_bubble(stages, microbatches):\n    return (stages-1)/microbatches\n",
+        [("原课程", (4,8),3/11),("更多 microbatch",(4,32),3/35),
+         ("单 stage",(1,8),0.0),("单 microbatch",(4,1),0.75),
+         ("双 stage",(2,2),1/3)]
+    ),
+    ("ai-infra",10):make(
+        "ZeRO 理想持久状态账本",
+        "实现 zero_bytes(params, ranks, stage)。params 为非负整数，ranks 为正整数，stage 为 0..3。BF16 权重与梯度各2 B/参数，优化器及 master 共12 B/参数；按 ZeRO 阶段理想均分，返回每 rank 持久字节数，不计激活和临时 gather。",
+        "阶段1只分片12 B状态，阶段2再分片梯度，阶段3再分片权重。使用普通除法表达理想均分。",
+        "zero_bytes",
+        "def zero_bytes(params, ranks, stage):\n    # TODO: 分项理想持久预算\n    raise NotImplementedError\n",
+        "def zero_bytes(params, ranks, stage):\n    replicated=(16,4,2,0)[stage]\n    return params*(replicated+(16-replicated)/ranks)\n",
+        "def zero_bytes(params, ranks, stage):\n    return 16*params/ranks if stage else 16*params\n",
+        [("ZeRO-0",(8000000000,8,0),128000000000.0),
+         ("ZeRO-1",(8000000000,8,1),44000000000.0),
+         ("ZeRO-2",(8000000000,8,2),30000000000.0),
+         ("ZeRO-3",(8000000000,8,3),16000000000.0),
+         ("单 rank 无收益",(100,1,3),1600.0)]
+    ),
+    ("ai-infra",11):make(
+        "Ring AllReduce 每 rank 发送量",
+        "实现 ring_send_bytes(ranks, payload)。ranks 为正整数，payload 为非负整数且可整除 ranks；单向逻辑环采用等长 chunk。返回 ReduceScatter 与 AllGather 合计每 rank 发送的字节数（不含接收）。",
+        "每阶段 ranks-1 轮，每轮发送 payload/ranks 字节；两阶段相加。",
+        "ring_send_bytes",
+        "def ring_send_bytes(ranks, payload):\n    # TODO: 两阶段通信量\n    raise NotImplementedError\n",
+        "def ring_send_bytes(ranks, payload):\n    return 2*(ranks-1)*(payload//ranks)\n",
+        "def ring_send_bytes(ranks, payload):\n    return (ranks-1)*(payload//ranks)\n",
+        [("原课字节数",(8,1024),1792),("双 rank",(2,128),128),
+         ("单 rank",(1,512),0),("零 payload",(4,0),0),
+         ("三 rank",(3,90),120)]
+    ),
+    ("ai-infra",14):make(
+        "兼容命名空间内最长 Token 前缀",
+        "实现 prefix_hit(query, namespace, entries)。query 是 token ID 列表，namespace 为 (tenant,model,adapter) 三元组；entries 为 (命名空间, token 列表) 的列表。只比较相同命名空间，返回从首 token 开始的最长共同前缀长度；空或不匹配返回0。",
+        "逐条检查兼容身份，按序比较 token，首次不同立即停止，再取各候选长度最大值。",
+        "prefix_hit",
+        "def prefix_hit(query, namespace, entries):\n    # TODO: 匹配命名空间与最长公共前缀\n    raise NotImplementedError\n",
+        "def prefix_hit(query, namespace, entries):\n    best=0\n    for ns,tokens in entries:\n        if ns!=namespace:\n            continue\n        count=0\n        for a,b in zip(query,tokens):\n            if a!=b:\n                break\n            count+=1\n        best=max(best,count)\n    return best\n",
+        "def prefix_hit(query, namespace, entries):\n    return max((sum(a==b for a,b in zip(query,tokens)) for ns,tokens in entries),default=0)\n",
+        [("最长分支",([1,2,8,9],("a","m","x"),[(("a","m","x"),[1,2,3,4]),(("a","m","x"),[1,2,8])]),3),
+         ("后缀不能命中",([9,2,3,4],("a","m","x"),[(("a","m","x"),[1,2,3,4])]),0),
+         ("不兼容身份",([1,2],("a","m","x"),[(("b","m","x"),[1,2]),(("a","m","y"),[1,2])]),0),
+         ("查询较短",([1],("a","m","x"),[(("a","m","x"),[1,2])]),1),
+         ("空缓存",([1],("a","m","x"),[]),0)]
+    ),
+    ("ai-infra",18):make(
+        "推理 FIFO 队首接纳",
+        "实现 admit_head(queue, free_blocks, free_slots)。queue 为 FIFO 请求列表，每项 (id,prompt,generation,hit)，token 数均为非负整数且 hit<=prompt；块长4。只检查队首；若有空闲槽位且私有块预算足够，返回 (id,需要私有块数)，否则返回 None。输入空闲块已扣除常驻共享块，不修改队列。",
+        "只检查 queue[0]，私有 token 数为 prompt+generation-hit，向上取整。队首阻塞时不能绕行。",
+        "admit_head",
+        "def admit_head(queue, free_blocks, free_slots):\n    # TODO: FIFO 与容量门禁\n    raise NotImplementedError\n",
+        "def admit_head(queue, free_blocks, free_slots):\n    if not queue or free_slots<=0:\n        return None\n    rid,prompt,generation,hit=queue[0]\n    need=(prompt+generation-hit+3)//4\n    return (rid,need) if need<=free_blocks else None\n",
+        "def admit_head(queue, free_blocks, free_slots):\n    if free_slots<=0:\n        return None\n    for rid,prompt,generation,hit in queue:\n        need=(prompt+generation-hit+3)//4\n        if need<=free_blocks:\n            return rid,need\n    return None\n",
+        [("共享前缀",([("A",8,4,4)],4,2),("A",2)),
+         ("队首阻塞不绕行",([("C",8,2,0),("D",4,1,4)],1,2),None),
+         ("无活跃槽位",([("A",8,4,4)],4,0),None),
+         ("不足一块向上取整",([("D",4,1,4)],1,1),("D",1)),
+         ("空队列",([],4,2),None)]
+    ),
+})
+
 def get_exercise(course,number):
     return EXERCISES.get((course,number))
 

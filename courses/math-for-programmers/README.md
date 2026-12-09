@@ -274,3 +274,5 @@ Core AI 授课版：共享 core_ai_guides.json 自动生成独立的逐步推导
 第三批兼容修复：原始 PyTorch Notebook 仍为本地执行（课程清单保留 77 个 browser、11 个 local）；若该课有独立标准库编程练习，则额外显示仅自测编辑器，默认进入判题模式，不提供完整 PyTorch 示例在线运行。原始 Notebook 下载内容不变。真实浏览器判题验收与 Notebook 运行环境验收分别记录。
 
 在线编程第四批：Post-Training 01 SFT 下一 token 标签、04 均匀 INT4 打包、05 Bradley–Terry 成对偏好概率、06 DPO 稳定损失、08 PPO 有符号裁剪、09 GRPO 组内优势。累计 18/24 核心实验、90 组公开测试；Post-Training 八个核心推导均有独立自测。Reward Model 与 DPO 的原始 PyTorch Notebook 仍只在本地执行；均匀 INT4 不代表 NF4，GRPO 优势不代表策略训练。验收以当前候选 CI 为准。
+
+在线编程第五批：AI Infra 08 TP 行分片归约与 bias、09 PP 前向气泡率、10 ZeRO 理想持久状态账本、11 Ring AllReduce 发送量、14 兼容命名空间内最长 token 前缀、18 FIFO 队首容量接纳。累计 24/24 核心推导均有独立编程练习、120 组公开确定性测试，注册表与核心推导清单逐项匹配。所有分布式/推理算例为简化教学模型，不代表 NCCL、真实 GPU、生产调度或实际隔离验收；实际通过状态以候选 CI 为准。
