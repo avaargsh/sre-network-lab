@@ -18,7 +18,7 @@ def digest(path):
     return checksum.hexdigest()
 
 
-def verify(phase):
+def verify(phase, required=REQUIRED):
     if phase.is_symlink() or not phase.is_dir():
         raise ValueError('expected a real phase directory')
     files = {}
@@ -29,7 +29,7 @@ def verify(phase):
     if 'SHA256SUMS' not in files:
         raise ValueError('missing SHA256SUMS')
     manifest = files.pop('SHA256SUMS')
-    if not REQUIRED <= files.keys():
+    if not required <= files.keys():
         raise ValueError('missing required collector files')
     entries = {}
     with manifest.open(encoding='ascii') as stream:
