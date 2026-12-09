@@ -50,6 +50,27 @@ jobs:
           timeout 30s kubectl --context kind-sre-cilium-lab -n kube-system exec daemonset/cilium -c cilium-agent -- hubble status --server unix:///var/run/cilium/hubble.sock --timeout 5s --request-timeout 5s -o json > /tmp/cilium-provider-state/hubble-local-status.json
           jq -e 'type == "object" and (.version | type == "string" and length > 0)' /tmp/cilium-provider-state/hubble-local-status.json
           echo 'HUBBLE_LOCAL_HEALTH_ONLY: Relay path, flow correlation, policy and recovery NOT_VERIFIED'
+      - name: Check Hubble Relay aggregate health
+        run: |
+          set -euo pipefail
+          test "$(kubectl config current-context)" = kind-sre-cilium-lab
+          k() { kubectl --context kind-sre-cilium-lab "$@"; }
+          mkdir -p /tmp/cilium-provider-state
+          k -n kube-system get pods -l k8s-app=cilium -o json > /tmp/cilium-provider-state/relay-agent-inventory.json
+          jq -e '.items | length == 3 and ([.[].spec.nodeName] | unique | length == 3) and all(.[]; .metadata.deletionTimestamp == null and .status.phase == "Running" and any(.status.conditions[]?; .type == "Ready" and .status == "True"))' /tmp/cilium-provider-state/relay-agent-inventory.json
+          # Cilium agents use host networking; their resolver need not use cluster DNS.
+          # Scope this health RPC to the API-reported IPv4 Service VIP, not DNS.
+          k -n kube-system get service hubble-relay -o json > /tmp/cilium-provider-state/relay-service.json
+          relay_ip="$(jq -er '.spec | select(.type == "ClusterIP" and any(.ports[]; .port == 80 and .protocol == "TCP")) | .clusterIP | select(type == "string" and test("^[0-9]{1,3}([.][0-9]{1,3}){3}$"))' /tmp/cilium-provider-state/relay-service.json)"
+          for attempt in $(seq 1 12); do
+            if timeout 20s kubectl --context kind-sre-cilium-lab -n kube-system exec daemonset/cilium -c cilium-agent -- hubble status --server "$relay_ip:80" --timeout 5s --request-timeout 5s -o json > /tmp/cilium-provider-state/hubble-relay-status.json &&
+              jq -e 'type == "object" and (.version | type == "string" and length > 0) and .num_connected_nodes == 3 and .num_unavailable_nodes == 0' /tmp/cilium-provider-state/hubble-relay-status.json; then
+              echo 'HUBBLE_RELAY_AGGREGATE_HEALTH_ONLY: per-peer identity, flow correlation, policy and recovery NOT_VERIFIED'
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1
       - name: Collect provider state
         if: always()
         run: |
