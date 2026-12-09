@@ -10,6 +10,10 @@ on:
       - 'tests/test_lab07_receipts.py'
       - 'scripts/lab07_audit.py'
       - 'tests/test_lab07_audit.py'
+      - 'scripts/verify_lab_integrity.py'
+      - 'scripts/verify_lab07_integrity.py'
+      - 'tests/test_lab_integrity.py'
+      - 'tests/test_lab07_integrity.py'
       - 'tests/test_lab07_baseline.py'
   workflow_dispatch:
 
@@ -135,6 +139,20 @@ jobs:
           set -euo pipefail
           out=/tmp/cilium-provider-state/application-baseline
           python3 scripts/lab07_audit.py "$out" | tee /tmp/cilium-provider-state/application-baseline-audit.txt
+      - name: Seal and verify application baseline
+        run: |
+          set -euo pipefail
+          root=/tmp/cilium-provider-state
+          out="$root/application-baseline"
+          if [[ ! -d "$out" || -L "$out" || -e "$out/SHA256SUMS" || -L "$out/SHA256SUMS" ]]; then
+            echo "NOT_VERIFIED: invalid or already sealed baseline directory" >&2
+            exit 1
+          fi
+          manifest=$(mktemp "$root/.baseline-sha256.XXXXXX")
+          trap 'rm -f -- "$manifest"' EXIT
+          (cd "$out" && find . -maxdepth 1 -type f ! -name SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum) > "$manifest"
+          mv -- "$manifest" "$out/SHA256SUMS"
+          python3 scripts/verify_lab07_integrity.py "$out" | tee "$root/application-baseline-integrity.txt"
       - name: Collect provider state
         if: always()
         run: |
