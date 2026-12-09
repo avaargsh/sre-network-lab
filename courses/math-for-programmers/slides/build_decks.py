@@ -28,7 +28,7 @@ def prepare_entry(slug, source, lessons):
         raise ValueError(f"invalid slide aliases: {slug}")
     if source.count("\n---\n\n# 课程地图")<1:
         raise ValueError(f"missing course map: {slug}")
-    generated=source.replace("---\n","---\nrouterMode: hash\n",1)
+    generated=source.replace("---\n","---\nrouterMode: hash\nwakeLock: false\n",1)
     generated=generated.replace("\n---\n\n# 课程地图","\n---\nrouteAlias: contents\n---\n\n# 课程地图",1)
     # Add a static return link on the cover, leaving the authored teaching notes intact.
     cover=generated.index("\n---\nrouteAlias: contents")
