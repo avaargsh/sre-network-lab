@@ -4,7 +4,7 @@
 
 `lab07_baseline.assess(record)` 接受 JSON 对象：`schema_version: 1`、`scenario: cilium-policy`、`phase: baseline`、`probes`。三个 probe 分别使用 `path: pod-ip / cluster-ip / service-dns`，每条需要整数 `exit_code: 0`、整数 `http_status: 200`、完全相等的 `body: sre-lab07-ok`。三个 path 各出现一次；缺失、重复、非预期路径、类型错误或请求结果不符合契约，均为 `NOT_VERIFIED`。调用方负责从合成服务真实采集结果，不能用预置值替代采集。
 
-成功仅返回 `BASELINE_RECEIPTS_CONSISTENT`；不验证目标地址、客户端与后端身份、请求时序、证据哈希、真实性或 Hubble 关联。采集器已保存目标地址、Pod/Service/EndpointSlice 快照和请求起止时间；独立身份及时间顺序的静态审计已合并，哈希与实时关联仍未实现。
+成功仅返回 `BASELINE_RECEIPTS_CONSISTENT`；不验证目标地址、客户端与后端身份、请求时序、证据哈希、真实性或 Hubble 关联。采集器已保存目标地址、Pod/Service/EndpointSlice 快照和请求起止时间；独立身份及时间顺序的静态审计已合并，独立哈希校验器已合并，真实 CI 封存接入为候选，实时关联仍未实现。
 
 离线函数不连接集群、不修改资源、不执行网络请求。专项回归：
 
@@ -34,12 +34,22 @@ python3 -m unittest discover -s tests -p 'test_lab07_audit.py' -v
 
 本地专项测试 12/12 通过，并针对 GitHub Actions 48247563735 的原始 ZIP 归档（artifact 16258225529）独立复验通过，结果为 SAME_NODE_SNAPSHOT。真实归档仅在本地读取，未提交原始数据到仓库。精确候选 `9f15bce` 的[离线契约 CI](https://github.com/avaargsh/sre-network-lab/actions/runs/48249215216) 共运行 310 项，303 通过、7 跳过；12 项审计测试全部通过。普通 Kind DNS/Service CI 亦通过，已合并 `cada83b`。
 
-## 真实 CI 审计门禁（候选）
+## 真实 CI 审计门禁（历史验收通过）
 
-在现有一次性 Cilium Kind 工作流生成业务回执后，新增独立离线快照审计步骤。审计退出非零即令工作流失败；输出写入 `application-baseline-audit.txt`，与现有原始证据一起归档，原有 always 归档与清理步骤不变。审计脚本及相关测试变更触发该工作流。该接入需要新候选真实 CI 验收，不以历史归档复验代替。仍不证明跨节点转发、真实性、哈希完整性、策略、流关联或恢复。
+在现有一次性 Cilium Kind 工作流生成业务回执后，新增独立离线快照审计步骤。审计退出非零即令工作流失败；输出写入 `application-baseline-audit.txt`，与现有原始证据一起归档，原有 always 归档与清理步骤不变。审计脚本及相关测试变更触发该工作流。精确候选 `eb40394` 的 [真实 Cilium CI](https://github.com/avaargsh/sre-network-lab/actions/runs/48250883233) 已通过正式三路径、独立审计（SAME_NODE_SNAPSHOT）、归档及清理；合并提交 `2480b6b`。仍不证明跨节点转发、真实性、哈希完整性、策略、流关联或恢复。
 
-### Service 启动就绪与正式基线分离（候选）
+### Service 启动就绪与正式基线分离（已合并）
 
 首次审计门禁候选 `5e9741e` 的 [真实 CI](https://github.com/avaargsh/sre-network-lab/actions/runs/48250031361) 在正式业务基线失败：PodIP、Service DNS 返回 200，但 ClusterIP 连接失败（curl 7/HTTP 000）；审计步骤未运行，归档与清理成功。原始归档 16257603930 中 EndpointSlice 已 Ready，两个 Pod 位于同一 Worker，三次请求发生在同一秒。现象与 Service 数据面启动收敛延迟相容，但不能确认根因。
 
-在正式三路径检查之前增加独立的有界启动检查，最多 8 次、间隔 2 秒；仅允许明确的连接失败回执（rc=7 且 HTTP 000 空正文）重试，其他异常直接失败。实际成功需退出码 0、HTTP 200 与精确正文。各次尝试的原始记录保存于 application-startup/<attempt>，不覆盖正式 application-baseline 证据；正式基线依旧只执行原有三条检查，不增加重试或降低断言。该变更不是性能或首请求可靠性验收，也不证明根因。新候选真实 CI 待验收。
+在正式三路径检查之前增加独立的有界启动检查，最多 8 次、间隔 2 秒；仅允许明确的连接失败回执（rc=7 且 HTTP 000 空正文）重试，其他异常直接失败。实际成功需退出码 0、HTTP 200 与精确正文。各次尝试的原始记录保存于 application-startup/<attempt>，不覆盖正式 application-baseline 证据；正式基线依旧只执行原有三条检查，不增加重试或降低断言。该变更不是性能或首请求可靠性验收，也不证明根因。精确候选 `eb40394` 的真实 CI 通过，历史失败根因仍未证明。
+
+## 正式基线 SHA256 封存门禁（候选）
+
+独立校验器已通过 [PR #71](https://github.com/avaargsh/sre-network-lab/pull/71) 合并（`2734120`），其离线契约及默认 Kind DNS/Service CI 均成功。新门禁在正常业务基线和快照审计均成功后、归档前生成 `application-baseline/SHA256SUMS`，随后调用校验器；拒绝已存在清单或非真实目录，临时清单在目录外生成，校验失败使工作流失败，仍保留原 always 归档与清理步骤。
+
+```bash
+python3 scripts/verify_lab07_integrity.py <extracted-artifact>/application-baseline
+```
+
+范围为正式基线目录的 22 个必需文件及同目录其他已列入清单的普通文件，不含清单自身、独立启动尝试、审计文本和其他 Provider 状态。摘要输出 `application-baseline-integrity.txt` 与原始证据一起归档。只证明静止文件与清单一致，不证明真实性、采集前完整性或策略/流/实时转发；不对并发写入目录提供保证。历史归档的本地新封存不是原始采集清单验收。新候选真实 CI 待验收。
