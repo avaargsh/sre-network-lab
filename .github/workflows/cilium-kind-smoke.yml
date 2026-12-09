@@ -42,6 +42,14 @@ jobs:
           k -n kube-system get configmap cilium-config -o json | jq -e '.data["enable-hubble"] == "true" and .data["kube-proxy-replacement"] == "false"'
           k -n kube-system get endpointslices -l kubernetes.io/service-name=hubble-relay -o json | jq -e 'any(.items[].endpoints[]; .conditions.ready == true)'
           echo 'PROVIDER_READY_ONLY: flow, policy, Service behavior and recovery NOT_VERIFIED'
+      - name: Check local Hubble Observer health
+        run: |
+          set -euo pipefail
+          test "$(kubectl config current-context)" = kind-sre-cilium-lab
+          mkdir -p /tmp/cilium-provider-state
+          timeout 30s kubectl --context kind-sre-cilium-lab -n kube-system exec daemonset/cilium -c cilium-agent -- hubble status --server unix:///var/run/cilium/hubble.sock --timeout 5s --request-timeout 5s -o json > /tmp/cilium-provider-state/hubble-local-status.json
+          jq -e 'type == "object" and (.version | type == "string" and length > 0)' /tmp/cilium-provider-state/hubble-local-status.json
+          echo 'HUBBLE_LOCAL_HEALTH_ONLY: Relay path, flow correlation, policy and recovery NOT_VERIFIED'
       - name: Collect provider state
         if: always()
         run: |
