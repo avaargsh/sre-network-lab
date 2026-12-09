@@ -19,7 +19,8 @@ def main():
         try:
             with sync_playwright() as p:
                 browser=p.chromium.launch()
-                page=browser.new_page(accept_downloads=True,viewport={"width":1280,"height":900})
+                context=browser.new_context(accept_downloads=True,viewport={"width":1280,"height":900})
+                page=context.new_page()
                 errors=[];external=[]
                 page.on("pageerror",lambda e:errors.append(str(e)))
                 page.on("request",lambda r:external.append(r.url) if not r.url.startswith((origin+"/","blob:","data:")) else None)
@@ -51,7 +52,9 @@ def main():
                     expect(output).to_contain_text("通过 0/5")
                     expect(record).to_contain_text("尝试 1 次 · 通过 0 次")
                     if index==0:
-                        dashboard=page.context.new_page()
+                        dashboard=context.new_page()
+                        dashboard.on("pageerror",lambda e:errors.append(str(e)))
+                        dashboard.on("request",lambda r:external.append(r.url) if not r.url.startswith((origin+"/","blob:","data:")) else None)
                         dashboard.goto(f"{origin}/practice.html")
                         expect(dashboard.locator("[data-mastery-summary]")).to_contain_text("已练习 1 题")
                         expect(dashboard.locator("[data-review-list] a")).to_have_count(1)
