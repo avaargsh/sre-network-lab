@@ -270,3 +270,5 @@ Core AI 授课版：共享 core_ai_guides.json 自动生成独立的逐步推导
 在线编程第二批：AI Infra 第 04 讲 Roofline 理论上界、第 06 讲单 Rank Adam 显存预算、第 13 讲 Paged KV 接纳。沿用每题五组公开自测；合计六个核心实验（24 个核心推导中的 6 个）。这些练习采用标准库与合成输入，不代表真实 GPU 性能或显存分配。浏览器回归按练习注册表逐题检查未完成、典型错误、参考实现、下载和模式草稿，结果以当前提交 CI 为准。
 
 在线编程第三批：Deep Learning 13 因果注意力、14 Pre-Norm 首 token 残差，LLM Studio 02 BPE 非重叠合并、05 RoPE 二维点积、10 KV Cache 与矩形掩码，Post-Training 03 rank-1 LoRA 前向。累计十二个核心实验、六十组公开测试，实际浏览器通过状态以当前候选 CI 为准。全部练习为确定性教学模型，不表示完整模型训练或生产推理性能。
+
+第三批兼容修复：原始 PyTorch Notebook 仍为本地执行（课程清单保留 77 个 browser、11 个 local）；若该课有独立标准库编程练习，则额外显示仅自测编辑器，默认进入判题模式，不提供完整 PyTorch 示例在线运行。原始 Notebook 下载内容不变。真实浏览器判题验收与 Notebook 运行环境验收分别记录。
