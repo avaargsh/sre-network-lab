@@ -12,12 +12,12 @@ NOTEBOOKS = sorted((COURSE / "notebooks").glob("*.ipynb"))
 
 class AIInfraCourseTest(unittest.TestCase):
     def test_course_manifest(self):
-        self.assertEqual(len(NOTEBOOKS), 8)
+        self.assertEqual(len(NOTEBOOKS), 18)
         index = (ROOT / "courses/README.md").read_text(encoding="utf-8")
         readme = (COURSE / "README.md").read_text(encoding="utf-8")
         slides = (COURSE / "slides/slides.md").read_text(encoding="utf-8")
         self.assertIn("(ai-infra/README.md)", index)
-        self.assertIn("78 讲", index)
+        self.assertIn("88 讲", index)
         self.assertIn("courses/ai-infra/README.md", (ROOT / "README.md").read_text(encoding="utf-8"))
         for i, p in enumerate(NOTEBOOKS, 1):
             with self.subTest(notebook=p.name):
@@ -36,9 +36,10 @@ class AIInfraCourseTest(unittest.TestCase):
                         self.assertIsNone(c["execution_count"])
                         compile("".join(c["source"]), str(p), "exec")
         self.assertTrue((COURSE / "labs/ddp_cpu.py").is_file())
+        self.assertTrue((COURSE / "labs/collectives_cpu.py").is_file())
 
     def test_stdlib_labs(self):
-        self.assertEqual(len(NOTEBOOKS), 8)
+        self.assertEqual(len(NOTEBOOKS), 18)
         for i, p in enumerate(NOTEBOOKS, 1):
             with self.subTest(notebook=p.name):
                 nb = json.loads(p.read_text(encoding="utf-8"))
@@ -52,7 +53,7 @@ class AIInfraCourseTest(unittest.TestCase):
             self.skipTest("Kernel execution required in dedicated CI; opt-in locally")
         import nbformat
         from nbclient import NotebookClient
-        self.assertEqual(len(NOTEBOOKS), 8)
+        self.assertEqual(len(NOTEBOOKS), 18)
         for i, p in enumerate(NOTEBOOKS, 1):
             with self.subTest(notebook=p.name):
                 nb = nbformat.read(p, as_version=4)

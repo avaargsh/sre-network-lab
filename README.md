@@ -40,7 +40,7 @@ Kubernetes 网络故障诊断与**证据化排查实验室**，面向 SRE / 平�
 
 ## AI 基础设施 · AI Infra Studio
 
-[第一阶段 8 讲课程导航、Jupyter Notebook 和 Slidev 授课版](courses/ai-infra/README.md)：GPU SIMT、CUDA 索引、访存、Roofline、数值格式、训练显存、DDP 与 TP；配套真实 CPU Gloo 教学实验入口，GPU 验收独立。
+[18 讲课程导航、Jupyter Notebook 和 Slidev 授课版](courses/ai-infra/README.md)：GPU SIMT、CUDA 索引、访存、Roofline、训练显存、DDP/TP/PP、ZeRO/FSDP、通信、vLLM/SGLang、GPU 资源治理及发布门禁；配套真实 CPU Gloo 实验，GPU 和集群验收独立。
 
 [统一课程学习路线（数学 → 人工智能 → 深度学习 → 大语言模型 → 后训练 → AI Infra）](courses/README.md)。
 
