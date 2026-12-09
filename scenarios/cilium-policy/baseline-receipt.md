@@ -11,3 +11,7 @@
 ```bash
 python3 -m unittest discover -s tests -p 'test_lab07_baseline.py' -v
 ```
+
+## 一次性 Kind CI 接入（候选）
+
+Cilium Kind provider smoke 在现有 Relay 检查后创建专用 `sre-lab07-baseline` 命名空间和两个合成业务 Pod，以及内部 ClusterIP Service。仅在该工作流创建的一次性集群运行；不复用既有命名空间，不执行故障注入或真实流采集。保留实际 Pod/Service/EndpointSlice 快照、三条请求目标、开始结束时间、原始 stdout/stderr 与命令退出码。`scripts/lab07_receipts.py` 从保存的 stdout 尾部解析 HTTP 状态，最多去掉一个 http-echo 正文末尾换行，再调用既有回执契约；缺失或异常返回 NOT_VERIFIED 和非零退出。产物随原工作流状态归档，集群仍由原清理步骤处理。首次真实 CI 通过前为候选，不证明跨节点、策略、Hubble 关联或恢复。
