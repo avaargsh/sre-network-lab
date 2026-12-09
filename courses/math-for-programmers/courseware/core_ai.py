@@ -57,6 +57,8 @@ def lab(g):
         controls=control("每组权重数",1,7,1,7)+control("第6项 1.4 的离群值倍率",0,5,1,1)+'<label><input type="checkbox"> 全零权重边界</label>'
     elif kind=="reward":
         controls=control("正确性权重", -2,4,1,2)+control("长度权重",-2,2,1,0)+control("共同 bias",-5,5,1,0)
+    elif kind=="reinforce":
+        controls=control("策略参数 theta",-3,3,.1,.7)+control("动作无关基线 b",-.5,1.5,.1,0)
     elif kind=="grpo":
         controls=''.join(control(f"回答 {i+1} 奖励",0,1,.1,v) for i,v in enumerate([1,0,1,0]))
     return f'<div class="math-lab" data-core-ai="{kind}"><p>先预测变化，再调整参数。{H(g.get("model_note","默认设置与原 Notebook 数值一致。"))}</p><div data-ai-controls hidden>{controls}<button type="button" data-ai-reset>重置</button></div><div class="ai-visual" data-ai-visual></div><p data-ai-result aria-live="polite">启用 JavaScript 查看交互计算，或运行原 Notebook。</p><p class="muted">{H(g["boundary"])}</p></div>'

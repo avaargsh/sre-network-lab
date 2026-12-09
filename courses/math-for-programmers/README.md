@@ -260,3 +260,5 @@ Post-Training 第01讲新增 Chat Template 因果位移、助手正文/EOS 掩�
 Post-Training 第04讲新增分组均匀 INT4、最近偶数舍入、nibble 字节打包、离群值、全零边界、反量化误差和 scale 账本。84 组设置对照原 Notebook quantize/dequantize；保留在线 Python 与下载。仅为 INT4 教学，不是 NF4、double quantization 或真实 QLoRA GPU 训练。
 
 Post-Training 第05讲新增 Bradley–Terry 奖励模型权重、共同 bias、成对概率与 NLL、训练/长度反转留出排序交互。385组设置对照原 Notebook 的六对特征和独立 Python 概率，原本地 PyTorch CPU AdamW 训练不变。手动权重不是训练结果，网页不执行真实模型训练。
+
+Post-Training 第 07 讲新增 REINFORCE 双动作梯度估计与动作无关 baseline 的解析期望、方差及反例。1281 组参数与独立 Python 两点分布参考对照，保留原 Notebook 的有限差分与 Monte Carlo 在线实验。网页不执行实际 LLM rollout 或参数更新。
