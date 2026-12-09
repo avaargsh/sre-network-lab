@@ -4,6 +4,7 @@ Generated entries live in disposable workspaces. Original decks are never edited
 The original Math Studio paths and standalone Math-only ZIP remain supported.
 """
 import argparse
+from html import escape
 import json
 import re
 import shutil
@@ -42,7 +43,7 @@ def prepare_entry(slug, source, lessons):
         token=chr(96)+"notebooks/"+row["notebook"]+chr(96)
         if generated.count(token)!=1:
             raise ValueError(f"expected one canonical notebook reference: {row['notebook']}")
-        link=f'[下载 Notebook](/{row["download"]}) · [阅读与运行实验](/{row["page"]}#practice)'
+        link=f'<a href="/{escape(row["download"],quote=True)}" download>下载 Notebook</a> · <a href="/{escape(row["page"],quote=True)}#practice">阅读与运行实验</a>'
         generated=generated.replace(token,link)
     return generated,headings
 
