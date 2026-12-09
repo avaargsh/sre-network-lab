@@ -232,3 +232,5 @@ npm run deploy:site
 LLM Studio 第 02、05 讲新增 BPE 合并历史与 UTF-8 字节 ID、RoPE 二维旋转图及四维相对点积。固定训练语料、合并平局规则、相邻配对和频率均与原 Notebook 对齐；BPE 字节片段按十六进制显示，非逐 token UTF-8 解码。交互模型不代替生产 tokenizer 或模型长上下文验证。
 
 LLM Studio 第 10 讲新增 KV payload 与矩形因果掩码账本；Post-Training 第 03 讲新增 LoRA 参数量与二维矩阵前向/合并对照。两课保留原本地 PyTorch Notebook，不开放标准库在线编辑器。网页只解释固定教学模型，不训练 LoRA，也不测量真实 GPU cache 性能。默认 KV payload 和 LoRA 参数量与原 Notebook 维度一致；二维 LoRA 数值用独立 Python Fraction 参考验收。
+
+Post-Training 第 06、08 讲新增 DPO 相对冻结参考的单 token 概率与稳定 loss 计算，以及 PPO 有符号裁剪曲线和两步 GAE。DPO 保留原本地 PyTorch 训练；PPO 保留标准库在线 Notebook。A 滑块与 GAE 算例独立，避免误把手动参数当作训练输出；网页不执行梯度更新或承诺 KL 约束。验收使用独立 Python DPO 参考、原 PPO Notebook 函数对照及真实 Chromium。
