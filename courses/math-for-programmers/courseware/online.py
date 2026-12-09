@@ -35,16 +35,24 @@ def core_source(lesson):
         blocks.append("# 浏览器绘图：可修改参数并重新运行\n"+PLOTS[lesson["number"]])
     return "\n\n".join(blocks)+"\n"
 
-def lab(lesson,source=None):
-    if source is None:
+def lab(lesson,source=None,practice_only=False):
+    exercise=get_exercise(lesson.get('course','math-for-programmers'),lesson['number'])
+    if practice_only:
+        if exercise is None:
+            raise ValueError("standalone practice requires an exercise")
+        source=exercise["starter"]
+    elif source is None:
         source=core_source(lesson)
     course=H(lesson.get('course','math-for-programmers'),quote=True)
-    practice=practice_controls(get_exercise(lesson.get('course','math-for-programmers'),lesson['number']))
+    practice=practice_controls(exercise,practice_only)
+    intro="仅标准库编程自测；不执行原始 PyTorch Notebook。" if practice_only else "编辑整讲核心 Python 实验后运行；每次使用新的 Python 解释器环境（浏览器 Web Worker），不依赖上次变量。"
+    run_label="运行自测" if practice_only else "运行 Python"
+    reset_label="还原填空" if practice_only else "还原示例"
     return f'''<div class="online-python" data-online-python data-lesson-number="{lesson["number"]}" data-course-id="{course}">
-<p>编辑整讲核心 Python 实验后运行；每次使用新的 Python 解释器环境（浏览器 Web Worker），不依赖上次变量。</p>
+<p>{intro}</p>
 <p class="muted">首次运行需加载本站 Python/Wasm 静态资源。仅支持教学用标准库与 show_plot；可选 Matplotlib 单元保留在 Notebook。不要输入密码或运行来源不明的代码。</p>
 {practice}<label class="editor-label">Python 代码<textarea spellcheck="false" autocapitalize="off" autocomplete="off" data-python-editor rows="16" aria-label="Python 实验代码">{H(source)}</textarea></label>
-<div class="python-actions"><button class="primary" type="button" data-python-run disabled>运行 Python</button><button class="secondary" type="button" data-python-stop disabled>停止</button><button class="secondary" type="button" data-python-reset>还原示例</button><button class="secondary" type="button" data-python-download>下载当前代码 .py</button></div>
+<div class="python-actions"><button class="primary" type="button" data-python-run disabled>{run_label}</button><button class="secondary" type="button" data-python-stop disabled>停止</button><button class="secondary" type="button" data-python-reset>{reset_label}</button><button class="secondary" type="button" data-python-download>下载当前代码 .py</button></div>
 <p data-python-status role="status">启用 JavaScript 后可在线执行，亦可下载原始 Notebook。</p>
 <pre class="python-output" tabindex="0" data-python-output aria-label="Python 执行输出"></pre><div data-python-plots></div>
 </div>'''
