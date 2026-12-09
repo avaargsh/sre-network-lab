@@ -86,8 +86,8 @@ def write_capstone_catalog(destination,page,modules):
     cards=[]
     for row in rows:
         links="".join(f'<li><a href="{H(asset["href"],quote=True)}"{" download" if asset["download"] else ""}>{H(asset["label"])}</a></li>' for asset in row["assets"])
-        stages="".join(f\'<li><strong>{H(m["task"])}</strong><br>{H(m["evidence"])}</li>\' for m in row["milestones"])
-        cards.append(f\'<section class="module" data-capstone-id="{H(row["id"],quote=True)}"><h2>{H(row["course"])} · {H(row["title"])}</h2><p>{H(row["task"])}</p><p><strong>交付：</strong>{H(row["deliverables"])}</p><p><strong>验收：</strong>{H(row["acceptance"])}</p><p class="muted">{H(row["boundary"])}</p><h3>三个阶段</h3><ol>{stages}</ol><p><a href="{H(row["report_template"],quote=True)}" download>下载实验报告模板 ↓</a></p><ul>{links}</ul></section>')
+        stages="".join(f'<li><strong>{H(m["task"])}</strong><br>{H(m["evidence"])}</li>' for m in row["milestones"])
+        cards.append(f'<section class="module" data-capstone-id="{H(row["id"],quote=True)}"><h2>{H(row["course"])} · {H(row["title"])}</h2><p>{H(row["task"])}</p><p><strong>交付：</strong>{H(row["deliverables"])}</p><p><strong>验收：</strong>{H(row["acceptance"])}</p><p class="muted">{H(row["boundary"])}</p><h3>三个阶段</h3><ol>{stages}</ol><p><a href="{H(row["report_template"],quote=True)}" download>下载实验报告模板 ↓</a></p><ul>{links}</ul></section>')
     body=f'<main id="main" class="home"><a href="learning-path.html">← 统一学习路线</a><h1>综合工程项目中心</h1><p>{len(rows)} 个课程综合项目。先独立完成并记录证据，再核对参考实现；不作为自动评分或正式认证。</p><div class="catalog">{"".join(cards)}</div></main>'
     (destination/"capstones.html").write_text(page("综合工程项目中心",body,brand="Learning Studio"),encoding="utf-8")
     return len(rows)
