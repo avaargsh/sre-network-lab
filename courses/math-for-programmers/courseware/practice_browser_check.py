@@ -24,7 +24,7 @@ def main():
                 page.on("pageerror",lambda e:errors.append(str(e)))
                 page.on("request",lambda r:external.append(r.url) if not r.url.startswith((origin+"/","blob:","data:")) else None)
                 entries=[(slug,n,1,e) for (slug,n),e in EXERCISES.items()]+[(slug,n,level,e) for (slug,n,level),e in TIERED_EXERCISES.items()]
-                for slug,n,level,e in entries:
+                for index,(slug,n,level,e) in enumerate(entries):
                     route=f"{slug}-lesson-{n:02d}.html" if level==1 else f"practice-{slug}-{n:02d}-l{level}.html"
                     page.goto(f"{origin}/{route}")
                     mode=page.locator("[data-python-mode]")
@@ -50,6 +50,13 @@ def main():
                     run.click();expect(status).to_contain_text("自测未通过",timeout=110000)
                     expect(output).to_contain_text("通过 0/5")
                     expect(record).to_contain_text("尝试 1 次 · 通过 0 次")
+                    if index==0:
+                        dashboard=page.context.new_page()
+                        dashboard.goto(f"{origin}/practice.html")
+                        expect(dashboard.locator("[data-mastery-summary]")).to_contain_text("已练习 1 题")
+                        expect(dashboard.locator("[data-review-list] a")).to_have_count(1)
+                        expect(dashboard.locator("[data-next-list] a")).to_have_count(len(entries)-1)
+                        dashboard.close()
                     editor.fill(e["wrong"])
                     run.click();expect(status).to_contain_text("自测未通过",timeout=110000)
                     expect(output).to_contain_text("FAIL:")
@@ -86,6 +93,12 @@ def main():
                     expect(page.locator("[data-practice-record]")).to_contain_text("尝试 3 次 · 通过 1 次")
                     expect(editor).to_have_value(e["starter"])
                     print(f"{slug} {n:02d} L{level}: starter fail / misconception fail / solution 5/5 / download / persistent drafts / persisted outcomes PASS",flush=True)
+                page.goto(f"{origin}/practice.html")
+                expect(page.locator("[data-mastery-summary]")).to_contain_text(f"最近通过 {len(entries)}/{len(entries)} 题")
+                expect(page.locator("[data-mastery-summary]")).to_contain_text("已掌握 24/24 个知识点")
+                expect(page.locator("[data-review-list]")).to_contain_text("暂无待复习错题")
+                expect(page.locator("[data-next-list]")).to_contain_text("已尝试全部当前题目")
+                expect(page.locator("[data-mastery-topics] p")).to_have_count(24)
                 assert not errors,errors
                 assert not external,external
                 browser.close()
