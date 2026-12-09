@@ -29,7 +29,7 @@ CI 使用一次性集群并明确限定 kubectl/Helm context；节点启动时�
 
 ### Relay 聚合健康门禁（候选）
 
-在既有本地 Observer 门禁后，核对一次性集群中三个位于不同节点的 Ready Agent，并确认 Relay Service 使用内部 ClusterIP、TCP 80。由现有 Cilium 容器内的 Hubble CLI 查询 Relay ServerStatus，不新增对外入口。有限次重试，检查显式 connected=3、unavailable=0 和非空 version；保存最后一次状态及 Agent 清单。参考 [v1.20.5 Relay 聚合实现](https://github.com/cilium/cilium/blob/v1.20.5/pkg/hubble/relay/observer/server.go) 与 [打印器格式测试](https://github.com/cilium/cilium/blob/v1.20.5/hubble/pkg/printer/printer_test.go)。计数一致只证明聚合健康，不证明三条连接的逐一身份绑定、流覆盖或请求结果；不采集流记录，不改变策略。真实执行通过前仍标记候选。
+在既有本地 Observer 门禁后，核对一次性集群中三个位于不同节点的 Ready Agent，并确认 Relay Service 使用内部 ClusterIP、TCP 80。由现有 Cilium 容器内的 Hubble CLI 查询 Relay ServerStatus，不新增对外入口。首次候选 CI 的 Agent 宿主网络 DNS 解析失败（run 48230984457），因此改用 Kubernetes API 返回的内部 IPv4 ClusterIP，保存 Service JSON；该检查不验证集群 DNS，不能代替普通 Pod 内 DNS 验收。有限次重试，检查显式 connected=3、unavailable=0 和非空 version；保存最后一次状态及 Agent 清单。参考 [v1.20.5 Relay 聚合实现](https://github.com/cilium/cilium/blob/v1.20.5/pkg/hubble/relay/observer/server.go) 与 [打印器格式测试](https://github.com/cilium/cilium/blob/v1.20.5/hubble/pkg/printer/printer_test.go)。计数一致只证明聚合健康，不证明三条连接的逐一身份绑定、流覆盖或请求结果；不采集流记录，不改变策略。真实执行通过前仍标记候选。
 
 ## 后续验收
 
