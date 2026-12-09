@@ -14,6 +14,41 @@ SPECS={
     "ai-infra":("推理容量规划、调度与恢复",[4,6,13,14,18],"browser","计算资源预算，模拟共享前缀、KV 分配与 FIFO 调度，执行发布恢复门禁。","容量账本、请求 trace、调度及恢复证据","预算不超分；拒绝与回收一致；发布证据完整。","标准库理论与模拟，不代表真实 GPU/NCCL、集群或线上 SLO。"),
 }
 REGRESSION=("README.md","starter.py","reference.py")
+STAGES={
+    "math-for-programmers":(
+        ("分段计费、旋转与数值边界：先明确单位和舍入规则。","边界表、手算结果、输入单位"),
+        ("执行动态系统步长对比与信号分析。","步长、稳定性判断、解析误差及频谱断言"),
+        ("独立留出评估并解释模型适用条件。","训练/留出 MSE、断言日志、误差说明")),
+    "ai-foundations":(
+        ("冻结训练、验证、测试样本与基线定义。","8/3/3 数据划分、候选 lambda、预期指标"),
+        ("在训练集拟合，在验证集选择正则参数。","候选验证 MSE、所选 lambda、模型参数"),
+        ("对所选模型执行一次独立测试并对比基线。","JSON 报告、测试 MSE、基线 MSE")),
+    "deep-learning":(
+        ("画出因果注意力、残差与输入输出形状。","张量形状、mask、参数量"),
+        ("运行本地 CPU Tiny Decoder LM 并记录训练过程。","版本、种子、配置、实际 loss 日志"),
+        ("核查因果约束与训练/验证差异。","断言输出、验证指标、失败样例及限制")),
+    "llm-studio":(
+        ("记录 token、目标位移和 decoder 配置。","token ID、输入目标、形状、数据切分"),
+        ("运行 CPU GPT 训练、梯度累积与恢复实验。","种子、训练/验证 CE、恢复断言"),
+        ("比较缓存前向与调度/评估日志。","缓存误差、payload、模拟延迟口径")),
+    "post-training":(
+        ("标记对话监督范围、偏好对和奖励定义。","mask、chosen/rejected、奖励规则"),
+        ("分别运行 SFT、LoRA、DPO、GRPO 教学实验。","冻结断言、参数量、合并误差、策略更新日志"),
+        ("核验 rollout 完整性及独立评估发布门禁。","异常组拒绝证据、独立评估及 PASS/HOLD 理由")),
+    "ai-infra":(
+        ("建立理论显存、KV 和请求容量预算。","模型配置、字节单位、容量账本与假设"),
+        ("模拟共享前缀、接纳、执行和资源回收。","请求 trace、预算变化、拒绝和回收记录"),
+        ("核查发布及恢复条件与资源一致性。","不变量断言、恢复日志、模拟边界说明")),
+}
+def milestones_for(slug):
+    return [{"id":key,"task":task,"evidence":evidence} for key,(task,evidence) in zip(("plan","execute","verify"),STAGES[slug])]
+
+def report_template(row):
+    lines=[f'# {row["title"]}｜实验报告模板',"",f'项目 ID：{row["id"]}',"","## 环境与输入","- 源码版本 / Notebook：待填","- Python / 依赖 / 设备：待填","- 数据与随机种子：待填","- 执行命令：待填","","## 分阶段验收"]
+    for milestone in row["milestones"]:
+        lines.extend(["",f'### {milestone["id"]}',f'任务：{milestone["task"]}',f'证据：{milestone["evidence"]}',"状态：NOT_RUN（执行后填写 PASS / FAIL / NOT_RUN）","实际结果与日志位置：待填","偏差与下一步：待填"])
+    lines.extend(["","## 最终交付",row["deliverables"],"","## 验收条件",row["acceptance"],"总体结论：NOT_RUN（依据实际证据填写）","","## 60 秒口述","问题是什么？方法和关键公式是什么？实际结果如何？哪些条件下不成立？","","## 证据边界",row["boundary"],"模板不代表已执行或自动评分；未执行、跳过和失败须如实记录。",""])
+    return "\n".join(lines)
 
 def project_rows(modules):
     rows=[]
@@ -32,7 +67,8 @@ def project_rows(modules):
             assets.extend([{"label":f"第 {number:02d} 讲阅读与实验","href":row["page"],"download":False},
                            {"label":f"第 {number:02d} 讲 Notebook","href":row["download"],"download":True}])
         rows.append({"id":slug,"course":module["title"],"title":title,"runtime":runtime,"task":task,
-                     "deliverables":deliverables,"acceptance":acceptance,"boundary":boundary,"assets":assets})
+                     "deliverables":deliverables,"acceptance":acceptance,"boundary":boundary,"assets":assets,
+                     "milestones":milestones_for(slug),"report_template":f"capstone-reports/{slug}.md"})
     return rows
 
 def write_capstone_catalog(destination,page,modules):
@@ -42,11 +78,16 @@ def write_capstone_catalog(destination,page,modules):
         target.mkdir(parents=True,exist_ok=True)
         for name in REGRESSION:
             shutil.copyfile(ROOT/"ai-foundations/projects/regression"/name,target/name)
+    for row in rows:
+        target=destination/row["report_template"]
+        target.parent.mkdir(parents=True,exist_ok=True)
+        target.write_text(report_template(row),encoding="utf-8")
     (destination/"capstone-manifest.json").write_text(json.dumps({"schema":1,"count":len(rows),"projects":rows},ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     cards=[]
     for row in rows:
         links="".join(f'<li><a href="{H(asset["href"],quote=True)}"{" download" if asset["download"] else ""}>{H(asset["label"])}</a></li>' for asset in row["assets"])
-        cards.append(f'<section class="module" data-capstone-id="{H(row["id"],quote=True)}"><h2>{H(row["course"])} · {H(row["title"])}</h2><p>{H(row["task"])}</p><p><strong>交付：</strong>{H(row["deliverables"])}</p><p><strong>验收：</strong>{H(row["acceptance"])}</p><p class="muted">{H(row["boundary"])}</p><ul>{links}</ul></section>')
+        stages="".join(f\'<li><strong>{H(m["task"])}</strong><br>{H(m["evidence"])}</li>\' for m in row["milestones"])
+        cards.append(f\'<section class="module" data-capstone-id="{H(row["id"],quote=True)}"><h2>{H(row["course"])} · {H(row["title"])}</h2><p>{H(row["task"])}</p><p><strong>交付：</strong>{H(row["deliverables"])}</p><p><strong>验收：</strong>{H(row["acceptance"])}</p><p class="muted">{H(row["boundary"])}</p><h3>三个阶段</h3><ol>{stages}</ol><p><a href="{H(row["report_template"],quote=True)}" download>下载实验报告模板 ↓</a></p><ul>{links}</ul></section>')
     body=f'<main id="main" class="home"><a href="learning-path.html">← 统一学习路线</a><h1>综合工程项目中心</h1><p>{len(rows)} 个课程综合项目。先独立完成并记录证据，再核对参考实现；不作为自动评分或正式认证。</p><div class="catalog">{"".join(cards)}</div></main>'
     (destination/"capstones.html").write_text(page("综合工程项目中心",body,brand="Learning Studio"),encoding="utf-8")
     return len(rows)
