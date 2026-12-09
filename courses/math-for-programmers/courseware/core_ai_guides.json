@@ -202,5 +202,89 @@
     "boundary": "示例为相邻分量配对的四维 RoPE。真实模型的配对布局、频率、缩放、位置索引和缓存契约必须与训练一致；不能由旋转性质证明任意长度外推。",
     "exercise": "比较 (0,5)、(100,105)、(5,0) 三组位置，记录点积和位差。",
     "answer": "前两组位差一致、点积一致；交换位置导致位差反向，通常不同。"
+  },
+  {
+    "module": "llm-studio",
+    "number": 10,
+    "title": "KV Cache：缓存历史，计算当前",
+    "lab": "kv-cache",
+    "hook": "生成新 token 时，历史 K/V 不必再次投影，但新 Q 仍需读取可见历史。",
+    "diagram": [
+      "Prefill：计算 prompt 并保存 K/V",
+      "Decode：追加当前 K/V，使用正确 offset",
+      "当前 Q × 全部可见 K，汇总 V"
+    ],
+    "steps": [
+      "固定 batch B=2、层数 L=2、head_dim=8；K、V 各一份。",
+      "缓存 payload=2×L×B×T×Hkv×D×元素字节数。",
+      "总长度 T、当前 chunk C；历史 offset=T−C，query 位置 offset+i。",
+      "矩形分数矩阵 C×T；当且仅当 j≤offset+i 可见。",
+      "单 token decode 分数矩阵为 1×T；仍有线性历史读取成本。"
+    ],
+    "worked": "原 Notebook 默认 2 层、2 batch、7 token、4 heads、head_dim=8、FP32，payload=2×2×2×7×4×8×4=7168 B。C=3 时历史 offset=4，可见数 5+6+7=18。",
+    "pre": {
+      "question": "KV Cache 是否保存过去全部 Q？",
+      "options": [
+        "是",
+        "否"
+      ],
+      "correct": 1,
+      "explanation": "常规自回归缓存保存 K/V，新 Q 在当前前向中计算。"
+    },
+    "post": {
+      "question": "使用 cache 后，单 token decode 是否仍需访问历史 K/V？",
+      "options": [
+        "需要",
+        "不需要"
+      ],
+      "correct": 0,
+      "explanation": "新 query 必须对全部可见 key 计算注意力并汇总 value。"
+    },
+    "boundary": "只计算理论 payload 和分数矩阵元素，不含 allocator、分页、碎片、临时张量、权重或并行复制。不是实际 GPU benchmark；原 PyTorch Notebook 才验证完整/chunk decode logits 等价。",
+    "exercise": "T=7 时比较 C=1、3、7；将 KV heads 从 4 改为 2、字节数从 4 改为 2。",
+    "answer": "当前矩阵依次为 1×7、3×7、7×7；理论 payload 变为原来的 1/4。改变 Hkv 是概念账本，不是原模型已经实现 GQA。",
+    "model_note": "默认显存账本与原 Notebook 的 FP32 payload 一致；矩形掩码是同一位置规则的教学模型。"
+  },
+  {
+    "module": "post-training",
+    "number": 3,
+    "title": "LoRA：把低秩增量加回冻结权重",
+    "lab": "lora",
+    "hook": "不必更新整个基础矩阵，可以学习两个更小矩阵的乘积。",
+    "diagram": [
+      "冻结 W₀",
+      "训练 A、B，缩放 α/r",
+      "Adapter 前向或合并 W_eff"
+    ],
+    "steps": [
+      "W₀ 形状 dout×din；A 为 r×din，B 为 dout×r。",
+      "ΔW=(α/r)BA；更新矩阵的 rank 至多 r，不限制 W₀ 的 rank。",
+      "可训练参数 r(din+dout)，不含偏置及其他训练参数。",
+      "B=0 时 ΔW=0，初始输出等于 base；训练时冻结 W₀。",
+      "合并前 W₀x+(α/r)B(Ax)；合并后 (W₀+ΔW)x，两式代数等价。"
+    ],
+    "worked": "原 Notebook din=12,dout=10,r=2，训练参数 44 对比完整矩阵 120。另用 2×2 手算例：W₀=I,A=[[1,2],[3,4]],B=I,α=4,r=2，ΔW=2A；x=[1,2] 时两种前向均为 [11,24]。",
+    "pre": {
+      "question": "LoRA 的低秩约束针对什么？",
+      "options": [
+        "增量 BA",
+        "基础权重 W₀"
+      ],
+      "correct": 0,
+      "explanation": "只限制新增更新的秩。"
+    },
+    "post": {
+      "question": "B 初始化为零时，输出如何？",
+      "options": [
+        "与基础模型相同",
+        "一定全部为零"
+      ],
+      "correct": 0,
+      "explanation": "增量为零，基础路径仍存在。"
+    },
+    "boundary": "二维矩阵为固定手算算例；参数量另按原 12→10 层计算。网页不训练 A/B，也不代表真实 LoRA 显存节约；原 PyTorch Notebook 验证冻结、拟合及合并数值一致性。",
+    "exercise": "将 B 缩放设为 0，观察初始等价；比较 r=1 和 r=2 参数量及增量形状。",
+    "answer": "B=0 时合并矩阵等于 W₀；12→10 层参数分别为 22 与 44。更新形状不变，但表达秩受限制。",
+    "model_note": "参数量复用原 Notebook 维度；矩阵前向使用独立、可手算的二维教学例。"
   }
 ]
