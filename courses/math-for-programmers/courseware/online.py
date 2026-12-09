@@ -52,10 +52,14 @@ def lab(lesson,source=None,practice_only=False,exercise=None,exercise_id=None):
     run_label="运行自测" if practice_only else "运行 Python"
     reset_label="还原填空" if practice_only else "还原示例"
     identity=f' data-exercise-id="{H(exercise_id,quote=True)}"' if exercise_id else ""
+    practice_id=exercise_id or (f"{lesson['course']}:{lesson['number']:02d}:l1" if exercise is not None else None)
+    if practice_id:
+        identity+=f' data-practice-id="{H(practice_id,quote=True)}"'
+    record='<p class="muted" data-practice-record aria-live="polite">答题记录保存在当前浏览器，不用于正式认证。</p>' if practice_id else ""
     return f'''<div class="online-python" data-online-python data-lesson-number="{lesson["number"]}" data-course-id="{course}"{identity}>
 <p>{intro}</p>
 <p class="muted">首次运行需加载本站 Python/Wasm 静态资源。仅支持教学用标准库与 show_plot；可选 Matplotlib 单元保留在 Notebook。不要输入密码或运行来源不明的代码。</p>
-{practice}<label class="editor-label">Python 代码<textarea spellcheck="false" autocapitalize="off" autocomplete="off" data-python-editor rows="16" aria-label="Python 实验代码">{H(source)}</textarea></label>
+{practice}{record}<label class="editor-label">Python 代码<textarea spellcheck="false" autocapitalize="off" autocomplete="off" data-python-editor rows="16" aria-label="Python 实验代码">{H(source)}</textarea></label>
 <div class="python-actions"><button class="primary" type="button" data-python-run disabled>{run_label}</button><button class="secondary" type="button" data-python-stop disabled>停止</button><button class="secondary" type="button" data-python-reset>{reset_label}</button><button class="secondary" type="button" data-python-download>下载当前代码 .py</button></div>
 <p data-python-status role="status">启用 JavaScript 后可在线执行，亦可下载原始 Notebook。</p>
 <pre class="python-output" tabindex="0" data-python-output aria-label="Python 执行输出"></pre><div data-python-plots></div>

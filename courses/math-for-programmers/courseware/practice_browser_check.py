@@ -43,10 +43,13 @@ def main():
                     else:
                         editor.fill(original+"\n# example draft")
                         mode.select_option("practice")
+                    record=page.locator("[data-practice-record]")
+                    expect(record).to_contain_text("尝试 0 次")
                     expect(run).to_have_text("运行自测")
                     expect(editor).to_have_value(e["starter"])
                     run.click();expect(status).to_contain_text("自测未通过",timeout=110000)
                     expect(output).to_contain_text("通过 0/5")
+                    expect(record).to_contain_text("尝试 1 次 · 通过 0 次")
                     editor.fill(e["wrong"])
                     run.click();expect(status).to_contain_text("自测未通过",timeout=110000)
                     expect(output).to_contain_text("FAIL:")
@@ -54,6 +57,7 @@ def main():
                     run.click();expect(status).to_have_text("自测执行完成，请查看逐项结果。",timeout=110000)
                     expect(output).to_contain_text("通过 5/5")
                     expect(output).not_to_contain_text("FAIL:")
+                    expect(record).to_contain_text("尝试 3 次 · 通过 1 次")
                     with page.expect_download() as download:
                         page.locator("[data-python-download]").click()
                     if level>1:
@@ -71,7 +75,11 @@ def main():
                         mode.select_option("example")
                         page.locator("[data-python-reset]").click()
                         expect(editor).to_have_value(original)
-                    print(f"{slug} {n:02d} L{level}: starter fail / misconception fail / solution 5/5 / download / drafts PASS",flush=True)
+                    page.reload()
+                    if not standalone:
+                        page.locator("[data-python-mode]").select_option("practice")
+                    expect(page.locator("[data-practice-record]")).to_contain_text("尝试 3 次 · 通过 1 次")
+                    print(f"{slug} {n:02d} L{level}: starter fail / misconception fail / solution 5/5 / download / drafts / persisted outcomes PASS",flush=True)
                 assert not errors,errors
                 assert not external,external
                 browser.close()
