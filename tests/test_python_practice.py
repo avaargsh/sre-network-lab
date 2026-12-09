@@ -20,7 +20,12 @@ class ExerciseTests(unittest.TestCase):
             ("llm-studio",5), ("llm-studio",10), ("post-training",3),
             ("post-training",1), ("post-training",4), ("post-training",5),
             ("post-training",6), ("post-training",8), ("post-training",9),
+            ("ai-infra",8), ("ai-infra",9), ("ai-infra",10),
+            ("ai-infra",11), ("ai-infra",14), ("ai-infra",18),
         })
+        guides=json.loads((COURSE/"courseware/core_ai_guides.json").read_text())
+        self.assertEqual(set(EXERCISES),{(g["module"],g["number"]) for g in guides})
+        self.assertEqual(len(guides),24)
         for (slug,n),e in EXERCISES.items():
             with self.subTest(slug=slug,n=n):
                 self.assertIs(e,get_exercise(slug,n))
