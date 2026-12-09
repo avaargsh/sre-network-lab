@@ -6,7 +6,8 @@ import shutil
 from pathlib import Path
 
 from online import lab
-from exercises import get_exercise
+from exercises import get_exercise, EXERCISES
+from practice_catalog import write_practice_catalog
 from core_ai import sections as core_ai_sections
 from render import markdown, code_block
 
@@ -110,8 +111,9 @@ def build_catalog(destination,page,math_lessons,with_slides=False):
     online=sum(r["runtime"]=="browser" for m in modules for r in m["lessons"])
     manifest={"schema":1,"lessons":lessons,"browser_lessons":online,"local_lessons":lessons-online,"modules":modules}
     (destination/"course-manifest.json").write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+    practice_count=write_practice_catalog(destination,page,modules,EXERCISES)
     cards="".join(f'<section class="module"><div class="module-head"><h2>{H(m["title"])}</h2><p>{H(m["description"])}</p><p>{len(m["lessons"])} 讲 · {sum(r["runtime"]=="browser" for r in m["lessons"])} 在线 Python</p><a href="{m["page"]}">进入课程 →</a></div></section>' for m in modules)
     external="".join(f'<section class="module"><div class="module-head"><h2>{H(title)}</h2><p>{H(desc)}</p><p>当前本地数学源码包不包含此模块</p><a href="https://github.com/avaargsh/sre-network-lab/tree/main/courses/{slug}">仓库课程 →</a></div></section>' for slug,title,desc in pending)
-    body=f'<main id="main" class="home"><section class="hero"><div><p class="eyebrow">SRE NETWORK LAB / LEARNING STUDIO</p><h1>从数学到 AI 工程</h1><p>统一阅读、可执行实验、独立复述和本地下载。</p></div><div class="hero-aside"><div class="metric"><strong>{lessons}</strong><span>本站课程</span></div><div class="metric"><strong>{online}</strong><span>浏览器 Python 实验</span></div><p>{lessons-online} 讲需本地 CPU PyTorch；真实 GPU/集群专项另行验证。</p></div></section><div class="catalog">{cards}{external}</div><p><a href="https://github.com/avaargsh/sre-network-lab/archive/refs/heads/main.zip">下载完整项目源码 ↓</a></p></main>'
+    body=f'<main id="main" class="home"><section class="hero"><div><p class="eyebrow">SRE NETWORK LAB / LEARNING STUDIO</p><h1>从数学到 AI 工程</h1><p>统一阅读、可执行实验、独立复述和本地下载。</p><a class="primary" href="practice.html">核心编程题库 · {practice_count} 道 →</a></div><div class="hero-aside"><div class="metric"><strong>{lessons}</strong><span>本站课程</span></div><div class="metric"><strong>{online}</strong><span>浏览器 Python 实验</span></div><p>{lessons-online} 讲需本地 CPU PyTorch；真实 GPU/集群专项另行验证。</p></div></section><div class="catalog">{cards}{external}</div><p><a href="https://github.com/avaargsh/sre-network-lab/archive/refs/heads/main.zip">下载完整项目源码 ↓</a></p></main>'
     (destination/"learning-path.html").write_text(page("统一学习路线",body,brand="Learning Studio"),encoding="utf-8")
     print(f"Unified catalog: {len(modules)} modules, {lessons} lessons, {online} browser, {lessons-online} local")
