@@ -1,6 +1,7 @@
 """Run each exercise on the actual self-hosted Python/Wasm runtime."""
 import functools
 import http.server
+import json
 import sys
 import threading
 from pathlib import Path
@@ -99,6 +100,27 @@ def main():
                 expect(page.locator("[data-review-list]")).to_contain_text("暂无待复习错题")
                 expect(page.locator("[data-next-list]")).to_contain_text("已尝试全部当前题目")
                 expect(page.locator("[data-mastery-topics] p")).to_have_count(24)
+                with page.expect_download() as downloaded:
+                    page.locator("[data-progress-export]").click()
+                backup_path=downloaded.value.path()
+                backup=json.loads(Path(backup_path).read_text())
+                assert backup["schema"]==1 and len(backup["records"])==len(entries)
+                assert all("code" not in record and record["attempts"]==3 and record["passed"]==1 for record in backup["records"])
+                restored=browser.new_context()
+                try:
+                    target=restored.new_page()
+                    target.goto(f"{origin}/practice.html")
+                    expect(target.locator("[data-mastery-summary]")).to_contain_text("已练习 0 题")
+                    target.locator("[data-progress-file]").set_input_files(backup_path)
+                    target.locator("[data-progress-import]").click()
+                    expect(target.locator("[data-progress-backup-status]")).to_contain_text(f"恢复 {len(entries)} 条 · 保留已有 0 条 · 写入失败 0 条")
+                    expect(target.locator("[data-mastery-summary]")).to_contain_text("已掌握 24/24 个知识点")
+                    target.locator("[data-progress-import]").click()
+                    expect(target.locator("[data-progress-backup-status]")).to_contain_text(f"恢复 0 条 · 保留已有 {len(entries)} 条")
+                    target.reload()
+                    expect(target.locator("[data-mastery-summary]")).to_contain_text("已掌握 24/24 个知识点")
+                finally:
+                    restored.close()
                 assert not errors,errors
                 assert not external,external
                 browser.close()
