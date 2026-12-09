@@ -25,6 +25,10 @@ def lab(g):
         controls=control("总序列长度 T",1,32,1,7)+control("当前 chunk 长度 C",1,32,1,3)+'<label>KV heads<select data-kv-heads><option>4</option><option>2</option><option>1</option></select></label><label>每元素字节<select data-kv-bytes><option>4</option><option>2</option></select></label>'
     elif kind=="lora":
         controls=control("rank r",1,2,1,2)+control("alpha",0,8,1,4)+control("B 的缩放（0=初始化）",0,1,.1,1)
+    elif kind=="dpo":
+        controls=control("chosen logit 增量（rejected 同量减少）",-4,4,.1,0)+control("偏好尺度 beta",0,2,.1,.4)
+    elif kind=="ppo":
+        controls=control("概率比 rho",.1,3,.1,1.5)+control("有符号优势 A",-2,2,.5,2)+control("裁剪 epsilon",0,.5,.05,.2)+control("折扣 gamma",0,1,.1,.9)+control("GAE lambda",0,1,.1,.8)
     elif kind=="grpo":
         controls=''.join(control(f"回答 {i+1} 奖励",0,1,.1,v) for i,v in enumerate([1,0,1,0]))
     return f'<div class="math-lab" data-core-ai="{kind}"><p>先预测变化，再调整参数。{H(g.get("model_note","默认设置与原 Notebook 数值一致。"))}</p><div data-ai-controls hidden>{controls}<button type="button" data-ai-reset>重置</button></div><div class="ai-visual" data-ai-visual></div><p data-ai-result aria-live="polite">启用 JavaScript 查看交互计算，或运行原 Notebook。</p><p class="muted">{H(g["boundary"])}</p></div>'

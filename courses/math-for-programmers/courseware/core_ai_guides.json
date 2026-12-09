@@ -286,5 +286,88 @@
     "exercise": "将 B 缩放设为 0，观察初始等价；比较 r=1 和 r=2 参数量及增量形状。",
     "answer": "B=0 时合并矩阵等于 W₀；12→10 层参数分别为 22 与 44。更新形状不变，但表达秩受限制。",
     "model_note": "参数量复用原 Notebook 维度；矩阵前向使用独立、可手算的二维教学例。"
+  },
+  {
+    "module": "post-training",
+    "number": 6,
+    "title": "DPO：相对参考策略的偏好优化",
+    "lab": "dpo",
+    "hook": "同一个问题的 chosen 和 rejected 构成偏好对。我们不只是比较当前两个回答的概率，还要扣除参考模型原本的偏好。",
+    "diagram": [
+      "同一 prompt 的 chosen/rejected",
+      "policy 与冻结 reference 的 log-prob 差",
+      "偏好 margin → sigmoid → loss"
+    ],
+    "steps": [
+      "对完整响应求条件 token log-prob 之和，不含 prompt；本例每个回答只有一个 token。",
+      "m=(log πθ(y+)−log πref(y+))−(log πθ(y−)−log πref(y−))。",
+      "若 policy 等于 reference，则 m=0，不管参考原本更喜欢哪一个回答。",
+      "z=βm，loss=−log σ(z)=softplus(−z)，用稳定形式计算。",
+      "最小化该目标鼓励相对参考增加 chosen 相对于 rejected 的 log-ratio；仍需要独立质量和 KL 评估。"
+    ],
+    "worked": "原 Notebook 第一个上下文 reference logits=[0.3,−0.4,0.1]，chosen=1、rejected=0（从 0 编号）。初始策略复制 reference，margin=0，loss=ln 2≈0.693。若 chosen logit 增 2、rejected 减 2，归一化项在同一上下文的 log-prob 差中抵消，margin=4，β=0.4 时 loss≈0.184。",
+    "pre": {
+      "question": "policy 和 reference 完全相同，但参考本来偏好 rejected，此时 margin 是？",
+      "options": [
+        "0",
+        "一定为负"
+      ],
+      "correct": 0,
+      "explanation": "相对 reference 的两项 log-ratio 都为零。"
+    },
+    "post": {
+      "question": "增大 beta 是否必然保证真实训练的 KL 更低？",
+      "options": [
+        "必然",
+        "不保证"
+      ],
+      "correct": 1,
+      "explanation": "训练结果还取决于数据、优化器、步数等因素，需测量实际 KL。"
+    },
+    "boundary": "本例为原 Notebook 第一个单 token 上下文的手动 logits 扰动，不执行梯度更新，也不是完整响应序列或真实 LLM 微调。真实 CPU 训练留在 PyTorch Notebook。",
+    "exercise": "比较 logit 增量 −2、0、2；将 beta 设为 0，解释 loss 为何不再变化。",
+    "answer": "相对 margin 依次为 −4、0、4；beta=0 时目标恒为 ln 2，失去偏好梯度。",
+    "model_note": "默认 logits 与原 Notebook 首个上下文一致；手动改变 logits 并非优化器训练。"
+  },
+  {
+    "module": "post-training",
+    "number": 8,
+    "title": "PPO：为什么正负优势的裁剪不对称",
+    "lab": "ppo",
+    "hook": "旧策略固定，新策略改变采样动作的概率。提高高优势动作的概率或降低负优势动作的概率都可能有益，但代理目标的奖励受裁剪限制。",
+    "diagram": [
+      "旧/新策略概率比 ρ",
+      "TD residual → GAE 优势",
+      "min(ρA,clip(ρ)A) → actor loss"
+    ],
+    "steps": [
+      "ρ=πnew(a|s)/πold(a|s)=exp(logπnew−logπold)，旧策略概率为正且固定。",
+      "δt=rt+γVt+1−Vt；本例两步终止，最后 bootstrap 为零。",
+      "反向递推 At=δt+γλAt+1；末端之后 A=0。",
+      "裁剪分支使用 ρclip=clip(ρ,1−ε,1+ε)，保留原始分支 ρA。",
+      "最大化 min(ρA,ρclip A)；actor loss 取负号。A>0 时高比率收益饱和，A<0 时低比率收益饱和。"
+    ],
+    "worked": "原 Notebook：ρ=1.5,A=2,ε=0.2 时两个分支为 3 与 2.4，取 2.4。ρ=0.5,A=−2 时为 −1 与 −1.6，取 −1.6。奖励 [0,1]、价值 [0.2,0.4,0]、γ=0.9、λ=0.8 时 δ=[0.16,0.6]，GAE=[0.592,0.6]。",
+    "pre": {
+      "question": "当 A<0、ρ 很小时，应该仍然取两个分支的较小值吗？",
+      "options": [
+        "是",
+        "否，改成 max"
+      ],
+      "correct": 0,
+      "explanation": "符号影响乘积顺序，但 PPO 的 min 定义不变。"
+    },
+    "post": {
+      "question": "PPO clip 是否硬性限制整个新旧策略分布的 KL？",
+      "options": [
+        "是",
+        "否"
+      ],
+      "correct": 1,
+      "explanation": "裁剪仅作用于采样代理目标，仍需单独监测 KL。"
+    },
+    "boundary": "A 滑块用于独立观察有符号裁剪；γ、λ 控制另一组固定两步 GAE 算例，不自动将 GAE 绑定到 A。本课不模拟 critic 优化、rollout、多步梯度训练或真实 LLM PPO。",
+    "exercise": "把 A 从 2 改成 −2，观察曲线平台方向；改 λ 为 0，验证 GAE 只剩当前 TD residual。",
+    "answer": "正优势右端平台、负优势左端平台；λ=0 时 GAE=[0.16,0.6]（γ=0.9）。"
   }
 ]

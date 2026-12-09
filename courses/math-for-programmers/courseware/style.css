@@ -153,3 +153,6 @@ details summary{cursor:pointer;color:var(--accent-dark)}
 .bpe-tokens{display:flex;flex-wrap:wrap;gap:.45rem}
 .bpe-tokens span{font:.8rem var(--mono);padding:.4rem .6rem;border:1px solid var(--line);border-radius:4px;background:#edf3ef;overflow-wrap:anywhere}
 [data-core-ai="rope"] svg{width:100%;max-width:480px;display:block;margin:auto}
+
+.ai-prob-track{height:18px;background:#edf3ef;border-radius:3px;overflow:hidden}.ai-prob-track span{display:block;height:100%;background:#176e69}
+[data-core-ai="ppo"] svg{width:100%;max-width:620px;display:block;margin:auto}
