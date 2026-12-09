@@ -195,15 +195,18 @@ EXERCISES.update({
 def get_exercise(course,number):
     return EXERCISES.get((course,number))
 
-def practice_controls(exercise):
+def practice_controls(exercise, practice_only=False):
     if exercise is None:
         return ""
     h=escape
+    options = '<option value="practice" selected>编程填空与自测</option>' if practice_only else '<option value="example">完整实验</option><option value="practice">编程填空与自测</option>'
+    hidden = "" if practice_only else " hidden"
+    draft_note = "" if practice_only else "切换模式保留本次页面的两个编辑草稿。"
     return f'''<section class="practice-choice">
-<label>学习模式<select data-python-mode aria-label="Python 学习模式"><option value="example">完整实验</option><option value="practice">编程填空与自测</option></select></label>
-<div data-python-practice hidden><h3>{h(exercise["title"])}</h3><p>{h(exercise["task"])}</p>
+<label>学习模式<select data-python-mode aria-label="Python 学习模式">{options}</select></label>
+<div data-python-practice{hidden}><h3>{h(exercise["title"])}</h3><p>{h(exercise["task"])}</p>
 <details><summary>查看提示</summary><p>{h(exercise["hint"])}</p></details>
-<p class="muted">运行公开测试，反馈每组输入的通过或失败。只供学习自测，不是防作弊考试或服务端认证。切换模式保留本次页面的两个编辑草稿。</p></div>
+<p class="muted">运行公开测试，反馈每组输入的通过或失败。只供学习自测，不是防作弊考试或服务端认证。{draft_note}</p></div>
 <textarea hidden data-python-starter>{h(exercise["starter"])}</textarea>
 <textarea hidden data-python-checks>{h(exercise["checks"])}</textarea>
 </section>'''
