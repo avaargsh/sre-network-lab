@@ -68,6 +68,71 @@
     review.sort((a,b)=>b.state.lastAt-a.state.lastAt||a.id.localeCompare(b.id));
     return {total:rows.length,attempted,everPassed,currentPassed,topics,masteredTopics:topics.filter(g=>g.mastered).length,review,next};
   }
-  if(typeof module==="object"&&module.exports)module.exports={createProgressStore,createDraftStore,summarizePractice};
-  else root.PracticeProgress={createProgressStore,createDraftStore,summarizePractice};
+  function renderDashboard(doc,storage){
+    const dashboard=doc.querySelector("[data-practice-dashboard]");
+    if(!dashboard)return;
+    const status=dashboard.querySelector("[data-mastery-summary]");
+    try{
+      // A read probe distinguishes a blocked storage API from an empty record.
+      storage.getItem(PREFIX+"probe");
+      const entries=Array.from(doc.querySelectorAll("[data-practice-entry]"));
+      const byId=new Map(entries.map(a=>[a.dataset.practiceEntry,a]));
+      const rows=entries.map(a=>({id:a.dataset.practiceEntry,topic_id:a.dataset.topicId,level:Number(a.dataset.level)}));
+      const result=summarizePractice(rows,createProgressStore(storage));
+      status.textContent="最近通过 "+result.currentPassed+"/"+result.total+" 题 · 已练习 "+result.attempted+" 题 · 历史通过 "+result.everPassed+" 题 · 已掌握 "+result.masteredTopics+"/"+result.topics.length+" 个知识点";
+      function text(tag,value){
+        const el=doc.createElement(tag);
+        el.textContent=value;
+        return el;
+      }
+      function outcome(item){
+        return item.state.lastOutcome==="passed"?"最近通过":item.state.lastOutcome==="failed"?"待复习":"未练习";
+      }
+      const topics=dashboard.querySelector("[data-mastery-topics]");
+      topics.replaceChildren();
+      for(const group of result.topics){
+        const line=doc.createElement("p");
+        const title=byId.get(group.levels[0].id).querySelector("strong").textContent;
+        line.append(text("strong",title+" · "+group.passed+"/"+group.total+" · "+(group.mastered?"已掌握":"尚未掌握")));
+        for(const item of group.levels){
+          byId.get(item.id).querySelector("[data-practice-result]").textContent=outcome(item);
+          const link=text("a","L"+item.level+" "+outcome(item));
+          link.href=byId.get(item.id).href;
+          line.append(doc.createTextNode(" · "),link);
+        }
+        topics.append(line);
+      }
+      function list(selector,items,emptyText){
+        const target=dashboard.querySelector(selector);
+        target.replaceChildren();
+        if(!items.length){target.append(text("p",emptyText));return;}
+        const ul=doc.createElement("ul");
+        for(const item of items){
+          const original=byId.get(item.id);
+          const li=doc.createElement("li");
+          const link=text("a","L"+item.level+" · "+original.querySelector("strong").textContent);
+          link.href=original.href;
+          li.append(link);
+          ul.append(li);
+        }
+        target.append(ul);
+      }
+      list("[data-review-list]",result.review,"暂无待复习错题。");
+      list("[data-next-list]",result.next,"已尝试全部当前题目。");
+    }catch{
+      status.textContent="无法读取本地学习记录；仍可打开题目练习。";
+    }
+  }
+  if(typeof module==="object"&&module.exports)module.exports={createProgressStore,createDraftStore,summarizePractice,renderDashboard};
+  else{
+    root.PracticeProgress={createProgressStore,createDraftStore,summarizePractice};
+    const render=()=>{
+      if(!root.document.querySelector("[data-practice-dashboard]"))return;
+      try{renderDashboard(root.document,root.localStorage);}
+      catch{root.document.querySelector("[data-mastery-summary]").textContent="无法读取本地学习记录；仍可打开题目练习。";}
+    };
+    render();
+    root.addEventListener("pageshow",render);
+    root.addEventListener("storage",render);
+  }
 })(typeof globalThis==="object"?globalThis:this);
