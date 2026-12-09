@@ -22,6 +22,10 @@ Kubernetes 网络故障诊断与**证据化排查实验室**，面向 SRE / 平�
 
 独立的数学学习模块，从函数、浮点误差、微积分和线性代数，到概率、傅里叶变换、Bode/Nyquist 与机器学习。每课使用 Python 验证数学概念；无需启动 Kubernetes 或修改网络。Slidev 用于重点原理与图解，Notebook 用于实验验证；网页阅读版由 Notebook 生成，支持代码复制、下载与本地学习进度。
 
+## 人工智能基础课 · AI Foundations
+
+[11 讲课程导航、Jupyter Notebook 和 Slidev 授课版](courses/ai-foundations/README.md)。从状态空间搜索、智能优化、逻辑和贝叶斯推理，到监督/无监督/半监督学习、强化学习与博弈论。独立的标准库 Python 实验，无需 GPU、集群或网络；不改变现有 Math Studio 部署。
+
 ## 目录
 
 ~~~text
