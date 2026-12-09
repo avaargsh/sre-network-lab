@@ -1,0 +1,46 @@
+name: Deep Learning Studio courseware
+on:
+  pull_request:
+    paths:
+      - 'courses/deep-learning/**'
+      - 'courses/README.md'
+      - 'courses/ai-foundations/slides/package*.json'
+      - 'tests/test_deep_learning_course.py'
+      - '.github/workflows/deep-learning-courseware.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'courses/deep-learning/**'
+      - 'courses/README.md'
+      - 'courses/ai-foundations/slides/package*.json'
+      - 'tests/test_deep_learning_course.py'
+      - '.github/workflows/deep-learning-courseware.yml'
+permissions:
+  contents: read
+jobs:
+  courseware:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python3 -m unittest discover -s tests -p 'test_deep_learning_course.py' -v
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: courses/ai-foundations/slides/package-lock.json
+      - run: npm ci
+        working-directory: courses/ai-foundations/slides
+      - run: npm exec -- slidev build ../../deep-learning/slides/slides.md --out ../../deep-learning/slides/dist
+        working-directory: courses/ai-foundations/slides
+  cpu-training:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python3 -m pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: DEEP_LEARNING_REQUIRE_TORCH=1 python3 -m unittest discover -s tests -p 'test_deep_learning_course.py' -v

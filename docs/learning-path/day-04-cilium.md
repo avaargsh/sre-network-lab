@@ -25,9 +25,15 @@ Pod 应用 connect() → cgroup/socket-LB（视配置）
 | NetworkPolicy | 看所装 CNI 的策略引擎 | Cilium identity / Policy 与具体 datapath |
 | 健康结论 | 对照实际请求 | 对照实际请求（不是仅看 agent Ready） |
 
-## 3. 最小只读演练
+## 3. 先做离线实验（15 分钟）
 
-先确认当前集群**已安装** Cilium，并且 CLI 与服务端版本兼容：
+无需 Kubernetes、Cilium 或 Hubble 安装；在仓库根目录使用 Python 3 运行 [LAB-07 离线课堂练习](../../scenarios/cilium-policy/README.md#15-分钟离线课堂练习无需-kubernetes)。先预测三组教学样本的输出，再执行命令，最后比较记录数量、解析状态、丢失状态及退出码。用 90 秒解释为什么结构解析成功不等于业务恢复。
+
+离线样本属于人工合成数据，不能替代真实集群验收。如果没有独立实验环境，本课到此只完成离线练习，不标记真实数据面通过。
+
+## 4. 最小只读演练（仅授权隔离实验集群）
+
+以下只读观测仅针对明确授权的专用隔离实验集群，确认已安装 Cilium、CLI 与服务端版本兼容且当前 context 正确。没有授权实验环境时使用上一节离线样本：
 
 ~~~bash
 kubectl -n kube-system get ds cilium -o wide
@@ -42,7 +48,7 @@ kubectl -n kube-system exec ds/cilium -- cilium-dbg service list
 
 `cilium connectivity test` 会创建资源、测试流量与策略，只在预留的实验环境/授权窗口执行，不应当当作纯只读诊断。
 
-## 4. 两个可证伪的假设
+## 5. 两个可证伪的假设
 
 **情境 A：curl ClusterIP 失败，抓不到 VIP 报文。**
 - H1：socket LB 已经选后端，所以抓包点看不到 VIP（并非失败证据）。
@@ -57,3 +63,6 @@ kubectl -n kube-system exec ds/cilium -- cilium-dbg service list
 **90 秒口述**：“我先确认是否启用 kube-proxy replacement、采用哪些 Hook，再用 Service/EndpointSlice 与 BPF 映射互证。Hubble 用于观察源目的身份、判定和丢包原因，必要时结合 tcpdump/pwru 做多点定位。最后以同样请求的成功和拒绝行为验收。”
 
 参考：[Cilium kube-proxy replacement](https://docs.cilium.io/en/stable/network/kubernetes/kubeproxy-free/) · [Hubble](https://github.com/cilium/hubble) · [pwru](https://github.com/cilium/pwru)
+
+
+配套实验：[独立 Cilium Kind 环境](../../environments/kind/cilium.md) · [LAB-07 策略与 Hubble 证据练习](../../scenarios/cilium-policy/README.md)。Provider 已验收，策略与流记录 E2E 尚未实现。

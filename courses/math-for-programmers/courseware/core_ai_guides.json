@@ -1,0 +1,832 @@
+[
+  {
+    "module": "deep-learning",
+    "number": 13,
+    "title": "Attention：从匹配分数到信息汇总",
+    "lab": "attention",
+    "hook": "一句话中的三个 token，每个 query 决定从哪些 value 读取信息。先看相似度，再看概率，最后看加权输出。",
+    "diagram": [
+      "Q 与 K：匹配",
+      "缩放、掩码、Softmax",
+      "权重 × V：汇总信息"
+    ],
+    "steps": [
+      "设 Q、K 为 3×2，V 为 3×2；每行对应一个 token。",
+      "分数 S=QKᵀ/√2，得到 3×3 矩阵；第 i 行对应第 i 个 query。",
+      "因果掩码令 j>i 的分数为 −∞；每行至少有一个合法 key。",
+      "按行使用稳定 Softmax：aᵢⱼ=exp(sᵢⱼ−mᵢ)/Σₖexp(sᵢₖ−mᵢ)，mᵢ 为可见分数最大值。",
+      "O=AV，结果为 3×2；每个输出是对应可见 value 的加权和。"
+    ],
+    "worked": "第 2 个 query=[0,1]，前两个 key=[1,0]、[0,1]，缩放分数为 0、1/√2≈0.707。权重约为 0.330、0.670；输出约为 [0.991,2.679]。未来 token 的权重恰为零。",
+    "pre": {
+      "question": "Softmax 应对哪一轴归一化？",
+      "options": [
+        "每个 query 的所有可见 key",
+        "把整个分数矩阵归一化"
+      ],
+      "correct": 0,
+      "explanation": "每个 query 单独分配读取权重。"
+    },
+    "post": {
+      "question": "关闭 causal mask 后，第一个 query 是否可能依赖未来 value？",
+      "options": [
+        "可能",
+        "不可能"
+      ],
+      "correct": 0,
+      "explanation": "未来 key 不再被排除，输出可能改变。"
+    },
+    "boundary": "教学向量不是训练所得 embedding；热图表示一个算例的注意力权重，不直接等同模型解释或因果重要性。",
+    "exercise": "把第二个 query 第一维调到 10，预测第一个 key 权重如何变化；再关闭掩码，观察第一行。",
+    "answer": "第一维增加会提高第一个 key 的相对分数；关闭掩码后第一行第三列变为非零。"
+  },
+  {
+    "module": "deep-learning",
+    "number": 14,
+    "title": "Transformer：沿着一个 token 看完整计算链",
+    "lab": "transformer",
+    "hook": "注意力负责 token 间混合；FFN 独立处理每个 token 的特征。残差将增量加回原状态。",
+    "diagram": [
+      "LayerNorm → 两个注意力头",
+      "拼接 → 输出投影 → 第一残差",
+      "LayerNorm → FFN → 第二残差"
+    ],
+    "steps": [
+      "输入 X∈R^(3×4)，包含教学位置增量；H=2，d_head=2。",
+      "逐 token LayerNorm：减均值，除以 √(方差+ε)，本例无仿射参数。",
+      "Q/K/V 投影为单位矩阵；两个 head 各执行二维因果 Attention，拼接回四维，输出投影为单位矩阵。",
+      "第一残差 U=X+MHA(LN(X))，形状仍为 3×4。",
+      "FFN：4→8→4，中间 ReLU；第二残差 Y=U+FFN(LN(U))。"
+    ],
+    "worked": "第一个输入 token 是 [1,0,0,1]，均值 0.5、方差 0.25。归一化约为 [1,−1,−1,1]。因果注意力只有自身可见，拼接输出等于归一化向量；第一次残差约为 [2,−1,−1,2]。第二次归一化后正分量约为 1，固定 FFN 正分量增量约为 0.4，负分量为零。",
+    "pre": {
+      "question": "FFN 是否像 Attention 一样混合不同 token？",
+      "options": [
+        "是",
+        "否"
+      ],
+      "correct": 1,
+      "explanation": "标准位置独立 FFN 作用于单个 token 的特征。"
+    },
+    "post": {
+      "question": "将 FFN 增量缩放设为 0 后，最终输出是什么？",
+      "options": [
+        "全零",
+        "第一残差 U"
+      ],
+      "correct": 1,
+      "explanation": "第二残差保留 U。"
+    },
+    "boundary": "这里是固定参数的 Pre-Norm 教学 block，非原论文完整 encoder-decoder，也没有真实训练、反向传播或 GPU 性能测量。",
+    "exercise": "依次选择归一化、两个 head、拼接、残差与 FFN；将 FFN 缩放设为 0 和 2，比较最终输出。",
+    "answer": "维度在拼接后恢复 4；FFN 缩放为 0 时 Y=U；为 2 时 FFN 增量翻倍。"
+  },
+  {
+    "module": "post-training",
+    "number": 9,
+    "title": "GRPO：同一问题的回答如何相互比较",
+    "lab": "grpo",
+    "hook": "同一个 prompt 采样四个回答。组内奖励标准化给出相对优势，不能把它误解成回答的绝对质量。",
+    "diagram": [
+      "同 Prompt 的四个奖励",
+      "组内均值与总体标准差",
+      "相对优势 → 策略目标"
+    ],
+    "steps": [
+      "采样同一 prompt 的 G 个回答，记录 rᵢ；不要混合不同 prompt 的奖励组。",
+      "计算 μ=Σrᵢ/G，以及 σ=√(Σ(rᵢ−μ)²/G)。",
+      "使用本课约定 Aᵢ=(rᵢ−μ)/(σ+ε)，ε=10⁻⁸。",
+      "策略更新还需要 current/old 概率比、裁剪和参考策略 KL；这里只展示组内优势，不执行更新。"
+    ],
+    "worked": "奖励 [1,0,1,0] 的均值为 0.5、总体标准差为 0.5；四个相对优势约为 [1,−1,1,−1]。奖励全为 0.5 时，所有优势为零。",
+    "pre": {
+      "question": "不同 prompt 的奖励能否直接混为一个 GRPO 组？",
+      "options": [
+        "可以",
+        "不可以"
+      ],
+      "correct": 1,
+      "explanation": "组内相对基线针对同一个 prompt 的回答。"
+    },
+    "post": {
+      "question": "一组奖励全部相同，是否意味着模型已经收敛？",
+      "options": [
+        "是",
+        "否"
+      ],
+      "correct": 1,
+      "explanation": "组内没有相对信号，可能缺少探索或奖励区分度。"
+    },
+    "boundary": "使用总体标准差及 epsilon 的一种约定。未模拟多 token loss、old/current 比率、KL、rollout 或真实模型训练。",
+    "exercise": "比较奖励 [0,0,0,1]、[0,1,1,1] 和 [1,1,1,1] 的相对优势。",
+    "answer": "前两组中孤立样本优势绝对值较大；全同奖励组优势为零。"
+  },
+  {
+    "module": "llm-studio",
+    "number": 2,
+    "title": "BPE：从字节到有序合并规则",
+    "lab": "bpe",
+    "hook": "模型读入的不是单词而是 token ID。先用 UTF-8 字节保证覆盖，再学习常见相邻组合。",
+    "diagram": [
+      "UTF-8 字节 → 初始 ID",
+      "训练语料计数 → 选择 pair",
+      "保存 merge rank → 编码与还原"
+    ],
+    "steps": [
+      "以 0–255 为初始字节词表；每个训练文档独立，不跨边界计数。",
+      "统计相邻 ID pair 的出现次数；选择最高频，平局按两个 ID 的数值字典序。",
+      "分配新 ID=256+轮次；从左到右非重叠替换，重新统计。",
+      "推理阶段只应用已学 merge 的顺序，不能根据测试文本重新训练。",
+      "解码将 ID 展开为字节，拼接后统一 UTF-8 解码。"
+    ],
+    "worked": "例：字节序列 [97,97,97]，合并 (97,97)→256 后得到 [256,97]，不是两个重叠的 256。初始词表 256 个，8 轮至多新增 8 个 ID。",
+    "pre": {
+      "question": "BPE 编码未知文本时应该重新训练规则吗？",
+      "options": [
+        "应该",
+        "不应该"
+      ],
+      "correct": 1,
+      "explanation": "编码必须复用模型配套的 merge rank。"
+    },
+    "post": {
+      "question": "字节级 BPE 是否要求每个 token 都单独能解码成完整汉字？",
+      "options": [
+        "要求",
+        "不要求"
+      ],
+      "correct": 1,
+      "explanation": "字节片段可能不是完整 UTF-8 字符；拼接后再解码。"
+    },
+    "boundary": "训练语料与 Notebook 相同，未复刻生产 tokenizer 的预分词、特殊 token 或 Unicode 正规化。压缩改善不代表任意未知文本都更短。",
+    "exercise": "从 0 轮逐步增加至 8 轮，观察合并顺序和 token 数；切换低🧠、空字符串。",
+    "answer": "已学习的合并按顺序复用；UTF-8 字节完整覆盖使未知字符仍能无损还原。"
+  },
+  {
+    "module": "llm-studio",
+    "number": 5,
+    "title": "RoPE：让相对位置进入注意力点积",
+    "lab": "rope",
+    "hook": "想象两根向量在不同角度旋转。当两者同时增加相同角度，相对夹角保持。",
+    "diagram": [
+      "Q、K 两两配对",
+      "按各自位置旋转",
+      "点积包含相对角度"
+    ],
+    "steps": [
+      "二维旋转 R(α) 将 (a,b) 变为 (a cosα−b sinα,a sinα+b cosα)。",
+      "正交性 R(α)ᵀR(α)=I 保持向量范数。",
+      "第 i 对分量角度为 pos/base^(i/d)，本例 d=4、base=10000，i=0,2。",
+      "(R(mθ)q)ᵀR(nθ)k=qᵀR((n−m)θ)k；每对分量分别成立后求和。",
+      "同时平移 m,n 不改变位差；位差反向通常改变点积。"
+    ],
+    "worked": "取二维 q=(1,0)、k=(1,0)，θ=π/2，m=0,n=1，旋转后的 k=(0,1)，点积为 0。两者位置同加 1 后 q=(0,1)、k=(−1,0)，点积仍为 0。网页使用原 Notebook 的四维向量与频率。",
+    "pre": {
+      "question": "RoPE 在本课对哪些向量旋转？",
+      "options": [
+        "Q 和 K",
+        "只对 V"
+      ],
+      "correct": 0,
+      "explanation": "位置旋转作用于 Q/K 的点积。"
+    },
+    "post": {
+      "question": "m=0,n=5 与 m=100,n=105 的点积如何？",
+      "options": [
+        "理论上相同",
+        "理论上必须不同"
+      ],
+      "correct": 0,
+      "explanation": "两组位差都为 5；数值实现可能有微小舍入误差。"
+    },
+    "boundary": "示例为相邻分量配对的四维 RoPE。真实模型的配对布局、频率、缩放、位置索引和缓存契约必须与训练一致；不能由旋转性质证明任意长度外推。",
+    "exercise": "比较 (0,5)、(100,105)、(5,0) 三组位置，记录点积和位差。",
+    "answer": "前两组位差一致、点积一致；交换位置导致位差反向，通常不同。"
+  },
+  {
+    "module": "llm-studio",
+    "number": 10,
+    "title": "KV Cache：缓存历史，计算当前",
+    "lab": "kv-cache",
+    "hook": "生成新 token 时，历史 K/V 不必再次投影，但新 Q 仍需读取可见历史。",
+    "diagram": [
+      "Prefill：计算 prompt 并保存 K/V",
+      "Decode：追加当前 K/V，使用正确 offset",
+      "当前 Q × 全部可见 K，汇总 V"
+    ],
+    "steps": [
+      "固定 batch B=2、层数 L=2、head_dim=8；K、V 各一份。",
+      "缓存 payload=2×L×B×T×Hkv×D×元素字节数。",
+      "总长度 T、当前 chunk C；历史 offset=T−C，query 位置 offset+i。",
+      "矩形分数矩阵 C×T；当且仅当 j≤offset+i 可见。",
+      "单 token decode 分数矩阵为 1×T；仍有线性历史读取成本。"
+    ],
+    "worked": "原 Notebook 默认 2 层、2 batch、7 token、4 heads、head_dim=8、FP32，payload=2×2×2×7×4×8×4=7168 B。C=3 时历史 offset=4，可见数 5+6+7=18。",
+    "pre": {
+      "question": "KV Cache 是否保存过去全部 Q？",
+      "options": [
+        "是",
+        "否"
+      ],
+      "correct": 1,
+      "explanation": "常规自回归缓存保存 K/V，新 Q 在当前前向中计算。"
+    },
+    "post": {
+      "question": "使用 cache 后，单 token decode 是否仍需访问历史 K/V？",
+      "options": [
+        "需要",
+        "不需要"
+      ],
+      "correct": 0,
+      "explanation": "新 query 必须对全部可见 key 计算注意力并汇总 value。"
+    },
+    "boundary": "只计算理论 payload 和分数矩阵元素，不含 allocator、分页、碎片、临时张量、权重或并行复制。不是实际 GPU benchmark；原 PyTorch Notebook 才验证完整/chunk decode logits 等价。",
+    "exercise": "T=7 时比较 C=1、3、7；将 KV heads 从 4 改为 2、字节数从 4 改为 2。",
+    "answer": "当前矩阵依次为 1×7、3×7、7×7；理论 payload 变为原来的 1/4。改变 Hkv 是概念账本，不是原模型已经实现 GQA。",
+    "model_note": "默认显存账本与原 Notebook 的 FP32 payload 一致；矩形掩码是同一位置规则的教学模型。"
+  },
+  {
+    "module": "post-training",
+    "number": 3,
+    "title": "LoRA：把低秩增量加回冻结权重",
+    "lab": "lora",
+    "hook": "不必更新整个基础矩阵，可以学习两个更小矩阵的乘积。",
+    "diagram": [
+      "冻结 W₀",
+      "训练 A、B，缩放 α/r",
+      "Adapter 前向或合并 W_eff"
+    ],
+    "steps": [
+      "W₀ 形状 dout×din；A 为 r×din，B 为 dout×r。",
+      "ΔW=(α/r)BA；更新矩阵的 rank 至多 r，不限制 W₀ 的 rank。",
+      "可训练参数 r(din+dout)，不含偏置及其他训练参数。",
+      "B=0 时 ΔW=0，初始输出等于 base；训练时冻结 W₀。",
+      "合并前 W₀x+(α/r)B(Ax)；合并后 (W₀+ΔW)x，两式代数等价。"
+    ],
+    "worked": "原 Notebook din=12,dout=10,r=2，训练参数 44 对比完整矩阵 120。另用 2×2 手算例：W₀=I,A=[[1,2],[3,4]],B=I,α=4,r=2，ΔW=2A；x=[1,2] 时两种前向均为 [11,24]。",
+    "pre": {
+      "question": "LoRA 的低秩约束针对什么？",
+      "options": [
+        "增量 BA",
+        "基础权重 W₀"
+      ],
+      "correct": 0,
+      "explanation": "只限制新增更新的秩。"
+    },
+    "post": {
+      "question": "B 初始化为零时，输出如何？",
+      "options": [
+        "与基础模型相同",
+        "一定全部为零"
+      ],
+      "correct": 0,
+      "explanation": "增量为零，基础路径仍存在。"
+    },
+    "boundary": "二维矩阵为固定手算算例；参数量另按原 12→10 层计算。网页不训练 A/B，也不代表真实 LoRA 显存节约；原 PyTorch Notebook 验证冻结、拟合及合并数值一致性。",
+    "exercise": "将 B 缩放设为 0，观察初始等价；比较 r=1 和 r=2 参数量及增量形状。",
+    "answer": "B=0 时合并矩阵等于 W₀；12→10 层参数分别为 22 与 44。更新形状不变，但表达秩受限制。",
+    "model_note": "参数量复用原 Notebook 维度；矩阵前向使用独立、可手算的二维教学例。"
+  },
+  {
+    "module": "post-training",
+    "number": 6,
+    "title": "DPO：相对参考策略的偏好优化",
+    "lab": "dpo",
+    "hook": "同一个问题的 chosen 和 rejected 构成偏好对。我们不只是比较当前两个回答的概率，还要扣除参考模型原本的偏好。",
+    "diagram": [
+      "同一 prompt 的 chosen/rejected",
+      "policy 与冻结 reference 的 log-prob 差",
+      "偏好 margin → sigmoid → loss"
+    ],
+    "steps": [
+      "对完整响应求条件 token log-prob 之和，不含 prompt；本例每个回答只有一个 token。",
+      "m=(log πθ(y+)−log πref(y+))−(log πθ(y−)−log πref(y−))。",
+      "若 policy 等于 reference，则 m=0，不管参考原本更喜欢哪一个回答。",
+      "z=βm，loss=−log σ(z)=softplus(−z)，用稳定形式计算。",
+      "最小化该目标鼓励相对参考增加 chosen 相对于 rejected 的 log-ratio；仍需要独立质量和 KL 评估。"
+    ],
+    "worked": "原 Notebook 第一个上下文 reference logits=[0.3,−0.4,0.1]，chosen=1、rejected=0（从 0 编号）。初始策略复制 reference，margin=0，loss=ln 2≈0.693。若 chosen logit 增 2、rejected 减 2，归一化项在同一上下文的 log-prob 差中抵消，margin=4，β=0.4 时 loss≈0.184。",
+    "pre": {
+      "question": "policy 和 reference 完全相同，但参考本来偏好 rejected，此时 margin 是？",
+      "options": [
+        "0",
+        "一定为负"
+      ],
+      "correct": 0,
+      "explanation": "相对 reference 的两项 log-ratio 都为零。"
+    },
+    "post": {
+      "question": "增大 beta 是否必然保证真实训练的 KL 更低？",
+      "options": [
+        "必然",
+        "不保证"
+      ],
+      "correct": 1,
+      "explanation": "训练结果还取决于数据、优化器、步数等因素，需测量实际 KL。"
+    },
+    "boundary": "本例为原 Notebook 第一个单 token 上下文的手动 logits 扰动，不执行梯度更新，也不是完整响应序列或真实 LLM 微调。真实 CPU 训练留在 PyTorch Notebook。",
+    "exercise": "比较 logit 增量 −2、0、2；将 beta 设为 0，解释 loss 为何不再变化。",
+    "answer": "相对 margin 依次为 −4、0、4；beta=0 时目标恒为 ln 2，失去偏好梯度。",
+    "model_note": "默认 logits 与原 Notebook 首个上下文一致；手动改变 logits 并非优化器训练。"
+  },
+  {
+    "module": "post-training",
+    "number": 8,
+    "title": "PPO：为什么正负优势的裁剪不对称",
+    "lab": "ppo",
+    "hook": "旧策略固定，新策略改变采样动作的概率。提高高优势动作的概率或降低负优势动作的概率都可能有益，但代理目标的奖励受裁剪限制。",
+    "diagram": [
+      "旧/新策略概率比 ρ",
+      "TD residual → GAE 优势",
+      "min(ρA,clip(ρ)A) → actor loss"
+    ],
+    "steps": [
+      "ρ=πnew(a|s)/πold(a|s)=exp(logπnew−logπold)，旧策略概率为正且固定。",
+      "δt=rt+γVt+1−Vt；本例两步终止，最后 bootstrap 为零。",
+      "反向递推 At=δt+γλAt+1；末端之后 A=0。",
+      "裁剪分支使用 ρclip=clip(ρ,1−ε,1+ε)，保留原始分支 ρA。",
+      "最大化 min(ρA,ρclip A)；actor loss 取负号。A>0 时高比率收益饱和，A<0 时低比率收益饱和。"
+    ],
+    "worked": "原 Notebook：ρ=1.5,A=2,ε=0.2 时两个分支为 3 与 2.4，取 2.4。ρ=0.5,A=−2 时为 −1 与 −1.6，取 −1.6。奖励 [0,1]、价值 [0.2,0.4,0]、γ=0.9、λ=0.8 时 δ=[0.16,0.6]，GAE=[0.592,0.6]。",
+    "pre": {
+      "question": "当 A<0、ρ 很小时，应该仍然取两个分支的较小值吗？",
+      "options": [
+        "是",
+        "否，改成 max"
+      ],
+      "correct": 0,
+      "explanation": "符号影响乘积顺序，但 PPO 的 min 定义不变。"
+    },
+    "post": {
+      "question": "PPO clip 是否硬性限制整个新旧策略分布的 KL？",
+      "options": [
+        "是",
+        "否"
+      ],
+      "correct": 1,
+      "explanation": "裁剪仅作用于采样代理目标，仍需单独监测 KL。"
+    },
+    "boundary": "A 滑块用于独立观察有符号裁剪；γ、λ 控制另一组固定两步 GAE 算例，不自动将 GAE 绑定到 A。本课不模拟 critic 优化、rollout、多步梯度训练或真实 LLM PPO。",
+    "exercise": "把 A 从 2 改成 −2，观察曲线平台方向；改 λ 为 0，验证 GAE 只剩当前 TD residual。",
+    "answer": "正优势右端平台、负优势左端平台；λ=0 时 GAE=[0.16,0.6]（γ=0.9）。"
+  },
+  {
+    "module": "ai-infra",
+    "number": 4,
+    "title": "Roofline：计算吞吐与带宽的双重上界",
+    "lab": "roofline",
+    "hook": "矩阵乘法既要计算又要搬运数据。即使峰值算力很高，内存带宽也可能成为限制。",
+    "diagram": [
+      "GEMM 形状 → FLOPs",
+      "最小读写量 → 算术强度",
+      "带宽线与峰值线 → 理论上界"
+    ],
+    "steps": [
+      "A 为 M×K，B 为 K×N，C 为 M×N；FMA 按 2 FLOPs 计。",
+      "工作量 F=2MKN；假设 A/B 读一次、C 写一次（β=0），最小流量 Q=(MK+KN+MN)×b 字节。",
+      "算术强度 I=F/Q，单位 FLOPs/B。",
+      "统一单位：BW（GB/s）×I÷1000 得 TFLOP/s；交点 I*=1000×峰值 TFLOP/s÷BW。",
+      "理论上界 min(峰值,带宽×I)；低于交点带宽受限，高于交点计算受限。"
+    ],
+    "worked": "M=N=K=1024、b=2，F=2,147,483,648 FLOPs，Q=6,291,456 B，I≈341.333 FLOPs/B。假设峰值 100 TFLOP/s、带宽 1000 GB/s，交点为 100 FLOPs/B，上界 100 TFLOP/s。M=1 时 I≈0.998，转为带宽受限。",
+    "pre": {
+      "question": "提高峰值算力是否必然提升低算术强度算子吞吐？",
+      "options": [
+        "必然",
+        "不一定"
+      ],
+      "correct": 1,
+      "explanation": "低算术强度算子可能已经受带宽上界限制。"
+    },
+    "post": {
+      "question": "Roofline 理论上界是否等同实际 GPU 性能？",
+      "options": [
+        "等同",
+        "不等同"
+      ],
+      "correct": 1,
+      "explanation": "还取决于缓存、tile、布局、kernel overhead、精度及硬件实际利用率。"
+    },
+    "boundary": "峰值、带宽均为假设，不绑定具体 GPU。最小流量不含重复加载、临时缓冲及写回细节；β=0，不读取原 C。融合独立算例固定 1024 个 FP32 元素，减少中间写读不保证加速。",
+    "exercise": "将 M 调为 1 后比较上界；固定形状把每元素字节从 2 改为 4，解释算术强度变化。",
+    "answer": "M=1 时转为带宽受限；相同工作量下流量翻倍、算术强度减半。"
+  },
+  {
+    "module": "ai-infra",
+    "number": 6,
+    "title": "训练显存：从参数规模到分项预算",
+    "lab": "training-memory",
+    "hook": "显存并不是只装权重。训练还需保存梯度、优化器状态和处理中间数据。先列账本，再讨论 OOM。",
+    "diagram": [
+      "参数 N → 权重、梯度、Adam 状态",
+      "激活与额外空间单独预算",
+      "与单卡容量比较，按阶段实测"
+    ],
+    "steps": [
+      "用十亿参数（1B=10⁹）和 GiB（2³⁰ B）统一口径。",
+      "BF16 权重 2 B/param，梯度按 2 或 4 B/param，独立 master 可选 4 B/param。",
+      "Adam m、v 在本例各 4 B/param；默认持久账本 16 B/param。",
+      "持久账本加显式激活、workspace/通信/余量预算；容量减总预算为 headroom。",
+      "headroom<0 表示假设预算不足；大于等于零不证明实际训练可运行。"
+    ],
+    "worked": "7B×16 B=112 GB≈104.31 GiB，64 GiB 显存尚差 40.31 GiB（未加激活）。关闭独立 master 后仍约 78.23 GiB。1B 默认持久预算再加 2 GiB 激活与 1 GiB 额外空间，总计约 17.90 GiB。",
+    "pre": {
+      "question": "7B 的 BF16 权重只有 14 GB，能否据此保证 24 GiB 完整训练？",
+      "options": [
+        "能",
+        "不能"
+      ],
+      "correct": 1,
+      "explanation": "完整训练还需梯度、优化器状态、激活及额外空间。"
+    },
+    "post": {
+      "question": "理论预算有余量就能保证真实峰值不 OOM 吗？",
+      "options": [
+        "能",
+        "不能"
+      ],
+      "correct": 1,
+      "explanation": "真实峰值还依赖实现、分片、allocator、通信与执行阶段。"
+    },
+    "boundary": "假设单 rank 未分片的 Adam 账本；不将 TP/DDP/ZeRO 的所有项目机械除以 rank 数，不将 reserved 和 allocated 直接相加。真实峰值须在授权环境按阶段测量。",
+    "exercise": "比较默认 7B、关闭 master、FP32 梯度；再设 1B、2 GiB 激活、1 GiB 额外空间和 24 GiB 容量。",
+    "answer": "持久账本分别 112、84、126 GB；1B 默认加 3 GiB 约 17.90 GiB，预算内但仍非真实训练验收。"
+  },
+  {
+    "module": "llm-studio",
+    "number": 12,
+    "title": "Continuous Batching：为什么短请求不必等待整批结束",
+    "lab": "batching",
+    "hook": "一个长请求和一个短请求同批开始。短请求结束后，空出来的槽位究竟要不要继续等待？",
+    "diagram": [
+      "到达 → FIFO 排队",
+      "Prefill → Decode → 释放槽位",
+      "静态整批接纳 / 连续逐槽接纳"
+    ],
+    "steps": [
+      "固定 A(到达0,prompt4,输出5)、B(0,1,1)、C(1,1,2)、D(2,1,1)，两个槽位。",
+      "每个 tick 中每个活跃请求处理一个单位，先完成 Prefill，后续 tick 才能 Decode。",
+      "静态批处理只在所有活跃请求结束后接纳；连续批处理每个 tick 开始时填补空槽位。",
+      "首 token 在其首个 Decode tick 结束时产生；TTFT=first−arrival，E2E=end−arrival。",
+      "多 token 的 TPOT=(end−first)/(count−1)；单 token 未定义。比较同一 trace 的 makespan、TTFT 与槽位利用率。"
+    ],
+    "worked": "B 在 tick 1 的 Decode 结束时完成（时刻2）。连续批可在 tick 2 接纳 C，tick 3 结束时刻4产生首 token，因此 C 的 TTFT=4−1=3。静态批需等 A 在时刻9结束，C 的首 token 时刻11、TTFT=10。默认 makespan 12 对比 9 ticks。",
+    "pre": {
+      "question": "静态批处理中的短请求结束后，能否立即用新请求补齐槽位？",
+      "options": [
+        "本课静态策略可以",
+        "本课静态策略不可以"
+      ],
+      "correct": 1,
+      "explanation": "本课静态策略需等待整批结束，连续策略才会在下一 tick 补位。"
+    },
+    "post": {
+      "question": "只有一个生成 token 时，TPOT 应如何报告？",
+      "options": [
+        "0",
+        "未定义"
+      ],
+      "correct": 1,
+      "explanation": "分母为生成 token 数减一，此时为零，不能用 0 伪造测量。"
+    },
+    "boundary": "固定每槽每 tick 工作量，不模拟真实 GPU kernel 时间、token budget、KV 容量、chunked prefill、抢占或 prefix cache。槽位工作利用率不是 GPU utilization；本算例改善不保证生产吞吐或延迟。",
+    "exercise": "先改成 1 槽，再改成 4 槽；观察两种策略是否一致。恢复 2 槽，增加 A 的生成 token 数，比较 C/D 排队和 TTFT。",
+    "answer": "1 槽时两者一致；4 槽时连续批可提前接纳后来到达的 C/D，因此不一定一致。长 A 可能使静态批等待增长；用时间轴核验，而非只看均值。"
+  },
+  {
+    "module": "ai-infra",
+    "number": 7,
+    "title": "DDP：为什么不等样本数时不能直接平均局部梯度",
+    "lab": "ddp",
+    "hook": "两个 GPU rank 各有一个模型副本，但处理的有效样本数可能不同。同步梯度之前，先确认 loss 的分母。",
+    "diagram": [
+      "四个样本 → 两个模型副本",
+      "局部梯度和 / 全局有效样本数",
+      "AllReduce 平均 → 一致参数更新"
+    ],
+    "steps": [
+      "标量模型 ŷ=wx，平方损失 (wx−y)²；单样本梯度为 2x(wx−y)。",
+      "rank i 计算梯度和 Sᵢ 与有效样本数 nᵢ，局部均值为 Sᵢ/nᵢ。",
+      "全局目标是 (ΣSᵢ)/(Σnᵢ)，不是无条件对各 rank 局部均值取平均。",
+      "假设 DDP 默认跨 R 个 rank 平均梯度，局部 loss sum 应乘 R/(Σnᵢ)，再反向传播。",
+      "DDP 同步后得到全局均值；用相同初始参数、学习率和样本集与单进程参考对照。"
+    ],
+    "worked": "原 Notebook w=1，四个样本为 (1,3)、(2,0)、(3,1)、(4,2)。梯度分别 −4、8、12、16。rank0 只有首个样本，S₀=−4；rank1 三个样本，S₁=36。错误平均为 (−4+12)/2=4；全局正确梯度为 (−4+36)/4=8。局部缩放梯度为 −2、18，平均也是 8。学习率 0.01 时分别更新到 0.96、0.92。",
+    "pre": {
+      "question": "两个 rank 样本数为 1 和 3 时，直接平均两个 local mean gradient 一定等于全局均值吗？",
+      "options": [
+        "一定等于",
+        "不一定"
+      ],
+      "correct": 1,
+      "explanation": "全局均值需要按有效样本数加权。"
+    },
+    "post": {
+      "question": "若 DDP 对 R 个 rank 的梯度取平均，local loss sum 应如何缩放？",
+      "options": [
+        "乘 R/全局有效样本数",
+        "除以本 rank 样本数即可"
+      ],
+      "correct": 0,
+      "explanation": "跨 rank 再除以 R 后得到全局分母。"
+    },
+    "boundary": "固定两 rank、非空样本、平方损失及默认梯度平均假设；不模拟 DDP join、自定义通信 hook、梯度累积的不同同步策略或 NCCL 性能。真实 CPU 两进程验证见 AI Infra labs/ddp_cpu.py，GPU 和跨机实测仍需授权环境。",
+    "exercise": "分别设置 rank0 样本数为 1、2、3，保持 w=1。再改变 w，核对全局参考与修正 DDP 是否相等。",
+    "answer": "等样本数时错误方法恰好等价；不等时不保证。无论如何切分，修正 DDP 都与单进程参考一致（浮点数使用容差）。",
+    "model_note": "默认样本、权重和归一化公式与原 Notebook 一致；网页只是数学模型，真实 Gloo 实验仍在本地。"
+  },
+  {
+    "module": "ai-infra",
+    "number": 8,
+    "title": "TP：列切分拼接输出，行切分归约部分和",
+    "lab": "tp",
+    "hook": "一个 Linear 的矩阵太大时，可以把不同列或行分给两个设备。切分的方向决定了通信后的组合方式。",
+    "diagram": [
+      "完整 X（2×4）与 W（4×4）",
+      "列切分 W → concat / 行切分 X、W → sum",
+      "合并后加一次 bias，核对完整结果"
+    ],
+    "steps": [
+      "统一数学约定 Y=XW；X 形状 2×4，W 形状 4×4，输出 2×4。PyTorch Linear.weight 的存储是 output×input，不能只凭名称判断轴。",
+      "列切分沿 W 的 output 轴：X 保持完整，W₀ 为 4×s、W₁ 为 4×(4−s)，局部输出分别为 2×s 和 2×(4−s)。",
+      "按输出维 concat 得完整 Y；如果下一层使用分片布局，可以推迟或省略 gather。",
+      "行切分沿 input 轴：X 与 W 同时切分，两个局部矩阵相乘各产生 2×4 部分和，再逐元素相加。",
+      "bias 在完整输出上只加一次；若给每个行分片都加完整 bias，再 sum 会重复。真实通信方式由布局决定，不一定总是 all-reduce。"
+    ],
+    "worked": "原 Notebook X 第一行为 [1,2,3,4]，W 第一列为 [1,2,3,4]，完整 Y₀₀=1+4+9+16=30。切分点 s=2：列分片分别得到第一行 [30,40]、[50,60]；行分片第一行第一列分别为 5 和 25，相加为 30。bias[0]=1，加一次得到 31；重复加入得到 32。",
+    "pre": {
+      "question": "沿 output 维切分 W，局部输出应怎样组合？",
+      "options": [
+        "按输出特征维拼接",
+        "逐元素相加"
+      ],
+      "correct": 0,
+      "explanation": "每个 rank 计算不同的输出特征。"
+    },
+    "post": {
+      "question": "沿 input 维切分时，每个 rank 都加完整 bias 再归约，结果正确吗？",
+      "options": [
+        "正确",
+        "通常错误"
+      ],
+      "correct": 1,
+      "explanation": "完整 bias 会被重复累加。应在归约后加一次或采用等价的无重复方案。"
+    },
+    "boundary": "固定两个逻辑 rank、完整输入与整数教学矩阵，允许非等长切分；不模拟真实设备拓扑、collective 或通信性能。实际框架可能要求整除，且 gather/reduce-scatter/all-reduce 取决于数据布局。原 Notebook 为 CPU 数值验证。",
+    "exercise": "切分点依次设为 1、2、3；切换列切分和行切分，核对局部矩阵形状与完整结果。关闭 bias，再开启并观察行切分反例。",
+    "answer": "列切分局部输出宽度分别为 s 与 4−s，拼接复原；行切分局部结果均为 2×4，sum 复原。重复 bias 只在含 bias 的行切分反例中产生额外偏差。",
+    "model_note": "矩阵、bias 与原 Notebook 一致；交互只验证数学等价，不执行真实多 GPU 通信。"
+  },
+  {
+    "module": "ai-infra",
+    "number": 9,
+    "title": "PP：流水线填充、稳态与排空气泡",
+    "lab": "pp",
+    "hook": "把模型层切成多个 stage，每个微批次依次经过这些 stage。前一个 stage 尚未完成时，后一个 stage 只能等待。",
+    "diagram": [
+      "模型层 → P 个等时长 stage",
+      "Batch → M 个 microbatch",
+      "前向依赖 → 时间轴与空闲比例"
+    ],
+    "steps": [
+      "设 P 个 stage、M 个 microbatch；每次前向占一个单位时隙，通信开销为零。",
+      "微批次 j（从 0 开始）在 stage s 的开始时刻是 t=s+j，前一 stage 必须在 t−1 完成。",
+      "第一个微批次完成需 P 个时隙，之后每时隙完成一个，因此总时长 T=P+M−1。",
+      "有效工作量为 PM 个 stage-slot，总容量 PT；空闲为 PT−PM=P(P−1)。",
+      "理想前向利用率 U=M/(P+M−1)，气泡率 1−U=(P−1)/(P+M−1)。"
+    ],
+    "worked": "原 Notebook P=4,M=8：总时长 11，容量 44 个 stage-slot，忙碌 32，空闲 12，利用率 72.73%，气泡率 27.27%。M=32 时总时长35，忙碌128/140，气泡率8.57%。",
+    "pre": {
+      "question": "第一批数据未到达最后一个 stage 时，最后一个 stage 能否提前处理该微批次？",
+      "options": [
+        "可以",
+        "不可以"
+      ],
+      "correct": 1,
+      "explanation": "存在前向数据依赖。"
+    },
+    "post": {
+      "question": "增大 M 是否无条件降低实际训练的总时长？",
+      "options": [
+        "是",
+        "否"
+      ],
+      "correct": 1,
+      "explanation": "理想气泡比例下降不等于固定全局 batch 的实际训练时间下降；微批大小、kernel、通信和内存都可能变化。"
+    },
+    "boundary": "仅模拟等时长前向依赖。不是 GPipe 或 1F1B 完整训练 schedule，不计算 backward、激活峰值、stage 不均衡或真实通信。GPipe 先前向后反向与 1F1B 交替调度会改变激活驻留，须另行验证。",
+    "exercise": "固定 P=4，比较 M=1、8、32；再固定 M=8，比较 P=1、4、8。预测气泡比例，核对时间轴。",
+    "answer": "P=4 时气泡率为 75%、27.27%、8.57%；M=8 时 P=1 无气泡，P=8 气泡率 46.67%。这里只讨论单位 stage 时间，不声称实际加速。",
+    "model_note": "默认时间轴与原 Notebook timeline() 一致；微批次在显示时从 1 编号。"
+  },
+  {
+    "module": "ai-infra",
+    "number": 11,
+    "title": "Ring AllReduce：先归约分片，再交换完整分片",
+    "lab": "ring",
+    "hook": "每个 rank 有完整本地向量。目标不是拼接所有原始向量，而是让每个 rank 获得相同的全局 SUM。",
+    "diagram": [
+      "每个 rank 的向量分成 P 个 chunk",
+      "ReduceScatter：P−1 轮传递并累加",
+      "AllGather：P−1 轮传递已归约 chunk"
+    ],
+    "steps": [
+      "固定 P 个 rank、单向环 r→(r+1) mod P，向量按 P 个等长分片切分。",
+      "ReduceScatter 第 s 轮（s 从 0 起），rank r 发送 C_(r−1−s mod P)；接收后与本地相应分片相加，每轮读取上一轮状态。",
+      "经过 P−1 轮，rank r 持有完整归约的 C_r；每个分片恰好包含所有 rank 的贡献。",
+      "AllGather 第 s 轮，rank r 发送 C_(r−s mod P)；接收后复制完整归约分片，不再次相加。P−1 轮后所有 rank 得到完整 SUM。",
+      "每 rank 原始 payload N=P×chunkBytes，每轮发送一个 chunk，两阶段共发送 2(P−1)N/P 字节，接收同量。"
+    ],
+    "worked": "原 Notebook 两个 rank 输入 [1,2,3,4] 与 [10,20,30,40]；分片 C0/C1 各两个元素。第一轮 rank0 发送 C1、rank1 发送 C0；得到 rank0 的 [11,22] 和 rank1 的 [33,44]。第二轮交换这两个归约分片，双方得到 [11,22,33,44]。P=8、N=1024 B 时，每 rank 理论发送 1792 B（分片128 B）。",
+    "pre": {
+      "question": "AllReduce 的 SUM 输出是否是各 rank 原始向量的拼接？",
+      "options": [
+        "是",
+        "不是"
+      ],
+      "correct": 1,
+      "explanation": "SUM 按对应元素归约，输出形状不变；AllGather 才拼接输入。"
+    },
+    "post": {
+      "question": "AllGather 阶段接收的完整归约分片应该再次与本地旧值相加吗？",
+      "options": [
+        "应该",
+        "不应该"
+      ],
+      "correct": 1,
+      "explanation": "直接复制完整分片，重复相加会重复计算部分贡献。"
+    },
+    "boundary": "单向逻辑环、等长 chunk、SUM、同步离散轮次。每个分片仅显示两个整数，与可调理论字节预算独立。保留旧中间值仅供教学，不表示最终 ReduceScatter 输出含所有格。真实 NCCL 可选其他算法、协议和拓扑，字节预算不是实测吞吐或延迟；原 CPU Gloo lab 不执行 NCCL。",
+    "exercise": "设置 P=2，逐轮检查归约和复制；设置 P=8、chunk=128 B，核对每 rank 总发送字节与最终完整分片副本数。",
+    "answer": "两 rank 用两轮得到完整 SUM；八 rank 用14轮，payload1024 B，发送1792 B；最终64个分片副本均完整归约。",
+    "model_note": "两 rank 数值与原 Notebook 相同；多 rank 扩展为确定性整数数据，理论字节口径复用 ring_sent()。"
+  },
+  {
+    "module": "ai-infra",
+    "number": 10,
+    "title": "ZeRO 与 FSDP：持久状态分片与临时聚合",
+    "lab": "zero",
+    "hook": "训练时把优化器、梯度、参数分给不同 rank 可以节省持久显存，但计算某层时仍可能临时聚合完整参数。",
+    "diagram": [
+      "权重 2、梯度 2、优化器相关 12 B/param",
+      "ZeRO-1 → ZeRO-2 → ZeRO-3",
+      "临时完整层 + 激活 + 额外预算"
+    ],
+    "steps": [
+      "沿用原 Notebook BF16 权重2 B、梯度2 B、master 与 Adam 状态共12 B；每参数合计16 B。",
+      "设参数总量 N、分片组 D，ZeRO-0 每 rank 持久量16N；ZeRO-1 为 N(4+12/D)。",
+      "ZeRO-2 为 N(2+14/D)；ZeRO-3 为 16N/D。FULL_SHARD 在此仅共享理想持久分片口径。",
+      "对 ZeRO-3、D>1，额外预算一个最大完整层的 BF16 参数 2L；此处保守重复计算已有本地分片，不是精确峰值。",
+      "持久量加临时层、激活及额外空间，与设备预算比较；所有显示均使用十进制 GB=10^9 B，不是 GiB。"
+    ],
+    "worked": "8B 参数、8 rank：四阶段持久量依次 128、44、30、16 GB。ZeRO-3 加一个完整 1B 层2 GB和激活4 GB，保守预算22 GB。24 GB 预算下余2 GB；改成4 rank 后 ZeRO-3 持久32 GB，已超24 GB。",
+    "pre": {
+      "question": "ZeRO-1 首先分片哪一类状态？",
+      "options": [
+        "优化器相关状态",
+        "全部参数和激活"
+      ],
+      "correct": 0,
+      "explanation": "ZeRO-1 的权重和梯度在本模型中仍复制。"
+    },
+    "post": {
+      "question": "ZeRO-3 持久账本低于设备容量，能否保证不会 OOM？",
+      "options": [
+        "能",
+        "不能"
+      ],
+      "correct": 1,
+      "explanation": "还要检查临时聚合、预取、激活、碎片与通信缓冲等实际峰值。"
+    },
+    "boundary": "理想等分、固定 Adam 与精度假设，无 CPU/NVMe offload、padding、重叠预取、allocator 或真实 NCCL。FSDP 生命周期依配置与实现变化，不与 ZeRO-3 等同。保守额外完整层预算可重复计算本地分片；不是全局上界或真实峰值，D=1 不计额外 gather。",
+    "exercise": "固定8B 参数，将分片组从8改4、16；比较各阶段，再增大最大层和激活，观察预算变化。",
+    "answer": "分片数增加只缩小对应持久分片；完整层和激活在本模型中不会随 D 自动减少。预算内仍需真实阶段测量。",
+    "model_note": "默认持久字节及额外完整层的保守算例与原 Notebook 一致。"
+  },
+  {
+    "module": "ai-infra",
+    "number": 13,
+    "title": "Paged KV：逻辑块、物理块与请求接纳",
+    "lab": "paged",
+    "hook": "模型权重已经装入显存，为什么新请求仍然无法接纳？KV Cache 按块占用有限容量。",
+    "diagram": [
+      "请求 token 预算 → ceil(tokens/16)",
+      "逻辑块映射到空闲物理块",
+      "容量拒绝 → 释放 → 重用"
+    ],
+    "steps": [
+      "固定32层、8个 KV heads、head_dim=128、BF16 2B，每 token KV=2×32×8×128×2=131072 B。",
+      "每块16 tokens，容量2 MiB；请求预算 t=prompt+生成预留，需 ceil(t/16) 块。",
+      "每个请求按逻辑顺序映射空闲物理块，分配前比较所需块数与空闲量；不足不修改账本。",
+      "尾块未用槽位=已分配块数×16−预算 token 数；分配字节=块数×2 MiB。",
+      "完成/取消释放全部请求块，后续请求可重用，不需要物理连续；本模型用最小空闲编号确定性分配。"
+    ],
+    "worked": "默认8块，A=33 tokens 占3块，B=80 占5块；C=1 无空闲块而未接纳。释放 A 后，C 以48 tokens 重试，占原来的3块。若 A 额外预留32 tokens，则需5块而不是3块。",
+    "pre": {
+      "question": "33 tokens、16 tokens/block，需要几个块？",
+      "options": [
+        "2",
+        "3"
+      ],
+      "correct": 1,
+      "explanation": "必须向上取整，尾块也占容量。"
+    },
+    "post": {
+      "question": "块池满时接纳失败，是否应留下部分新分配块？",
+      "options": [
+        "应该",
+        "不应该"
+      ],
+      "correct": 1,
+      "explanation": "本简化模型先检查总容量，拒绝保持原状态不变。"
+    },
+    "boundary": "合成单设备账本，无前缀共享、真实 GPU allocator、metadata、抢占、连续批调度、attention kernel 或实际数据搬运。生成预留是教学假设，不是 vLLM 调度规则；预算槽不是已计算 KV，尾部未用仅指块内舍入。实际 KV heads 可能按 TP 分片或复制。",
+    "exercise": "重放默认六个状态，核对 C 拒绝前后映射不变；增加32 tokens 预留，观察 A/B 接纳；尝试不同池容量。",
+    "answer": "默认 C 未接纳时 A/B 仍持有8块；释放 A 后 C 重用物理 P0/P1/P2。预留32后 A 需5块、B 需7块，8块池不足同时接纳。C 若已接纳则重试跳过；A 未接纳则释放跳过。",
+    "model_note": "原 Notebook Pool 容量语义与默认请求序列一致；新增物理编号、预留预算和确定性映射用于教学。"
+  },
+  {
+    "module": "ai-infra",
+    "number": 14,
+    "title": "SGLang 前缀缓存：最长 token 前缀与兼容身份",
+    "lab": "prefix",
+    "hook": "两个请求看起来相似，并不意味着可以复用 KV。只有兼容身份下从首 token 起连续匹配的缓存前缀才是候选。",
+    "diagram": [
+      "兼容身份 → 独立命名空间",
+      "token trie → 从根逐个匹配",
+      "最长连续前缀 → 剩余 token 需计算"
+    ],
+    "steps": [
+      "以 (tenant,model,adapter) 三元组作为本课的缓存命名空间；不兼容身份不共享。",
+      "向 trie 插入 [1,2,3,4]，再插入 [1,2,8]；节点 1、2 共享，共五个 token 节点。",
+      "从当前命名空间根节点按查询 token 顺序匹配；首次缺失立即停止，不匹配后缀或任意子串。",
+      "查询长度 L，最长匹配 H，未命中 L−H；本请求 token 命中率 H/L（本课查询非空）。",
+      "命中意味着存在可复用前缀的教学证据；真实系统还需验证物理 KV 有效、兼容身份完整、生命周期与授权。"
+    ],
+    "worked": "缓存 [1,2,3,4] 和 [1,2,8]。查询 [1,2,3,9] 命中3/4=75%；查询 [1,2,8,9] 插入分支前命中2/4，插入后命中3/4。查询 [9,2,3,4] 即使后缀相同也命中0。切换 tenant/model/adapter 任一维度，当前命名空间为空，命中0。",
+    "pre": {
+      "question": "请求后缀相同但首 token 不同，能否据此命中缓存前缀？",
+      "options": [
+        "能",
+        "不能"
+      ],
+      "correct": 1,
+      "explanation": "最长前缀必须从序列开头连续匹配。"
+    },
+    "post": {
+      "question": "token 完全相同但 adapter 不同，能否直接复用本课缓存？",
+      "options": [
+        "能",
+        "不能"
+      ],
+      "correct": 1,
+      "explanation": "adapter 是兼容身份的一部分，本课不同命名空间不共享。"
+    },
+    "boundary": "逐 token trie 教学模型，不实现 SGLang 压缩 radix tree、真实 KV、引用计数、缓存回收、并发或 GPU。三元组只是最小示例；实际复用还依赖完整模型版本、tokenizer、位置编码等兼容条件及租户策略。命中率不是 TTFT 或吞吐提升比例。",
+    "exercise": "取消插入共享分支，比较 [1,2,8,9] 命中；再切换租户、模型和 adapter，检查树与命中值。",
+    "answer": "取消分支后命中2/4，插入后3/4；身份不兼容时当前根为空，命中0。",
+    "model_note": "原 Notebook Prefix 的逐 token 匹配和命名空间语义保持不变；新增可视化树和 token 命中率。"
+  },
+  {
+    "module": "ai-infra",
+    "number": 18,
+    "title": "推理综合实验：容量、前缀与连续批处理",
+    "lab": "serving",
+    "hook": "有缓存命中不一定马上获得首 token：请求还必须满足 KV 容量与活跃槽位约束。",
+    "diagram": [
+      "已预热的兼容前缀 → 减少未缓存工作",
+      "按全请求预算预留私有块 → FIFO 接纳",
+      "逐 tick Prefill/Decode → 释放 → 请求指标"
+    ],
+    "steps": [
+      "本实验固定4 tokens/block。启用缓存时一个已预热完整前缀块常驻；兼容请求共享该块，不重复计入私有预算。",
+      "每个请求的私有块需求=ceil((prompt+generation−hit)/4)。若单请求加常驻块已超池容量，标为不可接纳，不计成功 TTFT。",
+      "按 FIFO 逐 tick 检查等待队首，只有活跃槽位与容量都允许才接纳；队首阻塞时不绕行。",
+      "每个活跃请求每 tick 完成一个未缓存 prompt token 或一个生成 token；首 decode 格结束得到 first，结束释放私有块，下一 tick 可复用。",
+      "比较请求级 TTFT、总完成时间、峰值块数以及已接纳请求的 prompt token 命中率。原发布 gate 继续独立验证质量、真实延迟、错误、资源、配额和恢复。"
+    ],
+    "worked": "固定 A(到达0,prompt8,生成4)、B(0,6,2)、C(1,8,2)、D(2,4,1)。默认5块、2槽、共享1块，A/B/D 各命中4，C身份不兼容。A/B 同时接纳，B时刻4完成；C需3私有块仍等到A时刻8结束。C/D时刻8接纳，C首token时刻17、结束18。关闭缓存的相同算例总时长22 ticks。",
+    "pre": {
+      "question": "缓存命中的请求是否一定无需排队？",
+      "options": [
+        "一定",
+        "不一定"
+      ],
+      "correct": 1,
+      "explanation": "仍需满足私有 KV 预算、槽位和 FIFO 策略。"
+    },
+    "post": {
+      "question": "合成模拟总时长下降能否直接通过真实发布门禁？",
+      "options": [
+        "能",
+        "不能"
+      ],
+      "correct": 1,
+      "explanation": "离散 tick 不是实测毫秒，发布仍需独立真实证据。"
+    },
+    "boundary": "合成确定性调度，不是 vLLM 或 SGLang。固定预热完整共享块、不写入新缓存、不淘汰、不抢占、全生成预算预留、FIFO、不含共享块引用计数、真实 kernel、网络、GPU 并行或真实 TTFT。容量图不是实际物理映射；不同 Adapter 仅模拟身份不兼容。原发布与恢复 gate 不读取模拟 tick。",
+    "exercise": "先比较默认5块与关闭缓存，再增加池容量，改变 C 身份；尝试2块池并核对不可接纳请求不进入 TTFT。",
+    "answer": "默认缓存场景18 ticks，关闭22 ticks；增加池容量或兼容前缀可减少等待，但常驻也占容量，效果须看具体负载。不可接纳的请求保留明确拒绝状态及空指标。",
+    "model_note": "原第18讲发布门禁保持原样；新增独立标准库调度参考与可交互综合算例。"
+  }
+]

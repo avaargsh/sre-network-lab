@@ -14,7 +14,35 @@ Kubernetes 网络故障诊断与**证据化排查实验室**，面向 SRE / 平�
 | [Day 6](docs/learning-path/day-06-istio.md) | Istio mTLS / AuthZ / Sidecar / Ambient | 是身份、TLS 握手还是 L7 拒绝？ |
 | [Day 7](docs/learning-path/day-07-incident-drill.md) | 六种故障演练与恢复证据 | 能否形成真实可复述的 RCA？ |
 
-[学习导航与统一验收标准](docs/learning-path/README.md)
+[学习导航与统一验收标准](docs/learning-path/README.md) · [场景状态矩阵与分层排查契约](docs/network-lab-status.md)
+
+## 程序员数学通识课 · Math Studio
+
+[18 课课程导航、Slidev 授课版、Jupyter Notebook 与 Cloudflare Workers 阅读版](courses/math-for-programmers/README.md)。
+
+独立的数学学习模块，从函数、浮点误差、微积分和线性代数，到概率、傅里叶变换、Bode/Nyquist 与机器学习。每课使用 Python 验证数学概念；无需启动 Kubernetes 或修改网络。Slidev 用于重点原理与图解，Notebook 用于实验验证；网页阅读版由 Notebook 生成，支持代码复制、下载与本地学习进度。
+
+## 人工智能基础课 · AI Foundations
+
+[11 讲课程导航、Jupyter Notebook 和 Slidev 授课版](courses/ai-foundations/README.md)。从状态空间搜索、智能优化、逻辑和贝叶斯推理，到监督/无监督/半监督学习、强化学习与博弈论。独立的标准库 Python 实验，无需 GPU、集群或网络；不改变现有 Math Studio 部署。
+
+## 深度学习基础课 · Deep Learning Studio
+
+[16 讲课程导航、Jupyter Notebook 和 Slidev 授课版](courses/deep-learning/README.md)：从神经元、激活函数、自动微分与反向传播，到 CNN/RNN、Attention、Transformer 和 CPU 训练小型语言模型。前 14 讲仅用 Python 标准库，末两讲用 CPU PyTorch。
+
+## 大语言模型 · LLM Studio
+
+[13 讲课程导航、Jupyter Notebook 和 Slidev 授课版](courses/llm-studio/README.md)：从字节分词与 BPE、语料处理、RoPE，到手写 GPT、CPU 预训练与断点恢复、采样、KV Cache、推理资源/调度及评估。9 讲纯 Python，4 讲真实 CPU PyTorch；资源账本和调度模拟不代表生产性能。
+
+## 大模型后训练 · Post-Training Studio
+
+[12 讲课程导航、Jupyter Notebook 和 Slidev 授课版](courses/post-training/README.md)：SFT 助手监督掩码、LoRA/QLoRA、奖励模型与 DPO、策略梯度、PPO/GRPO、Rollout 工程与评估门禁。7 讲纯 Python、5 讲真实 CPU PyTorch 更新；不宣称真实 GPU/大模型后训练验收。
+
+## AI 基础设施 · AI Infra Studio
+
+[18 讲课程导航、Jupyter Notebook 和 Slidev 授课版](courses/ai-infra/README.md)：GPU SIMT、CUDA 索引、访存、Roofline、训练显存、DDP/TP/PP、ZeRO/FSDP、通信、vLLM/SGLang、GPU 资源治理及发布门禁；配套真实 CPU Gloo 实验，GPU 和集群验收独立。
+
+[统一课程学习路线（数学 → 人工智能 → 深度学习 → 大语言模型 → 后训练 → AI Infra）](courses/README.md)。
 
 [独立技术教案与 Jupyter Notebook](docs/teaching/)（补充课程资料，不属于 Kubernetes 网络故障实验）。
 
@@ -78,7 +106,7 @@ scripts/lab-service.sh verify
 scripts/lab-service.sh cleanup  # 删除独立实验工作负载，保留 namespace
 ~~~
 
-[详细实验步骤与风险边界](scenarios/service/README.md)。除 LAB-01 / LAB-02 外，其他四个故障场景当前仍主要是设计说明，尚无完整自动注入与验收。Kind 默认 CNI 不强制执行 NetworkPolicy，Calico、Cilium、Istio 应在独立适配环境安装。
+[详细实验步骤与风险边界](scenarios/service/README.md)。LAB-01/02 使用默认 Kind；LAB-03A/B/C 和 LAB-04 已有各自限定环境的历史验收记录，LAB-03D 尚待真实三 VM 验收，LAB-05/06 仍为设计说明。详见[场景状态矩阵](docs/network-lab-status.md)。Kind 默认 CNI 不强制执行 NetworkPolicy，Calico、Cilium、Istio 应在独立适配环境安装。
 
 ### 证据采集（路径修复与失败记录）
 
@@ -106,7 +134,7 @@ bash -n scripts/*.sh
 python3 -m unittest discover -s tests -v
 ~~~
 
-GitHub Actions CI 只运行上述静态/模拟测试，**不是 Kind 或真实 Kubernetes E2E**。
+离线脚本 CI 运行上述静态/模拟测试，**不是 Kind 或真实 Kubernetes E2E**；独立数据面工作流见下节及各场景验收记录。
 
 ## 隔离 Kind 端到端验证
 
@@ -126,7 +154,7 @@ GitHub Actions CI 只运行上述静态/模拟测试，**不是 Kind 或真实 K
 
 [详细实验流程与验收范围](scenarios/mtu/README.md) · [实现代码](scripts/lab_cross_node.py)。
 
-已完成真实 Kind + Calico 双节点 VXLAN 验收，见 [2026-11-21 验收报告](docs/verification/2026-11-21-cross-node-vxlan-e2e.md)：源/目的 Worker 不同，双节点 PCAP 关联唯一 HTTP proof token，Baseline/Capture/Recheck 均通过。**VM MTU/PMTU 故障注入仍待开发**，不能用 Kind 的数据代替物理网络故障证据。
+已完成真实 Kind + Calico 双节点 VXLAN 验收，见 [2026-11-21 验收报告](docs/verification/2026-11-21-cross-node-vxlan-e2e.md)：源/目的 Worker 不同，双节点 PCAP 关联唯一 HTTP proof token，Baseline/Capture/Recheck 均通过。**独立 VM MTU/PMTU 已有受控实现，但真实三 VM 故障验收仍未完成**，不能用 Kind 的数据代替物理网络故障证据。
 
 ## LAB-03B · Linux PMTU 黑洞与恢复实测
 
@@ -164,7 +192,7 @@ GitHub Actions CI 只运行上述静态/模拟测试，**不是 Kind 或真实 K
 
 已实现 src/router/dst 的内部数据网络、机器身份、跨网段路由和真实 64 KiB HTTP 基线的只读验证程序。**GitHub CI 仅运行离线契约测试；实际三 VM 启动、PCAP 和故障注入尚未验收。**
 
-## 六个场景
+## 七个实验场景
 
 | 场景 | 内容 | 最低可接受证据 |
 | --- | --- | --- |
@@ -174,6 +202,7 @@ GitHub Actions CI 只运行上述静态/模拟测试，**不是 Kind 或真实 K
 | [LAB-04 NetworkPolicy](scenarios/network-policy/) | 网络策略拒绝 | 实际有策略能力的 CNI、拒绝/恢复 |
 | [LAB-05 Envoy](scenarios/envoy-503/) | 503 | 响应标志、Route/Cluster/Endpoint |
 | [LAB-06 Istio mTLS](scenarios/istio-mtls/) | 认证冲突 | 明文/mTLS 请求矩阵、策略与证书 |
+| [LAB-07 Cilium / Hubble](scenarios/cilium-policy/) | 观测证据与策略诊断 | 已交付离线 CLI 与样本；真实策略、请求关联和恢复尚未验收 |
 
 ## 安全和可信边界
 
@@ -182,7 +211,7 @@ GitHub Actions CI 只运行上述静态/模拟测试，**不是 Kind 或真实 K
 - 公开 evidence 前务必检查日志、地址、令牌及可能包含的敏感配置。
 - 所有命令输出随 Kubernetes、Linux 内核、CNI、Service Proxy 版本和模式变化，应记录实际版本。
 
-本仓库已验证 LAB-01/02、LAB-03A 和 LAB-04 的 Kind 数据面，LAB-03B Linux ICMP PMTU 故障，以及 LAB-03C 真实 TCP/HTTP 黑洞、MSS 缓解和恢复。独立双 VM、Envoy 与 Istio 尚未完成真实 E2E。
+本仓库已验证 LAB-01/02、LAB-03A 和 LAB-04 的 Kind 数据面，LAB-03B Linux ICMP PMTU 故障，以及 LAB-03C 真实 TCP/HTTP 黑洞、MSS 缓解和恢复。LAB-07 已完成独立 Cilium Provider 安装与组件就绪验收，以及 Hubble 离线教学工具和样本交付；独立三 VM Underlay、Cilium 策略/Service、Envoy 与 Istio 尚未完成真实 E2E。历史验收不等于当前提交的回归通过。
 
 
 ### LAB-03D Stage 2D — VM TCP PMTU controls (code only; live E2E NOT VERIFIED)

@@ -1,0 +1,15 @@
+"use strict";
+const assert=require("node:assert/strict");
+const {bpe,rope}=require("../courses/math-for-programmers/courseware/core-ai.js");
+const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-9);
+assert.deepEqual(bpe(0).ids,[108,111,119,32,108,111,119,101,114]);
+assert.ok(bpe(8).ids.length<bpe(0).ids.length);
+assert.equal(bpe(8).decoded,"low lower");
+assert.equal(bpe(8,"低🧠").decoded,"低🧠");
+assert.equal(bpe(8,"").decoded,"");
+assert.deepEqual(bpe(1).merges,bpe(8).merges.slice(0,1));
+near(rope(0,5).score,rope(100,105).score);
+near(rope(0,5).score,rope(0,5).relative);
+assert.notEqual(rope(0,5).score,rope(5,0).score);
+near(rope(3,7).qr.reduce((s,x)=>s+x*x,0),6.09);
+console.log("BPE and RoPE invariants PASS");
