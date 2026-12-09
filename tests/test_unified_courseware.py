@@ -9,6 +9,8 @@ from html.parser import HTMLParser
 
 ROOT=Path(__file__).resolve().parents[1]
 COURSE=ROOT/"courses/math-for-programmers"
+sys.path.insert(0,str(COURSE/"courseware"))
+from exercises import get_exercise
 MODULES={"ai-foundations":(11,11),"deep-learning":(16,14),"llm-studio":(13,9),"post-training":(12,7),"ai-infra":(18,18)}
 
 class Markup(HTMLParser):
@@ -56,7 +58,10 @@ class UnifiedTests(unittest.TestCase):
                             result=subprocess.run([sys.executable,"-S","-c",expected],capture_output=True,text=True,timeout=30)
                             self.assertEqual(result.returncode,0,result.stderr)
                         else:
-                            self.assertEqual(parser.editors,0)
+                            exercise=get_exercise(module,r["number"])
+                            self.assertEqual(parser.editors,1 if exercise else 0)
+                            if exercise:
+                                self.assertEqual(parser.source,exercise["starter"])
                             self.assertIn("PyTorch", (out/r["page"]).read_text())
             self.assertEqual(len(list(out.glob("lesson-*.html"))),18)
             self.assertEqual(len(list((out/"notebooks").glob("*.ipynb"))),18)
