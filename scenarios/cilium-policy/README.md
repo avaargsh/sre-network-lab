@@ -42,3 +42,11 @@
 新增 `scripts/lab07_observation.py`，只接收人工构造的归一化教学记录，不解析真实 Hubble API，也不连接集群。字段为 schema_version、phase、probe、observation、loss、verdicts。三个阶段要求预期请求结果与非空、无矛盾的合成 verdict 一致；未知或报告丢失、不可用、缺失、异常输入均返回 NOT_VERIFIED。SYNTHETIC_CONSISTENT 仅代表合成记录内部一致，不证明事件与真实请求关联，也不证明无丢包或策略恢复。
 
 专项测试：`python3 -m unittest discover -s tests -p 'test_lab07_observation.py' -v`。实际流记录解析及独立关联验证仍待实现。
+
+## Hubble Observer JSONL 结构摘要（离线预览）
+
+`scripts/hubble_envelope.py` 提供 `summarize(lines)`，仅统计已保存的 JSONL 中 `flow`、`lost_events` 与 `node_status` 三种 Observer 外层记录。按照 [Observer 协议](https://docs.cilium.io/en/stable/_api/v1/observer/README/#getflowsresponse) 区分数据与通知；当前只支持原型字段名，不保证所有 CLI 序列化模式兼容。
+
+`PARSED` 表示外层结构可解析，`EMPTY` 表示没有输入，`INVALID` 表示存在非法记录。丢失通知存在时标为 `REPORTED`，否则保留 `UNKNOWN`；不从缺少通知推导无丢失。摘要不输出源地址、Pod 名或原始日志，也不会给出真实请求关联、策略或恢复结论，`data_plane` 始终为 `NOT_VERIFIED`。仅使用经审查的实验样本；当前专项测试为合成结构样本，尚未验收真实 Hubble 导出兼容性。
+
+运行专项测试：`python3 -m unittest discover -s tests -p 'test_hubble_envelope.py' -v`。
