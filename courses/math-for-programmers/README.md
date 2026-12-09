@@ -244,3 +244,13 @@ AI Infra 第 07 讲新增 DDP 样本分配、局部梯度和、错误 rank 等�
 AI Infra 第 08 讲新增 TP 行列矩阵切分、局部结果形状、concat/sum 与重复 bias 反例。12 组设置对照原 Notebook 的 mm()，保留真实标准库在线 Python。非等长分片仅为数学示例，实际框架可能有整除、布局和通信约束；网页不执行真实多 GPU 通信或性能测量。
 
 AI Infra 第 09 讲新增等时长前向 PP 微批次时间轴、stage 数与 microbatch 数滑块、忙碌/空闲时隙和气泡率。256 组设置对照原 Notebook timeline()。网页只模拟前向依赖，不宣称 GPipe/1F1B 完整训练、激活峰值或真实设备性能；保留原在线 Python 与下载。
+
+AI Infra 第 11 讲新增 Ring AllReduce 的 ReduceScatter / AllGather 逐轮分片状态、贡献 rank 数、发送路径和理论字节预算。56 组参数与原 Notebook ring_sent() 及全局 SUM 参考对照；保留在线 Python 和本地 CPU Gloo 实验。网页逻辑环不执行真实 NCCL，理论发送字节不是实测带宽或延迟。
+
+AI Infra 第 10 讲新增 ZeRO-0/1/2/3 持久状态分片对照、最大完整层的保守额外预算、激活、额外空间及单卡容量。80 组设置（320 个阶段账本）对照原 Notebook budget()；保留在线 Python 与原下载。此讲统一使用十进制 GB；FSDP FULL_SHARD 只共享理想分片口径，非生命周期等价或真实峰值测量。
+
+AI Infra 第13讲新增 Paged KV 物理块映射、接纳拒绝、释放重用、尾部舍入与生成预留预算。180组输入（1080个状态）对照原 Notebook Pool；固定32层、8 KV heads、16 tokens/block。保留原在线 Python；不模拟真实 vLLM/Paged Attention kernel、GPU 或生产调度。
+
+AI Infra 第14讲新增 SGLang 前缀 trie、共享分支、最长连续 token 匹配、tenant/model/adapter 命名空间及每请求 token 命中率。96组设置与原 Notebook Prefix 对照，保留在线 Python 与下载。仅为逐 token trie，不是压缩 radix tree、真实 KV 生命周期或实际 SGLang 性能；作用域演示不等同生产授权边界。
+
+AI Infra 第18讲加入综合推理调度实验：预热共享前缀、KV 私有预算、FIFO 队首阻塞、动态接纳、逐 tick prefill/decode、拒绝与请求指标。原发布与恢复 gate 代码不变；新增独立 Python 时间戳参考，176 组设置全状态对照，在线 Python 同时执行两段。模拟 tick 禁止作为真实发布延迟证据。

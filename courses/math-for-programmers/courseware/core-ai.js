@@ -176,7 +176,94 @@
     const busy=frames.flat().filter(v=>v!==null).length,slots=p*makespan,utilization=busy/slots;
     return {p,m,makespan,frames,busy,slots,idle:slots-busy,utilization,bubble:1-utilization};
   }
-  if(typeof module!=="undefined"&&module.exports)module.exports={attention,transformer,grpo,bpe,rope,kvCache,lora,dpo,ppo,rooflineLab,memoryLab,batchingLab,ddpLab,tpLab,ppLab};
+  function ringLab(p=4,chunkBytes=256){
+    if(!Number.isInteger(p)||p<2||p>8||!Number.isInteger(chunkBytes)||chunkBytes<128||chunkBytes>1024||chunkBytes%128)throw new RangeError("ring input");
+    const rows=Array.from({length:p},(_,r)=>Array.from({length:2*p},(_,i)=>(r===0?1:r*10)*(i+1)));
+    const reduced=rows[0].map((_,i)=>rows.reduce((s,row)=>s+row[i],0));
+    const copy=c=>({values:[...c.values],contributors:[...c.contributors]});
+    let cells=rows.map((row,r)=>Array.from({length:p},(_,k)=>({values:row.slice(2*k,2*k+2),contributors:[r]})));
+    const frames=[{phase:"initial",cells,moves:[]}],mod=x=>(x%p+p)%p;
+    for(const phase of ["reduce-scatter","all-gather"]){
+      for(let step=0;step<p-1;step++){
+        const next=cells.map(row=>row.map(copy)),moves=[];
+        for(let from=0;from<p;from++){
+          const to=(from+1)%p,k=mod(from-step-(phase==="reduce-scatter"?1:0)),src=cells[from][k],dst=cells[to][k];
+          next[to][k]=phase==="reduce-scatter"?{values:src.values.map((v,i)=>v+dst.values[i]),contributors:src.contributors.concat(dst.contributors)}:copy(src);
+          moves.push({from,to,chunk:k});
+        }
+        cells=next;frames.push({phase,cells,moves});
+      }
+    }
+    return {p,chunkBytes,payload:p*chunkBytes,sentBytes:2*(p-1)*chunkBytes,rows,reduced,frames};
+  }
+  function zeroLab(n=8,world=8,layer=1,activation=4,workspace=0,capacity=24){
+    if(![n,world,layer,activation,workspace,capacity].every(Number.isFinite)||!Number.isInteger(n)||n<1||n>16||![1,2,4,8,16].includes(world)||layer<0||layer>n||activation<0||activation>32||workspace<0||workspace>32||capacity<8||capacity>192)throw new RangeError("ZeRO input");
+    const params=n*1e9,stages=Array.from({length:4},(_,stage)=>{
+      const parts={weights:2*params/(stage>=3?world:1),gradients:2*params/(stage>=2?world:1),optimizer:12*params/(stage>=1?world:1)};
+      const persistent=Object.values(parts).reduce((a,b)=>a+b,0),gather=stage===3&&world>1?2*layer*1e9:0;
+      const total=persistent+gather+(activation+workspace)*1e9,headroom=capacity*1e9-total;
+      return {stage,parts,persistent,gather,total,headroom,fits:headroom>=0};
+    });
+    return {n,world,layer,activation,workspace,capacity,stages};
+  }
+  function pagedLab(n=8,a=33,b=80,c=1,retry=48,reserve=0){
+    if(![n,a,b,c,retry,reserve].every(Number.isInteger)||n<2||n>16||![a,b,c,retry].every(v=>v>=1&&v<=128)||reserve<0||reserve>32)throw new RangeError("paged input");
+    const perToken=2*32*8*128*2,block=16,blockBytes=block*perToken;
+    const held={},frames=[];
+    function snapshot(status,message){
+      const state=Object.fromEntries(Object.entries(held).map(([k,v])=>[k,{tokens:v.tokens,blocks:[...v.blocks]}]));
+      const used=Object.values(state).reduce((s,r)=>s+r.blocks.length,0),tokens=Object.values(state).reduce((s,r)=>s+r.tokens,0);
+      frames.push({status,message,held:state,free:n-used,unused:used*block-tokens,allocatedBytes:used*blockBytes,payloadBytes:tokens*perToken});
+    }
+    function admit(key,tokens){
+      if(held[key]){snapshot("skipped",key+" 已持有分片，不重复接纳");return;}
+      const occupied=new Set(Object.values(held).flatMap(r=>r.blocks)),free=Array.from({length:n},(_,i)=>i).filter(i=>!occupied.has(i)),need=Math.ceil(tokens/block);
+      if(need>free.length){snapshot("rejected",key+" 需 "+need+" 块，可用 "+free.length+" 块：未接纳");return;}
+      held[key]={tokens,blocks:free.slice(0,need)};snapshot("admitted",key+" 接纳 "+need+" 块");
+    }
+    snapshot("initial","初始空池");admit("a",a+reserve);admit("b",b+reserve);admit("c",c+reserve);
+    if(held.a){delete held.a;snapshot("released","释放 a 的全部块");}else snapshot("skipped","a 未被接纳，无块可释放");
+    admit("c",retry+reserve);
+    return {n,perToken,block,blockBytes,frames};
+  }
+  function prefixLab(tenant=0,model=0,adapter=0,q=0,branch=true){
+    if(![tenant,model,adapter].every(v=>v===0||v===1)||!Number.isInteger(q)||q<0||q>5||typeof branch!=="boolean")throw new RangeError("prefix input");
+    const queries=[[1,2,3,9],[1,2,8,9],[1,2,3,4],[9,2,3,4],[1,2],[1,9,3,4]];
+    const query=queries[q],scope=["tenant-"+(tenant?"b":"a"),"model-v"+(model+1),"adapter-"+(adapter?"b":"a")];
+    const roots=new Map(),cachedScope=JSON.stringify(["tenant-a","model-v1","adapter-a"]);
+    const root=new Map();roots.set(cachedScope,root);
+    for(const seq of branch?[[1,2,3,4],[1,2,8]]:[[1,2,3,4]]){
+      let node=root;for(const token of seq){if(!node.has(token))node.set(token,new Map());node=node.get(token);}
+    }
+    const visible=roots.get(JSON.stringify(scope))??new Map();
+    let node=visible,hit=0;
+    for(const token of query){if(!node.has(token))break;hit++;node=node.get(token);}
+    const path=query.slice(0,hit),nodes=[];
+    function walk(tree,prev=[]){for(const [token,children] of tree){const next=[...prev,token];nodes.push({token,path:next,matched:next.length<=hit&&next.every((v,i)=>v===query[i])});walk(children,next);}}
+    walk(visible);
+    return {scope,query,hit,miss:query.length-hit,rate:hit/query.length,path,nodes};
+  }
+  function servingLab(pool=5,slots=2,cache=true,compatible=false){
+    if(!Number.isInteger(pool)||pool<2||pool>12||!Number.isInteger(slots)||slots<1||slots>4||typeof cache!=="boolean"||typeof compatible!=="boolean")throw new RangeError("serving input");
+    const pinned=cache?1:0;
+    const trace=[["A",0,8,4,true],["B",0,6,2,true],["C",1,8,2,compatible],["D",2,4,1,true]];
+    const requests=trace.map(([id,arrival,prompt,gen,same])=>{const hit=cache&&same?4:0,blocks=Math.ceil((prompt+gen-hit)/4);return {id,arrival,prompt,gen,same,hit,blocks,rejected:blocks+pinned>pool,admitted:null,first:null,end:null,ttft:null};});
+    const waiting=[],active=[],frames=[];let clock=0,peakBlocks=pinned;
+    while(requests.some(r=>!r.rejected&&r.end===null)||clock<=Math.max(...requests.map(r=>r.arrival))){
+      for(const r of requests)if(!r.rejected&&r.arrival===clock)waiting.push(r);
+      let privateBlocks=active.reduce((s,r)=>s+r.blocks,0);
+      while(waiting.length&&active.length<slots&&privateBlocks+waiting[0].blocks+pinned<=pool){
+        const r=waiting.shift();r.admitted=clock;active.push(r);privateBlocks+=r.blocks;
+      }
+      const states={};for(const r of requests)states[r.id]=clock<r.arrival?"not-arrived":r.rejected?"rejected":r.end!==null?"done":r.admitted===null?"waiting":"prefill";
+      for(const r of active){const age=clock-r.admitted;if(age>=r.prompt-r.hit){states[r.id]="decode";if(r.first===null){r.first=clock+1;r.ttft=r.first-r.arrival;}if(age===r.prompt-r.hit+r.gen-1)r.end=clock+1;}}
+      const used=pinned+privateBlocks;peakBlocks=Math.max(peakBlocks,used);
+      frames.push({states,used,privateBlocks,active:active.length});for(let i=active.length-1;i>=0;i--)if(active[i].end!==null)active.splice(i,1);
+      clock++;
+    }
+    return {pool,slots,cache,compatible,pinned,requests,frames,makespan:clock,peakBlocks};
+  }
+  if(typeof module!=="undefined"&&module.exports)module.exports={attention,transformer,grpo,bpe,rope,kvCache,lora,dpo,ppo,rooflineLab,memoryLab,batchingLab,ddpLab,tpLab,ppLab,ringLab,zeroLab,pagedLab,prefixLab,servingLab};
   if(typeof document==="undefined")return;
   const fmt=v=>Math.abs(v)<.0000005?"0":v.toFixed(3);
   function matrix(title,rows,heat=false){
@@ -365,6 +452,100 @@
         const track=document.createElement("div");track.className="memory-track";track.setAttribute("role","img");track.setAttribute("aria-label","忙碌时隙与空闲气泡比例");
         const active=document.createElement("span");active.style.width=(m.utilization*100)+"%";active.style.backgroundColor="#176e69";track.append(active);visual.append(track);
         output.textContent="总时长 "+m.makespan+" ticks；忙碌 "+m.busy+" / "+m.slots+" 槽位时隙；空闲 "+m.idle+"；利用率 "+(m.utilization*100).toFixed(2)+"%；气泡率 "+(m.bubble*100).toFixed(2)+"%。";
+      }else if(el.dataset.coreAi==="ring"){
+        const m=ringLab(vals[0],vals[1]),step=Math.min(vals[2],m.frames.length-1),f=m.frames[step];
+        params[2].value=String(step);params[2].max=String(m.frames.length-1);
+        params[2].closest("label").querySelector("output").textContent=String(step);
+        const phaseNames={initial:"初始", "reduce-scatter":"ReduceScatter", "all-gather":"AllGather"};
+        const fig=document.createElement("figure"),cap=document.createElement("figcaption"),scroll=document.createElement("div"),table=document.createElement("table");
+        fig.className="batch-timeline";cap.textContent=phaseNames[f.phase]+" · 第 "+step+" / "+(m.frames.length-1)+" 轮";fig.append(cap);scroll.className="batch-scroll";
+        table.setAttribute("aria-label","Ring 各 rank 的分片状态");
+        const head=table.createTHead().insertRow(),corner=document.createElement("th");corner.textContent="Rank";head.append(corner);
+        for(let k=0;k<m.p;k++){const th=document.createElement("th");th.scope="col";th.textContent="C"+k;head.append(th);}
+        const body=table.createTBody();
+        f.cells.forEach((row,r)=>{const tr=body.insertRow(),th=document.createElement("th");th.scope="row";th.textContent=String(r);tr.append(th);
+          row.forEach((c,k)=>{const td=tr.insertCell();td.dataset.complete=String(c.contributors.length===m.p);td.textContent=c.values.join(", ")+" ("+c.contributors.length+"/"+m.p+")";
+            td.title="Rank "+r+" 分片 "+k+"；贡献 rank: "+c.contributors.join(", ");td.setAttribute("aria-label",td.title+"；数值 "+c.values.join(", "));});
+        });
+        scroll.append(table);fig.append(scroll);visual.append(fig);
+        const note=document.createElement("p");note.textContent="每格显示两个教学数值及贡献 rank 数；绿色表示已完整归约。ReduceScatter 结束时只取 rank r 的 C_r，其他格为演示保留的旧中间值。";visual.append(note);
+        if(f.moves.length){visual.append(matrix("本轮发送：源 rank / 目标 rank / 分片 ID",f.moves.map(v=>[v.from,v.to,v.chunk])));}
+        const result=document.createElement("p");result.textContent="全局 SUM 参考："+m.reduced.join(", ")+"。";visual.append(result);
+        output.textContent=phaseNames[f.phase]+"；轮次 "+step+" / "+(m.frames.length-1)+"；每 rank payload "+m.payload+" B；每 rank 总发送 "+m.sentBytes+" B，接收相同。已完成 "+f.cells.flat().filter(c=>c.contributors.length===m.p).length+" / "+(m.p*m.p)+" 分片副本。";
+      }else if(el.dataset.coreAi==="zero"){
+        const n=vals[0],layer=Math.min(n,vals[2]);params[2].max=String(n);params[2].value=String(layer);
+        params[2].closest("label").querySelector("output").textContent=String(layer);
+        const m=zeroLab(n,2**vals[1],layer,vals[3],vals[4],vals[5]),gb=1e9;
+        params[1].closest("label").querySelector("output").textContent=String(m.world)+" ranks";
+        const names=["DDP / ZeRO-0","ZeRO-1","ZeRO-2","ZeRO-3 / FULL_SHARD 概念"];
+        const colors=["#176e69","#375b99","#a14b27","#8465a7","#557d8b","#849a97"];
+        const scale=Math.max(m.capacity,...m.stages.map(s=>s.total/gb));
+        for(const s of m.stages){
+          const heading=document.createElement("h4");heading.textContent=names[s.stage]+" · "+fmt(s.total/gb)+" GB";visual.append(heading);
+          const track=document.createElement("div");track.className="memory-track";track.setAttribute("role","img");track.setAttribute("aria-label",names[s.stage]+" 分项预算");
+          const parts=[s.parts.weights/gb,s.parts.gradients/gb,s.parts.optimizer/gb,s.gather/gb,m.activation,m.workspace];
+          const labels=["权重","梯度","master + Adam","额外完整层","激活","额外空间"];
+          parts.forEach((v,i)=>{const bar=document.createElement("span");bar.style.width=(100*v/scale)+"%";bar.style.backgroundColor=colors[i];bar.title=labels[i]+" "+fmt(v)+" GB";track.append(bar);});
+          const marker=document.createElement("span");marker.className="memory-capacity";marker.style.left=(100*m.capacity/scale)+"%";track.append(marker);visual.append(track);
+          const list=document.createElement("dl");list.className="memory-parts";
+          parts.forEach((v,i)=>{const dt=document.createElement("dt"),dd=document.createElement("dd"),dot=document.createElement("span");dot.style.backgroundColor=colors[i];dt.append(dot,document.createTextNode(labels[i]));dd.textContent=fmt(v)+" GB";list.append(dt,dd);});visual.append(list);
+          const note=document.createElement("p");note.textContent="持久 "+fmt(s.persistent/gb)+" GB；剩余 "+fmt(s.headroom/gb)+" GB；"+(s.fits?"理论预算内":"理论预算不足");visual.append(note);
+        }
+        output.textContent="持久 GB ["+m.stages.map(s=>fmt(s.persistent/gb)).join(", ")+"]；ZeRO-3 保守总预算 "+fmt(m.stages[3].total/gb)+" GB；"+(m.stages[3].fits?"理论预算内":"理论预算不足")+"。";
+      }else if(el.dataset.coreAi==="paged"){
+        const m=pagedLab(vals[0],vals[1],vals[2],vals[3],vals[4],vals[5]),f=m.frames[vals[6]];
+        const events=document.createElement("ol");events.className="paged-events";
+        m.frames.forEach((event,i)=>{const li=document.createElement("li");li.textContent=event.message;if(i===vals[6])li.setAttribute("aria-current","step");events.append(li);});visual.append(events);
+        const pool=document.createElement("div");pool.className="paged-blocks";pool.setAttribute("aria-label","物理 KV 块池");
+        for(let i=0;i<m.n;i++){
+          const item=document.createElement("div"),entry=Object.entries(f.held).find(([,r])=>r.blocks.includes(i));
+          item.className="paged-block";item.dataset.owner=entry?entry[0]:"free";
+          let slots=0;if(entry){const r=entry[1];slots=Math.min(m.block,r.tokens-r.blocks.indexOf(i)*m.block);}
+          const label=document.createElement("strong");label.textContent="P"+i+" · "+(entry?entry[0].toUpperCase():"空闲");
+          const detail=document.createElement("span");detail.textContent=slots+"/"+m.block+" 预算槽";
+          const bar=document.createElement("div"),fill=document.createElement("span");bar.className="paged-fill";fill.style.width=100*slots/m.block+"%";bar.append(fill);
+          item.append(label,detail,bar);pool.append(item);
+        }
+        visual.append(pool);
+        const map=document.createElement("ul");Object.entries(f.held).forEach(([key,r])=>{const li=document.createElement("li");li.textContent=key.toUpperCase()+" 逻辑块 → "+r.blocks.map(id=>"P"+id).join(", ")+"；预算 "+r.tokens+" tokens";map.append(li);});visual.append(map);
+        output.textContent="第 "+vals[6]+" 步："+f.message+"；已分配 "+(m.n-f.free)+" / "+m.n+" 块；空闲 "+f.free+"；尾部未用 "+f.unused+" token 槽；分配 "+fmt(f.allocatedBytes/2**20)+" MiB；每 token "+m.perToken/1024+" KiB。";
+      }else if(el.dataset.coreAi==="prefix"){
+        const m=prefixLab(vals[0],vals[1],vals[2],Number(stage.value),check.checked);
+        const scope=document.createElement("p");scope.textContent="当前缓存命名空间："+m.scope.join(" / ");visual.append(scope);
+        const query=document.createElement("div");query.className="prefix-query";query.setAttribute("aria-label","查询 token 与命中状态");
+        m.query.forEach((token,i)=>{const item=document.createElement("span");item.dataset.hit=String(i<m.hit);item.textContent=token+" · "+(i<m.hit?"命中":"需计算");query.append(item);});visual.append(query);
+        const tree=document.createElement("ul");tree.className="prefix-tree";tree.setAttribute("aria-label","当前命名空间的 token trie");
+        const root=document.createElement("li");root.textContent="ROOT";tree.append(root);
+        function children(parent,path){
+          const rows=m.nodes.filter(n=>n.path.length===path.length+1&&path.every((v,i)=>n.path[i]===v));
+          if(!rows.length)return;
+          const list=document.createElement("ul");
+          rows.forEach(n=>{const li=document.createElement("li"),label=document.createElement("span");label.dataset.prefixMatch=String(n.matched);label.textContent=String(n.token)+(n.matched?" · 命中":"");li.append(label);children(li,n.path);list.append(li);});parent.append(list);
+        }
+        children(root,[]);visual.append(tree);
+        if(!m.nodes.length){const p=document.createElement("p");p.textContent="当前命名空间无缓存；不会显示其他命名空间的 token。";visual.append(p);}
+        output.textContent="最长前缀命中 "+m.hit+" / "+m.query.length+" tokens；未命中 "+m.miss+"；本请求 token 命中率 "+(100*m.rate).toFixed(1)+"%；缓存 token 节点 "+m.nodes.length+"。";
+      }else if(el.dataset.coreAi==="serving"){
+        const m=servingLab(vals[0],vals[1],check.checked,Number(stage.value)===1),tick=Math.min(vals[2],m.makespan);
+        params[2].max=String(m.makespan);params[2].value=String(tick);params[2].closest("label").querySelector("output").textContent=String(tick);
+        const names={"not-arrived":"·",waiting:"W",prefill:"P",decode:"D",done:"✓",rejected:"×"};
+        const figure=document.createElement("figure"),caption=document.createElement("figcaption"),scroll=document.createElement("div"),table=document.createElement("table");
+        figure.className="batch-timeline";caption.textContent="请求调度时间轴（离散 tick；P=Prefill，D=Decode，W=排队，×=无法接纳）";figure.append(caption);scroll.className="batch-scroll";
+        table.setAttribute("aria-label","综合推理调度时间轴");
+        const head=table.createTHead().insertRow(),corner=document.createElement("th");corner.textContent="请求";head.append(corner);
+        m.frames.forEach((f,i)=>{const th=document.createElement("th");th.textContent=String(i);th.scope="col";head.append(th);});
+        const body=table.createTBody();
+        m.requests.forEach(r=>{const row=body.insertRow(),th=document.createElement("th");th.scope="row";th.textContent=r.id;row.append(th);m.frames.forEach((f,i)=>{const td=row.insertCell(),state=f.states[r.id];td.dataset.state=state;td.textContent=i<tick?names[state]:"·";td.title=r.id+" tick "+i+" "+state;td.setAttribute("aria-label",i<tick?td.title:"尚未回放");if(i>=tick)td.style.opacity=".15";});});
+        scroll.append(table);figure.append(scroll);visual.append(figure);
+        const ledger=document.createElement("div");ledger.className="paged-blocks";ledger.setAttribute("aria-label","当前时隙 KV 容量");
+        const f=tick?m.frames[tick-1]:{privateBlocks:0,used:m.pinned};
+        for(let i=0;i<m.pool;i++){const box=document.createElement("div");box.className="paged-block";box.dataset.owner=i<m.pinned?"shared":i<f.used?"private":"free";box.textContent=i<m.pinned?"共享常驻":i<f.used?"私有预留":"空闲";ledger.append(box);}visual.append(ledger);
+        const cap=document.createElement("p");cap.textContent="块池："+f.used+"/"+m.pool+"（共享常驻 "+m.pinned+"；私有预留 "+f.privateBlocks+"）；此图是容量账本，不是物理地址映射。";visual.append(cap);
+        const results=document.createElement("table");results.className="batch-metrics";results.setAttribute("aria-label","各请求最终指标");const hr=results.createTHead().insertRow();
+        ["请求","命中","私有块","接纳","TTFT","E2E"].forEach(v=>{const th=document.createElement("th");th.scope="col";th.textContent=v;hr.append(th);});
+        const rb=results.createTBody();m.requests.forEach(r=>{const tr=rb.insertRow();[r.id,r.hit,r.blocks,r.rejected?"拒绝":r.admitted,r.ttft??"—",r.end===null?"—":r.end-r.arrival].forEach(v=>{tr.insertCell().textContent=String(v);});});visual.append(results);
+        const hits=m.requests.filter(r=>!r.rejected).reduce((s,r)=>s+r.hit,0),prompt=m.requests.filter(r=>!r.rejected).reduce((s,r)=>s+r.prompt,0);
+        output.textContent="总时长 "+m.makespan+" ticks；峰值 "+m.peakBlocks+"/"+m.pool+" 块；完成 "+m.requests.filter(r=>r.end!==null).length+" / "+m.requests.length+"；已接纳请求 prompt 命中 "+hits+" / "+prompt+" tokens。";
       }else if(el.dataset.coreAi==="grpo"){
         const m=grpo(...vals);
         visual.append(matrix("四个回答的奖励",[m.rewards]),matrix("组内相对优势",[m.advantages]));
@@ -377,7 +558,7 @@
       }
     }
     el.addEventListener("input",render);el.addEventListener("change",render);
-    el.querySelector("[data-ai-reset]").addEventListener("click",()=>{params.forEach(p=>{if(el.dataset.coreAi==="kv-cache"&&p===params[1])p.max="32";p.value=p.defaultValue;});el.querySelectorAll("[data-kv-heads],[data-kv-bytes],[data-tp-mode]").forEach(s=>s.selectedIndex=0);if(check)check.checked=check.defaultChecked;if(stage)stage.selectedIndex=0;const sample=el.querySelector("[data-bpe-sample]");if(sample)sample.selectedIndex=0;render();});
+    el.querySelector("[data-ai-reset]").addEventListener("click",()=>{params.forEach(p=>{if(el.dataset.coreAi==="kv-cache"&&p===params[1])p.max="32";if(el.dataset.coreAi==="ring"&&p===params[2])p.max="14";if(el.dataset.coreAi==="zero"&&p===params[2])p.max="16";if(el.dataset.coreAi==="serving"&&p===params[2])p.max="40";p.value=p.defaultValue;});el.querySelectorAll("[data-kv-heads],[data-kv-bytes],[data-tp-mode]").forEach(s=>s.selectedIndex=0);if(check)check.checked=check.defaultChecked;if(stage)stage.selectedIndex=0;const sample=el.querySelector("[data-bpe-sample]");if(sample)sample.selectedIndex=0;render();});
     el.querySelector("[data-ai-controls]").hidden=false;render();
   });
 })();
