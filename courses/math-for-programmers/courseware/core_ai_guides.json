@@ -618,5 +618,215 @@
     "exercise": "固定 P=4，比较 M=1、8、32；再固定 M=8，比较 P=1、4、8。预测气泡比例，核对时间轴。",
     "answer": "P=4 时气泡率为 75%、27.27%、8.57%；M=8 时 P=1 无气泡，P=8 气泡率 46.67%。这里只讨论单位 stage 时间，不声称实际加速。",
     "model_note": "默认时间轴与原 Notebook timeline() 一致；微批次在显示时从 1 编号。"
+  },
+  {
+    "module": "ai-infra",
+    "number": 11,
+    "title": "Ring AllReduce：先归约分片，再交换完整分片",
+    "lab": "ring",
+    "hook": "每个 rank 有完整本地向量。目标不是拼接所有原始向量，而是让每个 rank 获得相同的全局 SUM。",
+    "diagram": [
+      "每个 rank 的向量分成 P 个 chunk",
+      "ReduceScatter：P−1 轮传递并累加",
+      "AllGather：P−1 轮传递已归约 chunk"
+    ],
+    "steps": [
+      "固定 P 个 rank、单向环 r→(r+1) mod P，向量按 P 个等长分片切分。",
+      "ReduceScatter 第 s 轮（s 从 0 起），rank r 发送 C_(r−1−s mod P)；接收后与本地相应分片相加，每轮读取上一轮状态。",
+      "经过 P−1 轮，rank r 持有完整归约的 C_r；每个分片恰好包含所有 rank 的贡献。",
+      "AllGather 第 s 轮，rank r 发送 C_(r−s mod P)；接收后复制完整归约分片，不再次相加。P−1 轮后所有 rank 得到完整 SUM。",
+      "每 rank 原始 payload N=P×chunkBytes，每轮发送一个 chunk，两阶段共发送 2(P−1)N/P 字节，接收同量。"
+    ],
+    "worked": "原 Notebook 两个 rank 输入 [1,2,3,4] 与 [10,20,30,40]；分片 C0/C1 各两个元素。第一轮 rank0 发送 C1、rank1 发送 C0；得到 rank0 的 [11,22] 和 rank1 的 [33,44]。第二轮交换这两个归约分片，双方得到 [11,22,33,44]。P=8、N=1024 B 时，每 rank 理论发送 1792 B（分片128 B）。",
+    "pre": {
+      "question": "AllReduce 的 SUM 输出是否是各 rank 原始向量的拼接？",
+      "options": [
+        "是",
+        "不是"
+      ],
+      "correct": 1,
+      "explanation": "SUM 按对应元素归约，输出形状不变；AllGather 才拼接输入。"
+    },
+    "post": {
+      "question": "AllGather 阶段接收的完整归约分片应该再次与本地旧值相加吗？",
+      "options": [
+        "应该",
+        "不应该"
+      ],
+      "correct": 1,
+      "explanation": "直接复制完整分片，重复相加会重复计算部分贡献。"
+    },
+    "boundary": "单向逻辑环、等长 chunk、SUM、同步离散轮次。每个分片仅显示两个整数，与可调理论字节预算独立。保留旧中间值仅供教学，不表示最终 ReduceScatter 输出含所有格。真实 NCCL 可选其他算法、协议和拓扑，字节预算不是实测吞吐或延迟；原 CPU Gloo lab 不执行 NCCL。",
+    "exercise": "设置 P=2，逐轮检查归约和复制；设置 P=8、chunk=128 B，核对每 rank 总发送字节与最终完整分片副本数。",
+    "answer": "两 rank 用两轮得到完整 SUM；八 rank 用14轮，payload1024 B，发送1792 B；最终64个分片副本均完整归约。",
+    "model_note": "两 rank 数值与原 Notebook 相同；多 rank 扩展为确定性整数数据，理论字节口径复用 ring_sent()。"
+  },
+  {
+    "module": "ai-infra",
+    "number": 10,
+    "title": "ZeRO 与 FSDP：持久状态分片与临时聚合",
+    "lab": "zero",
+    "hook": "训练时把优化器、梯度、参数分给不同 rank 可以节省持久显存，但计算某层时仍可能临时聚合完整参数。",
+    "diagram": [
+      "权重 2、梯度 2、优化器相关 12 B/param",
+      "ZeRO-1 → ZeRO-2 → ZeRO-3",
+      "临时完整层 + 激活 + 额外预算"
+    ],
+    "steps": [
+      "沿用原 Notebook BF16 权重2 B、梯度2 B、master 与 Adam 状态共12 B；每参数合计16 B。",
+      "设参数总量 N、分片组 D，ZeRO-0 每 rank 持久量16N；ZeRO-1 为 N(4+12/D)。",
+      "ZeRO-2 为 N(2+14/D)；ZeRO-3 为 16N/D。FULL_SHARD 在此仅共享理想持久分片口径。",
+      "对 ZeRO-3、D>1，额外预算一个最大完整层的 BF16 参数 2L；此处保守重复计算已有本地分片，不是精确峰值。",
+      "持久量加临时层、激活及额外空间，与设备预算比较；所有显示均使用十进制 GB=10^9 B，不是 GiB。"
+    ],
+    "worked": "8B 参数、8 rank：四阶段持久量依次 128、44、30、16 GB。ZeRO-3 加一个完整 1B 层2 GB和激活4 GB，保守预算22 GB。24 GB 预算下余2 GB；改成4 rank 后 ZeRO-3 持久32 GB，已超24 GB。",
+    "pre": {
+      "question": "ZeRO-1 首先分片哪一类状态？",
+      "options": [
+        "优化器相关状态",
+        "全部参数和激活"
+      ],
+      "correct": 0,
+      "explanation": "ZeRO-1 的权重和梯度在本模型中仍复制。"
+    },
+    "post": {
+      "question": "ZeRO-3 持久账本低于设备容量，能否保证不会 OOM？",
+      "options": [
+        "能",
+        "不能"
+      ],
+      "correct": 1,
+      "explanation": "还要检查临时聚合、预取、激活、碎片与通信缓冲等实际峰值。"
+    },
+    "boundary": "理想等分、固定 Adam 与精度假设，无 CPU/NVMe offload、padding、重叠预取、allocator 或真实 NCCL。FSDP 生命周期依配置与实现变化，不与 ZeRO-3 等同。保守额外完整层预算可重复计算本地分片；不是全局上界或真实峰值，D=1 不计额外 gather。",
+    "exercise": "固定8B 参数，将分片组从8改4、16；比较各阶段，再增大最大层和激活，观察预算变化。",
+    "answer": "分片数增加只缩小对应持久分片；完整层和激活在本模型中不会随 D 自动减少。预算内仍需真实阶段测量。",
+    "model_note": "默认持久字节及额外完整层的保守算例与原 Notebook 一致。"
+  },
+  {
+    "module": "ai-infra",
+    "number": 13,
+    "title": "Paged KV：逻辑块、物理块与请求接纳",
+    "lab": "paged",
+    "hook": "模型权重已经装入显存，为什么新请求仍然无法接纳？KV Cache 按块占用有限容量。",
+    "diagram": [
+      "请求 token 预算 → ceil(tokens/16)",
+      "逻辑块映射到空闲物理块",
+      "容量拒绝 → 释放 → 重用"
+    ],
+    "steps": [
+      "固定32层、8个 KV heads、head_dim=128、BF16 2B，每 token KV=2×32×8×128×2=131072 B。",
+      "每块16 tokens，容量2 MiB；请求预算 t=prompt+生成预留，需 ceil(t/16) 块。",
+      "每个请求按逻辑顺序映射空闲物理块，分配前比较所需块数与空闲量；不足不修改账本。",
+      "尾块未用槽位=已分配块数×16−预算 token 数；分配字节=块数×2 MiB。",
+      "完成/取消释放全部请求块，后续请求可重用，不需要物理连续；本模型用最小空闲编号确定性分配。"
+    ],
+    "worked": "默认8块，A=33 tokens 占3块，B=80 占5块；C=1 无空闲块而未接纳。释放 A 后，C 以48 tokens 重试，占原来的3块。若 A 额外预留32 tokens，则需5块而不是3块。",
+    "pre": {
+      "question": "33 tokens、16 tokens/block，需要几个块？",
+      "options": [
+        "2",
+        "3"
+      ],
+      "correct": 1,
+      "explanation": "必须向上取整，尾块也占容量。"
+    },
+    "post": {
+      "question": "块池满时接纳失败，是否应留下部分新分配块？",
+      "options": [
+        "应该",
+        "不应该"
+      ],
+      "correct": 1,
+      "explanation": "本简化模型先检查总容量，拒绝保持原状态不变。"
+    },
+    "boundary": "合成单设备账本，无前缀共享、真实 GPU allocator、metadata、抢占、连续批调度、attention kernel 或实际数据搬运。生成预留是教学假设，不是 vLLM 调度规则；预算槽不是已计算 KV，尾部未用仅指块内舍入。实际 KV heads 可能按 TP 分片或复制。",
+    "exercise": "重放默认六个状态，核对 C 拒绝前后映射不变；增加32 tokens 预留，观察 A/B 接纳；尝试不同池容量。",
+    "answer": "默认 C 未接纳时 A/B 仍持有8块；释放 A 后 C 重用物理 P0/P1/P2。预留32后 A 需5块、B 需7块，8块池不足同时接纳。C 若已接纳则重试跳过；A 未接纳则释放跳过。",
+    "model_note": "原 Notebook Pool 容量语义与默认请求序列一致；新增物理编号、预留预算和确定性映射用于教学。"
+  },
+  {
+    "module": "ai-infra",
+    "number": 14,
+    "title": "SGLang 前缀缓存：最长 token 前缀与兼容身份",
+    "lab": "prefix",
+    "hook": "两个请求看起来相似，并不意味着可以复用 KV。只有兼容身份下从首 token 起连续匹配的缓存前缀才是候选。",
+    "diagram": [
+      "兼容身份 → 独立命名空间",
+      "token trie → 从根逐个匹配",
+      "最长连续前缀 → 剩余 token 需计算"
+    ],
+    "steps": [
+      "以 (tenant,model,adapter) 三元组作为本课的缓存命名空间；不兼容身份不共享。",
+      "向 trie 插入 [1,2,3,4]，再插入 [1,2,8]；节点 1、2 共享，共五个 token 节点。",
+      "从当前命名空间根节点按查询 token 顺序匹配；首次缺失立即停止，不匹配后缀或任意子串。",
+      "查询长度 L，最长匹配 H，未命中 L−H；本请求 token 命中率 H/L（本课查询非空）。",
+      "命中意味着存在可复用前缀的教学证据；真实系统还需验证物理 KV 有效、兼容身份完整、生命周期与授权。"
+    ],
+    "worked": "缓存 [1,2,3,4] 和 [1,2,8]。查询 [1,2,3,9] 命中3/4=75%；查询 [1,2,8,9] 插入分支前命中2/4，插入后命中3/4。查询 [9,2,3,4] 即使后缀相同也命中0。切换 tenant/model/adapter 任一维度，当前命名空间为空，命中0。",
+    "pre": {
+      "question": "请求后缀相同但首 token 不同，能否据此命中缓存前缀？",
+      "options": [
+        "能",
+        "不能"
+      ],
+      "correct": 1,
+      "explanation": "最长前缀必须从序列开头连续匹配。"
+    },
+    "post": {
+      "question": "token 完全相同但 adapter 不同，能否直接复用本课缓存？",
+      "options": [
+        "能",
+        "不能"
+      ],
+      "correct": 1,
+      "explanation": "adapter 是兼容身份的一部分，本课不同命名空间不共享。"
+    },
+    "boundary": "逐 token trie 教学模型，不实现 SGLang 压缩 radix tree、真实 KV、引用计数、缓存回收、并发或 GPU。三元组只是最小示例；实际复用还依赖完整模型版本、tokenizer、位置编码等兼容条件及租户策略。命中率不是 TTFT 或吞吐提升比例。",
+    "exercise": "取消插入共享分支，比较 [1,2,8,9] 命中；再切换租户、模型和 adapter，检查树与命中值。",
+    "answer": "取消分支后命中2/4，插入后3/4；身份不兼容时当前根为空，命中0。",
+    "model_note": "原 Notebook Prefix 的逐 token 匹配和命名空间语义保持不变；新增可视化树和 token 命中率。"
+  },
+  {
+    "module": "ai-infra",
+    "number": 18,
+    "title": "推理综合实验：容量、前缀与连续批处理",
+    "lab": "serving",
+    "hook": "有缓存命中不一定马上获得首 token：请求还必须满足 KV 容量与活跃槽位约束。",
+    "diagram": [
+      "已预热的兼容前缀 → 减少未缓存工作",
+      "按全请求预算预留私有块 → FIFO 接纳",
+      "逐 tick Prefill/Decode → 释放 → 请求指标"
+    ],
+    "steps": [
+      "本实验固定4 tokens/block。启用缓存时一个已预热完整前缀块常驻；兼容请求共享该块，不重复计入私有预算。",
+      "每个请求的私有块需求=ceil((prompt+generation−hit)/4)。若单请求加常驻块已超池容量，标为不可接纳，不计成功 TTFT。",
+      "按 FIFO 逐 tick 检查等待队首，只有活跃槽位与容量都允许才接纳；队首阻塞时不绕行。",
+      "每个活跃请求每 tick 完成一个未缓存 prompt token 或一个生成 token；首 decode 格结束得到 first，结束释放私有块，下一 tick 可复用。",
+      "比较请求级 TTFT、总完成时间、峰值块数以及已接纳请求的 prompt token 命中率。原发布 gate 继续独立验证质量、真实延迟、错误、资源、配额和恢复。"
+    ],
+    "worked": "固定 A(到达0,prompt8,生成4)、B(0,6,2)、C(1,8,2)、D(2,4,1)。默认5块、2槽、共享1块，A/B/D 各命中4，C身份不兼容。A/B 同时接纳，B时刻4完成；C需3私有块仍等到A时刻8结束。C/D时刻8接纳，C首token时刻17、结束18。关闭缓存的相同算例总时长22 ticks。",
+    "pre": {
+      "question": "缓存命中的请求是否一定无需排队？",
+      "options": [
+        "一定",
+        "不一定"
+      ],
+      "correct": 1,
+      "explanation": "仍需满足私有 KV 预算、槽位和 FIFO 策略。"
+    },
+    "post": {
+      "question": "合成模拟总时长下降能否直接通过真实发布门禁？",
+      "options": [
+        "能",
+        "不能"
+      ],
+      "correct": 1,
+      "explanation": "离散 tick 不是实测毫秒，发布仍需独立真实证据。"
+    },
+    "boundary": "合成确定性调度，不是 vLLM 或 SGLang。固定预热完整共享块、不写入新缓存、不淘汰、不抢占、全生成预算预留、FIFO、不含共享块引用计数、真实 kernel、网络、GPU 并行或真实 TTFT。容量图不是实际物理映射；不同 Adapter 仅模拟身份不兼容。原发布与恢复 gate 不读取模拟 tick。",
+    "exercise": "先比较默认5块与关闭缓存，再增加池容量，改变 C 身份；尝试2块池并核对不可接纳请求不进入 TTFT。",
+    "answer": "默认缓存场景18 ticks，关闭22 ticks；增加池容量或兼容前缀可减少等待，但常驻也占容量，效果须看具体负载。不可接纳的请求保留明确拒绝状态及空指标。",
+    "model_note": "原第18讲发布门禁保持原样；新增独立标准库调度参考与可交互综合算例。"
   }
 ]
