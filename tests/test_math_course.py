@@ -33,6 +33,20 @@ class LocalLinks(HTMLParser):
                     self.links.append(link)
 
 
+def local_target_exists(root, href):
+    filename, _, fragment = href.partition("#")
+    target = root / filename.lstrip("/")
+    if not target.is_file():
+        return False
+    if not fragment:
+        return True
+    if target.suffix != ".html":
+        return False
+    parser = LocalLinks()
+    parser.feed(target.read_text(encoding="utf-8"))
+    return fragment in parser.ids
+
+
 class MathCourseTest(unittest.TestCase):
     def test_notebook_structure(self):
         self.assertEqual(len(NOTEBOOKS),18)
@@ -97,6 +111,15 @@ class MathCourseTest(unittest.TestCase):
                 self.assertEqual(slide.count(f"routeAlias: lesson-{i:02d}"),1)
                 self.assertIn("参考答案",md)
 
+    def test_cross_page_fragment_contract(self):
+        with tempfile.TemporaryDirectory() as temp:
+            out=Path(temp)
+            (out/"lesson.html").write_text('<section id="practice">Exercise</section>')
+            self.assertTrue(local_target_exists(out,"lesson.html"))
+            self.assertTrue(local_target_exists(out,"lesson.html#practice"))
+            self.assertFalse(local_target_exists(out,"lesson.html#absent"))
+            self.assertFalse(local_target_exists(out,"missing.html#practice"))
+
     def test_build_and_link_download_contract(self):
         with tempfile.TemporaryDirectory() as temp:
             out=Path(temp)/"dist"
@@ -111,7 +134,7 @@ class MathCourseTest(unittest.TestCase):
                     parser=LocalLinks()
                     parser.feed(path.read_text())
                     for href in parser.links:
-                        self.assertTrue((out/href.lstrip("/")).is_file(),f"{path}: {href}")
+                        self.assertTrue(local_target_exists(out,href),f"{path}: {href}")
                     self.assertTrue(set(parser.hashes)<=parser.ids)
             page=(out/"lesson-17.html").read_text()
             for label in ("Bode 幅频图","Bode 相频图","Nyquist 频率轨迹","data-slide","17-control.ipynb"):
