@@ -36,3 +36,9 @@
 为什么 Hubble 无 DROPPED 记录不等于请求一定正常？如果组件 Ready，但应用请求失败，如何分别验证 DNS、Service、策略和应用？为什么恢复请求必须与基线具有相同语义？
 
 参考：[Day 4 教学](../../docs/learning-path/day-04-cilium.md) · [Cilium 安装与验收](../../environments/kind/cilium.md) · [历史 Provider CI](https://github.com/avaargsh/sre-network-lab/actions/runs/48226029232)。
+
+## 合成观测离线练习（v1）
+
+新增 `scripts/lab07_observation.py`，只接收人工构造的归一化教学记录，不解析真实 Hubble API，也不连接集群。字段为 schema_version、phase、probe、observation、loss、verdicts。三个阶段要求预期请求结果与非空、无矛盾的合成 verdict 一致；未知或报告丢失、不可用、缺失、异常输入均返回 NOT_VERIFIED。SYNTHETIC_CONSISTENT 仅代表合成记录内部一致，不证明事件与真实请求关联，也不证明无丢包或策略恢复。
+
+专项测试：`python3 -m unittest discover -s tests -p 'test_lab07_observation.py' -v`。实际流记录解析及独立关联验证仍待实现。
