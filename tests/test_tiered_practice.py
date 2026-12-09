@@ -13,7 +13,7 @@ from exercises import EXERCISES
 
 class TieredPracticeTests(unittest.TestCase):
     def test_pilot_contract(self):
-        self.assertEqual(set(TIERED_EXERCISES),{("llm-studio",2,2),("llm-studio",2,3)})
+        self.assertEqual(set(TIERED_EXERCISES),{(slug,n,level) for slug,n in [("deep-learning",13),("deep-learning",14),("llm-studio",2),("llm-studio",5),("llm-studio",10),("llm-studio",12)] for level in (2,3)})
         for (course,n,level),exercise in TIERED_EXERCISES.items():
             self.assertIn((course,n),EXERCISES)
             self.assertIn(level,(2,3))
