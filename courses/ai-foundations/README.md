@@ -64,6 +64,10 @@ python3 -m unittest discover -s tests -p 'test_ai_foundations.py' -v
 
 测试检查 Notebook 结构、元数据、清空输出、导航、每课独立标准库执行和课件覆盖。它不是 Jupyter 界面渲染或 Cloudflare 发布证明。独立的 AI Foundations CI 同时使用锁文件编译 Slidev；实际结果以对应 GitHub Actions run 为准。
 
+## 结课综合项目
+
+[从数据到可信回归评估](projects/regression/README.md)：独立完成训练、验证、测试拆分，正则参数选择、常数基线和 JSON 实验报告。提供初始代码与可运行参考实现；不新增课次，不使用 GPU 或第三方依赖。建议完成第 07 讲后进行，60–90 分钟。
+
 ## 教材与补充路线
 
 - [UC Berkeley CS188](https://inst.eecs.berkeley.edu/~cs188/textbook/)：搜索、对抗搜索、逻辑、概率、MDP 与 RL。

@@ -4,6 +4,10 @@
 
 本模块与 SRE Network Lab 的 Kubernetes 网络实验独立：所有核心代码仅使用 Python 标准库，不需要 Kubernetes、Docker、root 或外部服务。
 
+## 统一课程与在线编程入口
+
+完整仓库已包含六个模块共 88 讲，四个核心 AI 模块提供 24 个知识点的 L1/L2/L3 三级编程练习（72 道、360 组公开测试）。从统一站点 `learning-path.html` 进入 `practice.html`，支持题目独立判题、本地答题记录与代码草稿恢复。详见[统一课程学习指南](../README.md#在线编程题库与本地学习记录)。本页后部的分批建设记录保留历史增量，不代表当前题库总量。
+
 ## 学习路线
 
 | 课次 | Jupyter Notebook | 工程关联 |
@@ -266,3 +270,13 @@ Post-Training 第 07 讲新增 REINFORCE 双动作梯度估计与动作无关 ba
 Core AI 授课版：共享 core_ai_guides.json 自动生成独立的逐步推导与手算检测 Slidev 页面；保留原课件顺序和 Notebook 入口，从阅读页直接进入推导、讲师模式或手算页。课堂答案通过 v-click 揭示，讲师备注复用教学目标、迁移练习与适用边界（不是完整逐字稿）。纯静态阅读构建不显示缺失的课件路由。
 
 在线编程自测试点：LLM Studio 12 请求延迟、AI Infra 07 DDP 全局梯度、Post-Training 07 REINFORCE。每题五组公开确定性测试；完整实验与填空模式各自保留本页草稿，支持提示、重置、下载含测试的 Python 脚本。运行仍使用现有一次性 Pyodide worker，不新增网络后端，不宣称可信考试、学分认证或防作弊。
+
+在线编程第二批：AI Infra 第 04 讲 Roofline 理论上界、第 06 讲单 Rank Adam 显存预算、第 13 讲 Paged KV 接纳。沿用每题五组公开自测；合计六个核心实验（24 个核心推导中的 6 个）。这些练习采用标准库与合成输入，不代表真实 GPU 性能或显存分配。浏览器回归按练习注册表逐题检查未完成、典型错误、参考实现、下载和模式草稿，结果以当前提交 CI 为准。
+
+在线编程第三批：Deep Learning 13 因果注意力、14 Pre-Norm 首 token 残差，LLM Studio 02 BPE 非重叠合并、05 RoPE 二维点积、10 KV Cache 与矩形掩码，Post-Training 03 rank-1 LoRA 前向。累计十二个核心实验、六十组公开测试，实际浏览器通过状态以当前候选 CI 为准。全部练习为确定性教学模型，不表示完整模型训练或生产推理性能。
+
+第三批兼容修复：原始 PyTorch Notebook 仍为本地执行（课程清单保留 77 个 browser、11 个 local）；若该课有独立标准库编程练习，则额外显示仅自测编辑器，默认进入判题模式，不提供完整 PyTorch 示例在线运行。原始 Notebook 下载内容不变。真实浏览器判题验收与 Notebook 运行环境验收分别记录。
+
+在线编程第四批：Post-Training 01 SFT 下一 token 标签、04 均匀 INT4 打包、05 Bradley–Terry 成对偏好概率、06 DPO 稳定损失、08 PPO 有符号裁剪、09 GRPO 组内优势。累计 18/24 核心实验、90 组公开测试；Post-Training 八个核心推导均有独立自测。Reward Model 与 DPO 的原始 PyTorch Notebook 仍只在本地执行；均匀 INT4 不代表 NF4，GRPO 优势不代表策略训练。验收以当前候选 CI 为准。
+
+在线编程第五批：AI Infra 08 TP 行分片归约与 bias、09 PP 前向气泡率、10 ZeRO 理想持久状态账本、11 Ring AllReduce 发送量、14 兼容命名空间内最长 token 前缀、18 FIFO 队首容量接纳。累计 24/24 核心推导均有独立编程练习、120 组公开确定性测试，注册表与核心推导清单逐项匹配。所有分布式/推理算例为简化教学模型，不代表 NCCL、真实 GPU、生产调度或实际隔离验收；实际通过状态以候选 CI 为准。

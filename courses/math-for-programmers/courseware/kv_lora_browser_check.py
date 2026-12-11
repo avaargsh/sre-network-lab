@@ -40,7 +40,10 @@ def main():
                 lab.locator("[data-ai-reset]").click();expect(out).to_contain_text("44 / 120")
                 for route in ("llm-studio-lesson-10.html","post-training-lesson-03.html"):
                     page.goto(origin+"/"+route)
-                    expect(page.locator("[data-python-run]")).to_have_count(0)
+                    expect(page.locator("[data-python-run]")).to_have_count(1)
+                    expect(page.locator("[data-python-mode]")).to_have_value("practice")
+                    expect(page.locator("[data-python-mode] option")).to_have_count(1)
+                    expect(page.locator("#practice")).to_contain_text("本地真实 PyTorch CPU")
                     expect(page.locator("[data-derive-step]").nth(1)).to_be_hidden()
                     page.locator("[data-next-step]").click()
                     expect(page.locator("[data-derive-step]").nth(1)).to_be_visible()

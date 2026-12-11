@@ -42,6 +42,12 @@ class PreferenceTests(unittest.TestCase):
                 self.assertIn(f'data-core-ai="{kind}"',html)
                 self.assertEqual(html.count("data-derivation"),1)
                 self.assertEqual(html.count("data-quiz "),2)
-                self.assertEqual("data-python-run" in html,online)
+                self.assertEqual(html.count("data-python-run "),1)
+                if online:
+                    self.assertIn('value="example"',html)
+                else:
+                    self.assertIn("本地真实 PyTorch CPU",html)
+                    self.assertIn('value="practice" selected',html)
+                    self.assertNotIn('value="example"',html)
                 self.assertEqual((out/"course-notebooks/post-training"/name).read_bytes(),(POST/name).read_bytes())
 if __name__=="__main__":unittest.main()
