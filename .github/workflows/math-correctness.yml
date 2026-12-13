@@ -1,0 +1,44 @@
+name: Math Studio correctness and integrated site
+
+on:
+  push:
+    branches: [main]
+    paths: ['courses/math-for-programmers/**', 'tests/test_math_course.py', '.github/workflows/math-correctness.yml']
+  pull_request:
+    paths: ['courses/math-for-programmers/**', 'tests/test_math_course.py', '.github/workflows/math-correctness.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mathematics:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s tests -p 'test_math_course.py' -v
+      - run: python -m pip install nbformat==5.11.1 nbclient==0.11.0 ipykernel==7.4.0
+      - run: python -m unittest discover -s tests -p 'test_math_course.py' -v
+        env:
+          MATH_REQUIRE_JUPYTER: '1'
+  integrated-site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: courses/math-for-programmers/slides/package-lock.json
+      - run: npm ci
+        working-directory: courses/math-for-programmers/slides
+      - run: npm run build:site
+        working-directory: courses/math-for-programmers/slides

@@ -1,0 +1,43 @@
+:root {
+  --slidev-theme-primary: #0f766e;
+  --slidev-theme-accents-teal: #0f766e;
+}
+.slidev-layout {
+  color: #1e293b;
+  background: #f8fafc;
+  font-family: "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  font-size: 21px;
+  line-height: 1.55;
+  padding: 38px 54px;
+}
+.slidev-layout h1 { color: #0f2843; font-size: 36px; font-weight: 750; letter-spacing: -0.02em; margin: 0 0 20px; }
+.slidev-layout h2 { font-size: 26px; color: #0f766e; margin: 12px 0; }
+.slidev-layout p { margin: 10px 0; }
+.slidev-layout li { margin: 10px 0; }
+.slidev-layout a { color: #0f766e; text-decoration: none; font-weight: 650; border-bottom: 1px solid #94c8c4; }
+.slidev-layout table { width: 100%; font-size: 19px; }
+.slidev-layout th { color: #0f766e; }
+.slidev-layout .katex-display { margin: 16px 0; }
+.slidev-layout .katex { font-size: 1.04em; }
+.slidev-layout .slidev-code { font-size: 17px; }
+.eyebrow { color: #0f766e; font-size: 15px; letter-spacing: .08em; font-weight: 750; margin-bottom: 16px; }
+.hero { background: #0f2843 !important; color: #e2e8f0 !important; display: flex; flex-direction: column; justify-content: center; }
+.hero h1 { color: #fff; font-size: 48px; max-width: 850px; }
+.hero h2, .hero a, .hero .eyebrow { color: #86efdc; }
+.hero p { font-size: 24px; max-width: 790px; }
+.hero .prompt { margin: 22px 0; padding: 18px 22px; border-left: 5px solid #5eead4; background: #ffffff0b; font-size: 28px; }
+.panel { border: 1px solid #dbe4ec; border-radius: 14px; background: #fff; padding: 16px 20px; margin: 12px 0; }
+.accent { border-left: 5px solid #0f766e; background: #e6f4f1; font-weight: 650; padding: 12px 16px; margin: 16px 0; border-radius: 6px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: center; }
+.two.top { align-items: start; }
+.graph { display: block; width: 100%; max-height: 300px; object-fit: contain; background: #fff; border: 1px solid #dbe4ec; border-radius: 12px; padding: 6px; }
+.graph-wide { max-width: 650px; margin: 0 auto; max-height: 340px; }
+.legend { font-size: 16px; color: #475569; text-align: center; }
+.small { font-size: 17px; color: #475569; }
+.big { font-size: 34px; color: #0f766e; font-weight: 700; }
+.toc-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.toc-grid .panel { padding: 10px 13px; margin: 0; }
+.toc-grid p { margin: 5px 0; }
+.toc-grid a { font-size: 16px; }
+.lab-link { display: inline-block; background: #0f766e; color: #fff !important; border: 0 !important; padding: 10px 20px; border-radius: 8px; }
+.footer { position: absolute; bottom: 14px; right: 54px; font-size: 12px; color: #64748b; }

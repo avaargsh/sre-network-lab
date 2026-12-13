@@ -1,0 +1,175 @@
+name: Cilium Kind provider smoke
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/cilium-kind-smoke.yml'
+      - 'environments/kind/cilium*'
+      - 'scenarios/cilium-policy/baseline-manifests.yaml'
+      - 'scripts/lab07_baseline.py'
+      - 'scripts/lab07_receipts.py'
+      - 'tests/test_lab07_receipts.py'
+      - 'scripts/lab07_audit.py'
+      - 'tests/test_lab07_audit.py'
+      - 'scripts/verify_lab_integrity.py'
+      - 'scripts/verify_lab07_integrity.py'
+      - 'tests/test_lab_integrity.py'
+      - 'tests/test_lab07_integrity.py'
+      - 'tests/test_lab07_baseline.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  provider-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create disposable Cilium cluster
+        uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
+        with:
+          version: v0.33.0
+          cluster_name: sre-cilium-lab
+          config: environments/kind/cilium.yaml
+          wait: 0s
+      - name: Install pinned Cilium chart
+        run: |
+          set -euo pipefail
+          test "$(kubectl config current-context)" = kind-sre-cilium-lab
+          helm --kube-context kind-sre-cilium-lab install cilium oci://quay.io/cilium/charts/cilium --version 1.20.5 --namespace kube-system -f environments/kind/cilium-values.yaml
+      - name: Check provider readiness
+        run: |
+          set -euo pipefail
+          k() { kubectl --context kind-sre-cilium-lab "$@"; }
+          k -n kube-system rollout status daemonset/cilium --timeout=480s
+          k wait --for=condition=Ready node --all --timeout=240s
+          k -n kube-system rollout status deployment/cilium-operator --timeout=240s
+          k -n kube-system rollout status deployment/hubble-relay --timeout=240s
+          k -n kube-system rollout status deployment/coredns --timeout=240s
+          k -n kube-system rollout status daemonset/kube-proxy --timeout=180s
+          test "$(k get nodes -o json | jq '.items | length')" = 3
+          test "$(k -n kube-system get ds cilium -o json | jq '.status.numberReady')" = 3
+          k -n kube-system get configmap cilium-config -o json | jq -e '.data["enable-hubble"] == "true" and .data["kube-proxy-replacement"] == "false"'
+          k -n kube-system get endpointslices -l kubernetes.io/service-name=hubble-relay -o json | jq -e 'any(.items[].endpoints[]; .conditions.ready == true)'
+          echo 'PROVIDER_READY_ONLY: flow, policy, Service behavior and recovery NOT_VERIFIED'
+      - name: Check local Hubble Observer health
+        run: |
+          set -euo pipefail
+          test "$(kubectl config current-context)" = kind-sre-cilium-lab
+          mkdir -p /tmp/cilium-provider-state
+          timeout 30s kubectl --context kind-sre-cilium-lab -n kube-system exec daemonset/cilium -c cilium-agent -- hubble status --server unix:///var/run/cilium/hubble.sock --timeout 5s --request-timeout 5s -o json > /tmp/cilium-provider-state/hubble-local-status.json
+          jq -e 'type == "object" and (.version | type == "string" and length > 0)' /tmp/cilium-provider-state/hubble-local-status.json
+          echo 'HUBBLE_LOCAL_HEALTH_ONLY: Relay path, flow correlation, policy and recovery NOT_VERIFIED'
+      - name: Check Hubble Relay aggregate health
+        run: |
+          set -euo pipefail
+          test "$(kubectl config current-context)" = kind-sre-cilium-lab
+          k() { kubectl --context kind-sre-cilium-lab "$@"; }
+          mkdir -p /tmp/cilium-provider-state
+          k -n kube-system get pods -l k8s-app=cilium -o json > /tmp/cilium-provider-state/relay-agent-inventory.json
+          jq -e '.items | length == 3 and ([.[].spec.nodeName] | unique | length == 3) and all(.[]; .metadata.deletionTimestamp == null and .status.phase == "Running" and any(.status.conditions[]?; .type == "Ready" and .status == "True"))' /tmp/cilium-provider-state/relay-agent-inventory.json
+          # Cilium agents use host networking; their resolver need not use cluster DNS.
+          # Scope this health RPC to the API-reported IPv4 Service VIP, not DNS.
+          k -n kube-system get service hubble-relay -o json > /tmp/cilium-provider-state/relay-service.json
+          relay_ip="$(jq -er '.spec | select(.type == "ClusterIP" and any(.ports[]; .port == 80 and .protocol == "TCP")) | .clusterIP | select(type == "string" and test("^[0-9]{1,3}([.][0-9]{1,3}){3}$"))' /tmp/cilium-provider-state/relay-service.json)"
+          for attempt in $(seq 1 12); do
+            if timeout 20s kubectl --context kind-sre-cilium-lab -n kube-system exec daemonset/cilium -c cilium-agent -- hubble status --server "$relay_ip:80" --timeout 5s --request-timeout 5s -o json > /tmp/cilium-provider-state/hubble-relay-status.json &&
+              jq -e 'type == "object" and (.version | type == "string" and length > 0) and .num_connected_nodes == 3 and .num_unavailable_nodes == 0' /tmp/cilium-provider-state/hubble-relay-status.json; then
+              echo 'HUBBLE_RELAY_AGGREGATE_HEALTH_ONLY: per-peer identity, flow correlation, policy and recovery NOT_VERIFIED'
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1
+      - name: Check synthetic application baseline
+        run: |
+          set -euo pipefail
+          test "$(kubectl config current-context)" = kind-sre-cilium-lab
+          k() { kubectl --context kind-sre-cilium-lab "$@"; }
+          ns=sre-lab07-baseline
+          out=/tmp/cilium-provider-state/application-baseline
+          mkdir -p "$out"
+          test -z "$(k get namespace "$ns" --ignore-not-found -o name)"
+          k create -f scenarios/cilium-policy/baseline-manifests.yaml
+          k -n "$ns" wait --for=condition=Ready pod/lab07-client pod/lab07-echo --timeout=180s
+          k -n "$ns" get pods -o json > "$out/pods.json"
+          jq -e '.items | length == 2 and any(.[]; .metadata.name == "lab07-echo" and .spec.nodeName == "sre-cilium-lab-worker") and any(.[]; .metadata.name == "lab07-client" and .spec.nodeName == "sre-cilium-lab-worker2")' "$out/pods.json"
+          k -n "$ns" get service lab07-echo -o json > "$out/service.json"
+          k -n "$ns" get endpointslices -l kubernetes.io/service-name=lab07-echo -o json > "$out/endpointslices.json"
+          pod_ip="$(jq -er '.items[] | select(.metadata.name == "lab07-echo") | .status.podIP | select(type == "string" and test("^[0-9]{1,3}([.][0-9]{1,3}){3}$"))' "$out/pods.json")"
+          svc_ip="$(jq -er '.spec | select(.type == "ClusterIP") | .clusterIP | select(type == "string" and test("^[0-9]{1,3}([.][0-9]{1,3}){3}$"))' "$out/service.json")"
+          probe() {
+            local name=$1 url=$2 destination=${3:-$out} rc=0
+            printf '%s\n' "$url" > "$destination/$name.target"
+            date -u +%FT%TZ > "$destination/$name.started"
+            timeout 20s kubectl --context kind-sre-cilium-lab -n "$ns" exec lab07-client -c client -- curl --noproxy '*' -sS --connect-timeout 3 --max-time 8 -w '\n%{http_code}\n' "$url" > "$destination/$name.out" 2> "$destination/$name.err" || rc=$?
+            printf '%s\n' "$rc" > "$destination/$name.rc"
+            date -u +%FT%TZ > "$destination/$name.finished"
+          }
+          preflight=/tmp/cilium-provider-state/application-startup
+          mkdir -p "$preflight"
+          ready=0
+          for attempt in $(seq 1 8); do
+            attempt_dir="$preflight/$attempt"
+            mkdir -p "$attempt_dir"
+            probe cluster-ip "http://$svc_ip:80/" "$attempt_dir"
+            if [[ "$(cat "$attempt_dir/cluster-ip.rc")" == 0 ]] &&
+              cmp -s "$attempt_dir/cluster-ip.out" <(printf 'sre-lab07-ok\n\n200\n'); then
+              ready=1
+              break
+            fi
+            if [[ "$(cat "$attempt_dir/cluster-ip.rc")" != 7 ]] ||
+              ! cmp -s "$attempt_dir/cluster-ip.out" <(printf '\n000\n'); then
+              echo 'NOT_VERIFIED: unexpected startup probe result' >&2
+              exit 1
+            fi
+            sleep 2
+          done
+          if [[ "$ready" != 1 ]]; then
+            echo 'NOT_VERIFIED: synthetic Service did not become ready' >&2
+            exit 1
+          fi
+          probe pod-ip "http://$pod_ip:5678/"
+          probe cluster-ip "http://$svc_ip:80/"
+          probe service-dns "http://lab07-echo.sre-lab07-baseline.svc.cluster.local:80/"
+          python3 scripts/lab07_receipts.py "$out" | tee "$out/receipt.json"
+          echo 'APPLICATION_BASELINE_ONLY: NetworkPolicy, flow correlation and recovery NOT_VERIFIED'
+      - name: Audit saved application baseline
+        run: |
+          set -euo pipefail
+          out=/tmp/cilium-provider-state/application-baseline
+          python3 scripts/lab07_audit.py "$out" --require-distinct-nodes | tee /tmp/cilium-provider-state/application-baseline-audit.txt
+      - name: Seal and verify application baseline
+        run: |
+          set -euo pipefail
+          root=/tmp/cilium-provider-state
+          out="$root/application-baseline"
+          if [[ ! -d "$out" || -L "$out" || -e "$out/SHA256SUMS" || -L "$out/SHA256SUMS" ]]; then
+            echo "NOT_VERIFIED: invalid or already sealed baseline directory" >&2
+            exit 1
+          fi
+          manifest=$(mktemp "$root/.baseline-sha256.XXXXXX")
+          trap 'rm -f -- "$manifest"' EXIT
+          (cd "$out" && find . -maxdepth 1 -type f ! -name SHA256SUMS -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum) > "$manifest"
+          mv -- "$manifest" "$out/SHA256SUMS"
+          python3 scripts/verify_lab07_integrity.py "$out" | tee "$root/application-baseline-integrity.txt"
+      - name: Collect provider state
+        if: always()
+        run: |
+          mkdir -p /tmp/cilium-provider-state
+          kubectl --context kind-sre-cilium-lab version -o json > /tmp/cilium-provider-state/version.json || true
+          kubectl --context kind-sre-cilium-lab get nodes -o wide > /tmp/cilium-provider-state/nodes.txt || true
+          kubectl --context kind-sre-cilium-lab -n kube-system get pods -o wide > /tmp/cilium-provider-state/pods.txt || true
+          kubectl --context kind-sre-cilium-lab -n kube-system get cm cilium-config -o json > /tmp/cilium-provider-state/config.json || true
+          helm --kube-context kind-sre-cilium-lab -n kube-system list -o json > /tmp/cilium-provider-state/releases.json || true
+      - name: Upload synthetic lab state
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cilium-provider-state
+          path: /tmp/cilium-provider-state
+          retention-days: 7
+      - name: Delete disposable cluster
+        if: always()
+        run: kind delete cluster --name sre-cilium-lab

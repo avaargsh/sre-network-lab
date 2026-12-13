@@ -1,0 +1,10 @@
+# Baseline only; a separate profile will test kube-proxy replacement.
+ipam:
+  mode: kubernetes
+kubeProxyReplacement: false
+hubble:
+  enabled: true
+  relay:
+    enabled: true
+  ui:
+    enabled: false

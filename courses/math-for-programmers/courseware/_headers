@@ -1,0 +1,7 @@
+/python-runtime/*
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=3600
+/python-worker.js
+  Access-Control-Allow-Origin: *
+/runner-frame.html
+  Referrer-Policy: no-referrer
