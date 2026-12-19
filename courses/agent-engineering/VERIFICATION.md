@@ -14,3 +14,17 @@
 本机 Unix socket 初次启动被环境拒绝；改为仅 loopback TCP 的临时集群后通过。另一次重跑开始时发现执行会话结束即停止后台服务；在同一个执行会话启动新的真实 PostgreSQL、运行测试、退出前停止数据库，最终通过。没有修改生产配置。
 
 CI 增加独立 postgres:16 job；以 GitHub 当前提交实际检查为准。真实服务联调见 [LIVE-LAB.md](LIVE-LAB.md)。
+
+# 第三阶段：综合项目 API（本轮）
+
+环境：Python 3.12、LangGraph 1.3.5、FastAPI 0.168.3、Uvicorn 0.58.0；独立锁文件；真实本地 TCP、SQLite 持久化；仅合成业务规则与测试身份。
+
+| 命令 / 证据 | 结果 | 边界 |
+|---|---|---|
+| python -m unittest discover -s tests -v | 37/37 PASS | 原有课程回归，加领域、状态、评分、偏好与轮次测试 |
+| python -m labs.evaluate_projects | 政务 50/50、职位 30/30 PASS | 固定合成用例；政策有效期与辖区、硬条件、分数排序 |
+| python -m unittest discover -s integration -p test_project_api.py -v | 3/3 PASS | 真 Uvicorn 子进程 + HTTP、重启、SSE、401/404/409/422、同 revision 并发一成功一拒绝 |
+| 内部 Markdown 链接 | PASS | 本课程 |
+| 真实外部模型、真实政务/职位库、真实身份系统、多 worker 恢复 | NOT_RUN | 无真实业务数据、未部署公网 |
+
+上一提交的 17 项 GitHub Actions 成功（含 PostgreSQL），Cloudflare Workers Builds: lab 失败；GitHub check 输出仅含 Cloudflare build ID，未读取远端构建日志、未修改 Worker 构建配置。新提交的实际状态以对应 CI 为准。

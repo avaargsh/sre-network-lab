@@ -15,8 +15,12 @@
 在课程根目录激活虚拟环境：
 ```bash
 python -m labs.capstones
-python -m unittest discover -s tests -p test_labs.py -v
+python -m unittest discover -s tests -p test_projects.py -v
+python -m labs.evaluate_projects
 ```
+
+## 增量实战
+按 [综合项目 API 实验](../PROJECTS-LAB.md) 运行真实 FastAPI 进程，以实际 HTTP 请求、重启和 SSE 检查状态。
 
 ## 学员实操（50 分钟）
 构造合成岗位与画像，逐步补 role/city/degree；先校验学历硬要求。权重：技能35、经验25、职责20、学历证书10、偏好10；测试全 80 得 80，满分但学历不满足仍排除。扩展 profile 与第 07 讲记忆、实际岗位检索和可解释特征提取。建立 30 条测试样本。
@@ -30,6 +34,6 @@ python -m unittest discover -s tests -p test_labs.py -v
 按 [验收报告](../EVIDENCE.md) 记录，不将未运行项目标为 PASS。
 
 ## 当前边界
-目前确定性合成评分，不是实际招聘预测；多轮 Agent 图、真实岗位与端到端记忆集成待完成。
+确定性合成评分，30 条岗位回归；真实 API 多轮及明确授权偏好持久化已实现。真实岗位和招聘预测不在验收范围。
 
 [返回课程导航](../README.md)

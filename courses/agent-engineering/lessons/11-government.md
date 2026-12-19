@@ -15,8 +15,12 @@
 在课程根目录激活虚拟环境：
 ```bash
 python -m labs.capstones
-python -m unittest discover -s tests -p test_labs.py -v
+python -m unittest discover -s tests -p test_projects.py -v
+python -m labs.evaluate_projects
 ```
+
+## 增量实战
+按 [综合项目 API 实验](../PROJECTS-LAB.md) 运行真实 FastAPI 进程，以实际 HTTP 请求、重启和 SSE 检查状态。
 
 ## 学员实操（50 分钟）
 只用虚构示例市合成知识。测试缺地区、未知地区、示例地区三条链路；扩展多轮 session、政策生效与失效字段、原文 URL、转人工。真实政务资料需授权或可靠官方来源及更新机制。建立 50 条测试样本。
@@ -30,6 +34,6 @@ python -m unittest discover -s tests -p test_labs.py -v
 按 [验收报告](../EVIDENCE.md) 记录，不将未运行项目标为 PASS。
 
 ## 当前边界
-端到端合成案例切片；50 条验收集、真实政策、服务 API 与多轮持久化待完成。
+已完成真实 FastAPI/SQLite 多轮合成案例，50 条政策回归；真实政策、企业身份系统与模型提取尚未验证。
 
 [返回课程导航](../README.md)

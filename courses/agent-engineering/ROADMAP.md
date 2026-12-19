@@ -4,7 +4,7 @@
 - P1（协议与联调工具已完成，真实外部服务 NOT_RUN）：在授权隔离环境锁定 WeKnora release，部署、建库、上传、解析与真实检索/问答；对接真实模型验证 structured output/function calling/SSE，记录 401/403、空检索、超时和重排序参数对照。已有 [现场验收命令](LIVE-LAB.md)、本机真实 HTTP/SSE、tool calling、structured output、负例与脱敏报告。实际外部 WeKnora/模型未执行前一律 NOT_RUN。
 - P2（数据库实验与 CI 门禁已实现，真实验证以 CI 为准）：PostgreSQL checkpointer/Store 实际重启及跨会话恢复、服务端身份与租户授权、审批审计与幂等；跨进程恢复与 Store 实验见 [数据库实验](POSTGRES-LAB.md)；真实服务端认证、多进程并发与断连恢复继续推进。
 - P3（24 条固定合成样本与 48 次流程回归已实现）：Agentic RAG 检索质量评审、引用逐句蕴含验证、重写/问题拆解及固定数据集对照；Supervisor 真实模型角色、动态任务分发、成本预算。
-- P4：政务/职位项目扩展为持久化多轮 API；至少 50 条政务测试题和 30 条职位匹配测试题，含无依据、权限、过期、硬门槛及澄清。
+- P4（已完成合成项目持久化/API 基线）：真实 FastAPI、LangGraph SQLite、服务端测试身份映射、revision、SSE 和权限/restart 验证；50 条政务、30 条职位合成回归。见 [综合项目](PROJECTS-LAB.md)。实际授权政务/岗位数据、真实身份系统、LLM 自然语言抽取和生产部署仍 NOT_RUN。
 - P5：独立 Notebook/Slidev 与现有统一站点接入；待现有 courseware 集成分支收敛后单独评估。未改六门公开课程数量或 Worker 部署。
 
 没有真实服务或独立验证记录，禁止使用“生产验收通过”。当前岗位分数仅是教学确定性例子，不是招聘预测；政务知识完全虚构，不得对真实申请人提供办理指导。

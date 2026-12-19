@@ -16,8 +16,8 @@
 | 08 | [Agentic RAG](lessons/08-agentic-rag.md) | rag | 有界质量检查与 24 题固定回归 |
 | 09 | [人工审批](lessons/09-hitl.md) | persistence | 真实 interrupt、恢复、合成工单 |
 | 10 | [多 Agent 协作](lessons/10-multi-agent.md) | capstones | 真实图、脚本角色 |
-| 11 | [智慧政务客服](lessons/11-government.md) | capstones | 虚构地区与政策数据 |
-| 12 | [职位推荐助手](lessons/12-job-assistant.md) | capstones | 合成岗位、确定性评分 |
+| 11 | [智慧政务客服](lessons/11-government.md) | project_domain / project_api | 多轮政务 API、50 条合成政策回归 |
+| 12 | [职位推荐助手](lessons/12-job-assistant.md) | project_domain / project_api | 多轮职位 API、30 条合成岗位回归 |
 
 ## 课程架构
 
@@ -46,6 +46,7 @@ source .venv/bin/activate
 python -m pip install -r requirements.lock.txt
 python -m unittest discover -s tests -v
 python -m labs.evaluate
+python -m labs.evaluate_projects
 python -m labs.graph_basics serial
 python -m labs.graph_basics parallel
 python -m labs.graph_basics conditional
@@ -67,6 +68,7 @@ python -m labs.capstones
 ### 进阶真实服务验收
 
 - [P1 WeKnora / OpenAI 兼容接口联调](LIVE-LAB.md)：实际部署、参数对比、SSE、结构化输出、Function Calling、脱敏门禁。
+- [P4 综合项目：真实 FastAPI 多轮 API 与 SSE](PROJECTS-LAB.md)：合成政策、岗位评分、持久化与明确偏好授权。
 - [P2 PostgreSQL 16 恢复实验](POSTGRES-LAB.md)：独立依赖与 CI job，真实数据库子进程恢复、Store 命名空间及审批。
 - 24 条合成 RAG 数据集对比 classic/agentic 共 48 次回归，测试流程与引用 ID；不代表模型语义正确性或性能。
 
