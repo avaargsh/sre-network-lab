@@ -30,7 +30,10 @@ python -m labs.rag '年假' --live
 
 按 [验收报告](../EVIDENCE.md) 记录，不将未运行项目标为 PASS。
 
+## 增量实战
+扩展实验 `OpenAICompatible.structured_summary()`：要求 json_schema，验证 finish_reason、JSON 对象和引用 ID。见 [联调门禁](../LIVE-LAB.md)。
+
 ## 当前边界
-当前模型接口契约模拟；真实 function calling、结构化输出与流式输出留作现场实验。
+已实现结构化输出与函数调用真实 HTTP 协议测试（本机合成服务）；真实模型流式输出仍待现场实验。
 
 [返回课程导航](../README.md)

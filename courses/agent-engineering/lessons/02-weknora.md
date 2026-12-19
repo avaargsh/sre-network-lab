@@ -16,7 +16,7 @@
 ```bash
 python -m unittest discover -s tests -p test_labs.py -v
 # 仅在隔离环境完成配置后：
-python -m labs.clients '年假'
+python -m labs.clients --live '年假'
 ```
 
 ## 学员实操（50 分钟）
@@ -30,7 +30,10 @@ python -m labs.clients '年假'
 
 按 [验收报告](../EVIDENCE.md) 记录，不将未运行项目标为 PASS。
 
+## 增量实战
+执行 [真实服务联调门禁](../LIVE-LAB.md) 中的 retrieval、SSE、参数对比；本机 HTTP/SSE 负例测试已实现。
+
 ## 当前边界
-当前只有注入传输的 HTTP 契约测试；真实部署/问答/SSE/重排尚未验收。参考 https://github.com/Tencent/WeKnora/blob/main/website-docs/04-api/02-api-chat.md 。
+已通过本机合成 HTTP 服务的真实传输与 SSE 协议测试；真实 WeKnora 部署/问答/SSE/重排尚未验收。参考 https://github.com/Tencent/WeKnora/blob/main/website-docs/04-api/02-api-chat.md 。
 
 [返回课程导航](../README.md)

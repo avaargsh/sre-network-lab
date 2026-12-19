@@ -30,7 +30,10 @@ Checkpoint 与 Store 的本质区别？thread ID 为什么不能作为身份认�
 
 按 [验收报告](../EVIDENCE.md) 记录，不将未运行项目标为 PASS。
 
+## 增量实战
+按 [PostgreSQL 实验](../POSTGRES-LAB.md) 执行独立数据库检查，并比较 SQLite 与 PostgreSQL checkpoint、Store、跨用户和跨会话边界。
+
 ## 当前边界
-SQLite checkpoint 和偏好表真实运行；PostgreSQL 部署及多进程恢复 NOT_RUN。
+SQLite checkpoint 和偏好表真实运行；PostgreSQL 独立实际服务验收门禁已实现，结果以对应 job 为准。
 
 [返回课程导航](../README.md)

@@ -29,7 +29,10 @@ Function Calling 与普通文本生成的区别？为什么不使用 eval 执行
 
 按 [验收报告](../EVIDENCE.md) 记录，不将未运行项目标为 PASS。
 
+## 增量实战
+使用 `ModelToolDecision` 连接 Chat Completions：显式 tool schema、tool_call_id 与工具结果回传，拒绝未注册工具和错误回合。只有配置授权模型后才运行 [联调](../LIVE-LAB.md)。
+
 ## 当前边界
-真实 ToolNode，编排由脚本模型驱动；真实 LLM 工具选择和 Skill 自动加载尚未验收。
+真实 ToolNode 和可连接兼容模型的 HTTP 适配器；本机协议测试通过，真实 LLM 选择和 Skill 自动加载尚未验收。
 
 [返回课程导航](../README.md)

@@ -27,7 +27,8 @@ class State(TypedDict, total=False):
     attempts: int
     query: str
 
-def build_rag(search=fixture_search, summarize=fixture_summary, *, route=True, agentic=False):
+def build_rag(search=fixture_search, summarize=fixture_summary, *, route=True, agentic=False, grade=None, rewrite_query=None):
+    """Grade callback can reject insufficient evidence; never widens authorization."""
     graph = StateGraph(State)
     def classify(s):
         selected = list(dict.fromkeys(kb for key, kb in TOPICS.items() if key in s["question"].lower()))
@@ -47,11 +48,16 @@ def build_rag(search=fixture_search, summarize=fixture_summary, *, route=True, a
         except ServiceError:
             return {"evidence": [], "status": "unavailable"}
     def rewrite(s):
-        return {"query": s["question"] + " 办理要求"}
+        query=rewrite_query(s["question"],s["attempts"]) if rewrite_query else s["question"]+" 办理要求"
+        if not isinstance(query,str) or not query.strip():
+            return {"query":s["question"]}
+        return {"query":query}
     def decide(s):
         if s["status"] == "unavailable":
             return "fallback"
-        if s["evidence"]:
+        represented={row["kb"] for row in s["evidence"]}
+        sufficient=bool(s["evidence"]) and (not route or set(s["selected"]) <= represented)
+        if sufficient and (grade is None or grade(s["question"],s["evidence"])):
             return "answer"
         if agentic and s["attempts"] < 2:
             return "rewrite"

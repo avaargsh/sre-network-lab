@@ -31,6 +31,9 @@ python -m labs.persistence approval --thread ticket-b --resume rejected
 
 按 [验收报告](../EVIDENCE.md) 记录，不将未运行项目标为 PASS。
 
+## 增量实战
+增量实验：[PostgreSQL 跨进程审批恢复](../POSTGRES-LAB.md)。注意工单效果仍为 SQLite 合成本地记录，绝非生产数据库业务事务。
+
 ## 当前边界
 真实 SQLite/interrupt/Command；只写本地合成工单，非真实审批身份系统。
 

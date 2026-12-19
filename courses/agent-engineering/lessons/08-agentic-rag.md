@@ -29,6 +29,9 @@ python -m unittest discover -s tests -p test_labs.py -v
 
 按 [验收报告](../EVIDENCE.md) 记录，不将未运行项目标为 PASS。
 
+## 增量实战
+执行 `python -m labs.evaluate`，对 24 条固定合成问题分别走 classic 与 agentic，比较 48 条状态及引用；特别观察多意图缺一库、拒绝、空检索和 grade 拒绝。grade/rewrite_query 是可替换契约而非真实模型评估。
+
 ## 当前边界
 首轮仅 bounded retry 原型，不声称真实智能推理、分段兜底或真实评测性能通过。
 

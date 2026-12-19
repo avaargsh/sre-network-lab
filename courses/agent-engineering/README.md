@@ -7,13 +7,13 @@
 | 课次 | 教案 | 参考实验 | 首轮边界 |
 |---|---|---|---|
 | 01 | [LangGraph 基础与 Codex](lessons/01-langgraph-codex.md) | graph_basics | 真实图运行 |
-| 02 | [WeKnora 部署/API与排障](lessons/02-weknora.md) | clients | HTTP 契约模拟，现场部署待验 |
-| 03 | [模型接入与搜索总结](lessons/03-model.md) | clients, rag | 模型契约模拟 |
+| 02 | [WeKnora 部署/API与排障](lessons/02-weknora.md) | clients | 真实本机 HTTP/SSE，真实服务待验 |
+| 03 | [模型接入与搜索总结](lessons/03-model.md) | clients, rag | 真实 HTTP 协议模拟服务，结构化生成 |
 | 04 | [经典 RAG](lessons/04-classic-rag.md) | rag | 真实图、合成检索和总结 |
-| 05 | [多知识库智能路由](lessons/05-routing.md) | rag | 规则分类与 ACL 实验 |
-| 06 | [ReAct 与工具/Skills](lessons/06-react.md) | react | 真实 ToolNode、脚本模型 |
-| 07 | [短期/长期记忆](lessons/07-memory.md) | persistence | 真实 SQLite，PostgreSQL 待实测 |
-| 08 | [Agentic RAG](lessons/08-agentic-rag.md) | rag | 有界重试原型 |
+| 05 | [多知识库智能路由](lessons/05-routing.md) | rag | 规则分类、ACL、覆盖性检查 |
+| 06 | [ReAct 与工具/Skills](lessons/06-react.md) | react | 真实 ToolNode、HTTP 工具调用适配 |
+| 07 | [短期/长期记忆](lessons/07-memory.md) | persistence | 真实 SQLite、独立 PostgreSQL CI |
+| 08 | [Agentic RAG](lessons/08-agentic-rag.md) | rag | 有界质量检查与 24 题固定回归 |
 | 09 | [人工审批](lessons/09-hitl.md) | persistence | 真实 interrupt、恢复、合成工单 |
 | 10 | [多 Agent 协作](lessons/10-multi-agent.md) | capstones | 真实图、脚本角色 |
 | 11 | [智慧政务客服](lessons/11-government.md) | capstones | 虚构地区与政策数据 |
@@ -45,6 +45,7 @@ python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.lock.txt
 python -m unittest discover -s tests -v
+python -m labs.evaluate
 python -m labs.graph_basics serial
 python -m labs.graph_basics parallel
 python -m labs.graph_basics conditional
@@ -61,12 +62,18 @@ python -m labs.capstones
 
 每次审批演练使用新的 thread ID。演示只产生本地 SQLite 文件，不调用真实工单。严禁将服务端授权替换为由用户自行提供的 thread ID 或知识库列表。
 
-依赖锁文件记录此首轮 Python 3.12/Linux 实验安装的全部依赖版本；不包含 wheel 哈希，其他平台可能需适配。真实 WeKnora + 模型调用仅在授权隔离环境按第 02、03 讲手动配置，默认不出网，不需要 GPU 或 K8s。
+依赖锁文件记录此首轮 Python 3.12/Linux 实验安装的全部依赖版本；不包含 wheel 哈希，其他平台可能需适配。默认实验不连接外部服务，不需要 GPU 或 K8s；HTTP 协议实验只使用本机合成服务。
+
+### 进阶真实服务验收
+
+- [P1 WeKnora / OpenAI 兼容接口联调](LIVE-LAB.md)：实际部署、参数对比、SSE、结构化输出、Function Calling、脱敏门禁。
+- [P2 PostgreSQL 16 恢复实验](POSTGRES-LAB.md)：独立依赖与 CI job，真实数据库子进程恢复、Store 命名空间及审批。
+- 24 条合成 RAG 数据集对比 classic/agentic 共 48 次回归，测试流程与引用 ID；不代表模型语义正确性或性能。
 
 ## 教学规范
 
 每讲采用 25 分钟原理、20 分钟架构、25 分钟演示、50 分钟实操、30 分钟故障演练、15 分钟验证、15 分钟口述。先预测，再运行，再通过证据解释差异；不可将模型文字、合成结果或成功 HTTP 响应直接当作事实或生产证据。
 
-[实验记录模板](EVIDENCE.md) · [后续实施计划](ROADMAP.md)
+[实验记录模板](EVIDENCE.md) · [本轮验证记录](VERIFICATION.md) · [后续实施计划](ROADMAP.md)
 
 官方资料：[Graph API](https://docs.langchain.com/oss/python/langgraph/use-graph-api)、[Persistence](https://docs.langchain.com/oss/python/langgraph/persistence)、[Interrupts](https://docs.langchain.com/oss/python/langgraph/interrupts)、[WeKnora 官方项目](https://github.com/Tencent/WeKnora)、[Codex 开发工作流](https://developers.openai.com/cookbook/examples/codex/iterating-development-workflows-with-codex)。
