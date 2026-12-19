@@ -16,6 +16,10 @@
 
 六个模块当前共 88 讲。AI Infra 的 GPU、推理引擎与 Kubernetes 章节包含离线教学模型，真实设备与集群验收独立。已有网络实验保持独立，不要求为数学及模型实验操作集群。
 
+## 独立进阶模块
+
+[Agent Engineering Studio（12 讲）](agent-engineering/README.md)：LangGraph + Codex + WeKnora + RAG + Multi-Agent，36 小时实战。使用本地独立 Python 环境，不改变上面的六门课程与 88 讲在线站点统计。
+
 ## 授课原则
 
 - 一课一个重点：问题、图解、公式、最小代码、预测、实测、口述。
