@@ -35,3 +35,7 @@ python -m labs.graph_basics loop
 真实框架运行，不需要 LLM。
 
 [返回课程导航](../README.md)
+
+## 学生独立练习
+
+[本课可执行 Notebook](../notebooks/01-langgraph-codex.ipynb) · [学习与评分指南](../LEARNING-GUIDE.md)。先完成预测和故障实验，再修改 `practice/student.py`，从课程根目录运行 `python -m practice.check --lesson 01`。

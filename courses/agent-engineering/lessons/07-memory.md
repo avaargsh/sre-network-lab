@@ -37,3 +37,7 @@ Checkpoint 与 Store 的本质区别？thread ID 为什么不能作为身份认�
 SQLite checkpoint 和偏好表真实运行；PostgreSQL 独立实际服务验收门禁已实现，结果以对应 job 为准。
 
 [返回课程导航](../README.md)
+
+## 学生独立练习
+
+[本课可执行 Notebook](../notebooks/07-memory.ipynb) · [学习与评分指南](../LEARNING-GUIDE.md)。先完成预测和故障实验，再修改 `practice/student.py`，从课程根目录运行 `python -m practice.check --lesson 07`。

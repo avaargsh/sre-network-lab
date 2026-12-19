@@ -33,3 +33,7 @@ python -m labs.rag '我该怎么办'
 演示 authorized 由测试传入，生产必须由真实服务端身份/ACL提供；尚无 LLM 分类和真实人工转接。
 
 [返回课程导航](../README.md)
+
+## 学生独立练习
+
+[本课可执行 Notebook](../notebooks/05-routing.ipynb) · [学习与评分指南](../LEARNING-GUIDE.md)。先完成预测和故障实验，再修改 `practice/student.py`，从课程根目录运行 `python -m practice.check --lesson 05`。

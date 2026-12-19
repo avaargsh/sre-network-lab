@@ -36,3 +36,7 @@ Function Calling 与普通文本生成的区别？为什么不使用 eval 执行
 真实 ToolNode 和可连接兼容模型的 HTTP 适配器；本机协议测试通过，真实 LLM 选择和 Skill 自动加载尚未验收。
 
 [返回课程导航](../README.md)
+
+## 学生独立练习
+
+[本课可执行 Notebook](../notebooks/06-react.ipynb) · [学习与评分指南](../LEARNING-GUIDE.md)。先完成预测和故障实验，再修改 `practice/student.py`，从课程根目录运行 `python -m practice.check --lesson 06`。

@@ -37,3 +37,7 @@ python -m labs.rag '年假' --live
 已实现结构化输出与函数调用真实 HTTP 协议测试（本机合成服务）；真实模型流式输出仍待现场实验。
 
 [返回课程导航](../README.md)
+
+## 学生独立练习
+
+[本课可执行 Notebook](../notebooks/03-model.ipynb) · [学习与评分指南](../LEARNING-GUIDE.md)。先完成预测和故障实验，再修改 `practice/student.py`，从课程根目录运行 `python -m practice.check --lesson 03`。

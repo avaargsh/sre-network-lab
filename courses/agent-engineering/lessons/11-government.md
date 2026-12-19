@@ -37,3 +37,7 @@ python -m labs.evaluate_projects
 已完成真实 FastAPI/SQLite 多轮合成案例，50 条政策回归；真实政策、企业身份系统与模型提取尚未验证。
 
 [返回课程导航](../README.md)
+
+## 学生独立练习
+
+[本课可执行 Notebook](../notebooks/11-government.ipynb) · [学习与评分指南](../LEARNING-GUIDE.md)。先完成预测和故障实验，再修改 `practice/student.py`，从课程根目录运行 `python -m practice.check --lesson 11`。

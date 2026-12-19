@@ -38,3 +38,7 @@ python -m labs.persistence approval --thread ticket-b --resume rejected
 真实 SQLite/interrupt/Command；只写本地合成工单，非真实审批身份系统。
 
 [返回课程导航](../README.md)
+
+## 学生独立练习
+
+[本课可执行 Notebook](../notebooks/09-hitl.ipynb) · [学习与评分指南](../LEARNING-GUIDE.md)。先完成预测和故障实验，再修改 `practice/student.py`，从课程根目录运行 `python -m practice.check --lesson 09`。

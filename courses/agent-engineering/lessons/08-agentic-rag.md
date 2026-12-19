@@ -36,3 +36,7 @@ python -m unittest discover -s tests -p test_labs.py -v
 首轮仅 bounded retry 原型，不声称真实智能推理、分段兜底或真实评测性能通过。
 
 [返回课程导航](../README.md)
+
+## 学生独立练习
+
+[本课可执行 Notebook](../notebooks/08-agentic-rag.ipynb) · [学习与评分指南](../LEARNING-GUIDE.md)。先完成预测和故障实验，再修改 `practice/student.py`，从课程根目录运行 `python -m practice.check --lesson 08`。

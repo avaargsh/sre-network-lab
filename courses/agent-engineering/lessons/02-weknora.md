@@ -37,3 +37,7 @@ python -m labs.clients --live '年假'
 已通过本机合成 HTTP 服务的真实传输与 SSE 协议测试；真实 WeKnora 部署/问答/SSE/重排尚未验收。参考 https://github.com/Tencent/WeKnora/blob/main/website-docs/04-api/02-api-chat.md 。
 
 [返回课程导航](../README.md)
+
+## 学生独立练习
+
+[本课可执行 Notebook](../notebooks/02-weknora.ipynb) · [学习与评分指南](../LEARNING-GUIDE.md)。先完成预测和故障实验，再修改 `practice/student.py`，从课程根目录运行 `python -m practice.check --lesson 02`。

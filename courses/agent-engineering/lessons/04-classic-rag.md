@@ -33,3 +33,7 @@ python -m unittest discover -s tests -p test_labs.py -v
 默认简单关键词规则、模板摘要；真实向量/Rerank 和引用语义验证尚未执行。
 
 [返回课程导航](../README.md)
+
+## 学生独立练习
+
+[本课可执行 Notebook](../notebooks/04-classic-rag.ipynb) · [学习与评分指南](../LEARNING-GUIDE.md)。先完成预测和故障实验，再修改 `practice/student.py`，从课程根目录运行 `python -m practice.check --lesson 04`。

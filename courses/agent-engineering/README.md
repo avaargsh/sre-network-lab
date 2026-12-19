@@ -19,6 +19,13 @@
 | 11 | [智慧政务客服](lessons/11-government.md) | project_domain / project_api | 多轮政务 API、50 条合成政策回归 |
 | 12 | [职位推荐助手](lessons/12-job-assistant.md) | project_domain / project_api | 多轮职位 API、30 条合成岗位回归 |
 
+## 学生与教师入口
+
+- [学习指南、评分标准和阶段验收](LEARNING-GUIDE.md)：预测 → 运行 → 故障 → 独立实现 → 口述。
+- [12 讲可执行 Notebook](notebooks/)；每课两组实际代码实验，包含断言与故障变式。
+- [独立编程练习入口](practice/student.py)：48 个分层公开检查，按课反馈；参考实现单独保存在 `practice/reference.py`。
+- `python -m practice.check --lesson 01` 检查学生实现；`--reference` 仅验证参考答案。
+
 ## 课程架构
 
 ```mermaid

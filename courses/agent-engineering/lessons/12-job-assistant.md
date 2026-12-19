@@ -37,3 +37,7 @@ python -m labs.evaluate_projects
 确定性合成评分，30 条岗位回归；真实 API 多轮及明确授权偏好持久化已实现。真实岗位和招聘预测不在验收范围。
 
 [返回课程导航](../README.md)
+
+## 学生独立练习
+
+[本课可执行 Notebook](../notebooks/12-job-assistant.ipynb) · [学习与评分指南](../LEARNING-GUIDE.md)。先完成预测和故障实验，再修改 `practice/student.py`，从课程根目录运行 `python -m practice.check --lesson 12`。

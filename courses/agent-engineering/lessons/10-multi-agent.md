@@ -33,3 +33,7 @@ python -m unittest discover -s tests -p test_labs.py -v
 脚本角色、真实图；真实 LLM Supervisor、子图动态并发评估待验证。
 
 [返回课程导航](../README.md)
+
+## 学生独立练习
+
+[本课可执行 Notebook](../notebooks/10-multi-agent.ipynb) · [学习与评分指南](../LEARNING-GUIDE.md)。先完成预测和故障实验，再修改 `practice/student.py`，从课程根目录运行 `python -m practice.check --lesson 10`。

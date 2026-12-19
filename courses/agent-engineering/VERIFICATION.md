@@ -28,3 +28,16 @@ CI 增加独立 postgres:16 job；以 GitHub 当前提交实际检查为准。�
 | 真实外部模型、真实政务/职位库、真实身份系统、多 worker 恢复 | NOT_RUN | 无真实业务数据、未部署公网 |
 
 上一提交的 17 项 GitHub Actions 成功（含 PostgreSQL），Cloudflare Workers Builds: lab 失败；GitHub check 输出仅含 Cloudflare build ID，未读取远端构建日志、未修改 Worker 构建配置。新提交的实际状态以对应 CI 为准。
+
+# 第四阶段：学生学习质量工具（P5）
+
+| 命令 / 证据 | 本轮结果 | 验证边界 |
+|---|---|---|
+| python -m unittest discover -s tests -v | 40/40 PASS | 原有 37 项 + 学习评测器参考解、错误实现、输入变异检查 |
+| python -m practice.check --reference | 48/48 PASS | 12 题 × 4 项公开检查；参考答案而非学生成绩 |
+| python -m practice.check --lesson 01 | 0/4，退出码 1（预期） | 学生 starter 尚未填写；失败反馈确实可见 |
+| python scripts/run_notebooks.py --python-cells | 12/12 PASS | 每课新 Python 进程、真实源码及断言、无外部模型；不是 Jupyter 内核执行 |
+| python scripts/run_notebooks.py | BLOCKED 本地 | 环境限制 ZeroMQ 网络接口/IPC，内核未能启动；新增 GitHub CI 执行真实内核，待最新提交结果 |
+| 真实学生课堂表现、保持率 | NOT_RUN | 需教师现场与匿名记录，不能由参考测试推断 |
+
+Notebook 依赖单独锁定；不提交运行输出。没有新增真实 API 调用、真实业务数据、个人资料或 Worker 部署改动。
