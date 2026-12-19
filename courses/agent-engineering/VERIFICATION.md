@@ -56,3 +56,18 @@ Notebook 依赖单独锁定；不提交运行输出。没有新增真实 API 调
 | 真人课堂、外部真实 WeKnora/模型、线上故障 | NOT_RUN | 禁止根据合成演练宣称生产验收 |
 
 此前 V0.4 对应 e4bd437 的 GitHub Agent Engineering Studio 四个 jobs 均通过，真实内核日志 12/12；本轮新增场景进入原 labs job，无需额外依赖。最新提交 CI 单独核验。恢复均是隔离环境下改变一个条件的独立对照；拒绝、澄清、冲突和证据不足可能是正确保护，不是缺陷。未修改现有六门公开课程、88 讲站点、Worker 配置或业务实装。
+
+# 第六阶段：统一站点独立进阶入口（P7）
+
+| 命令 / 证据 | 本轮本地结果 | 边界 |
+|---|---|---|
+| python courses/math-for-programmers/courseware/build.py --output /tmp/sre-courseware | PASS | 原 6 门、88 讲、77 浏览器 Python、11 本地 PyTorch 保持；另生成 12 讲 Agent 进阶目录及阅读页、24 个教学情境 |
+| python -m unittest discover -s tests -p test_unified_courseware.py -v | PASS | 原 88 讲阅读/Notebook/运行契约 |
+| python -m unittest discover -s tests -p test_agent_courseware.py -v | PASS | 新增目录、12 讲、独立 manifest、双情境真实观测快照、链接、下载包、无浏览器 Python 冒充 |
+| python scripts/export_incident_replays.py --check | PASS | 12 讲 × 2 组实际合成回放的快照精确一致，新增 CI 门禁 |
+| python -m unittest discover -s tests -v（Agent 课程根目录） | 52/52 PASS | 真实框架、合成服务及独立故障测试 |
+| node --check agent-flow.js | PASS | JS 语法；不是浏览器行为验收 |
+| agent_browser_check.py（真实 Chromium） | BLOCKED 本地 | 本地 /usr/bin/chromium 包装器指向不存在的 /usr/lib/chromium/chromium；新增统一站点 CI 真实浏览器验证全部 24 路径、移动端、下载与独立进度 |
+| 真实外部 WeKnora/模型、真实课堂、Worker 部署 | NOT_RUN | 不把交互式教学回放或自我完成标记视为实验运行、学生评分/认证或生产部署 |
+
+浏览器页面没有外部服务凭据、执行器或云端同步；使用当前站点 origin 的既有命名空间进度存储。静态快照来自本地真实框架和合成协作者的回放，手工教学步骤为示意，不是框架事件日志。上轮 V0.5 的全部 9 个 GitHub Actions workflow 通过；本轮最新 commit 需重新核验。

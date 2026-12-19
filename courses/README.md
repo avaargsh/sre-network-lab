@@ -18,7 +18,7 @@
 
 ## 独立进阶模块
 
-[Agent Engineering Studio（12 讲）](agent-engineering/README.md)：LangGraph + Codex + WeKnora + RAG + Multi-Agent，36 小时实战。使用本地独立 Python 环境，不改变上面的六门课程与 88 讲在线站点统计。
+[Agent Engineering Studio（12 讲）](agent-engineering/README.md)：LangGraph + Codex + WeKnora + RAG + Multi-Agent，36 小时实战。统一站点生成独立进阶入口 `course-agent-engineering.html`（12 讲、分步预测、合成证据回放、本地进度与完整源码下载）；真实 LangGraph/SQLite/HTTP 实验仍使用本地独立 Python 环境，不改变上面的六门课程与 88 讲主课程统计。浏览器回放不是 Python 执行，也不承诺 Slidev 课件或部署上线。
 
 ## 授课原则
 

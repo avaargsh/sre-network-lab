@@ -1,6 +1,6 @@
 # Agent Engineering Studio · LangGraph 企业级 Agent 开发实战
 
-接续 [LLM Studio](../llm-studio/README.md) 与 [AI Infra Studio](../ai-infra/README.md)，面向 SRE、AI Infra 工程师及大模型学习者。建议 12 讲 × 3 小时（36 小时），原理 30%、实操 50%、故障与验收 20%。本模块独立运行；暂不并入现有 88 讲统一浏览器/Slidev 站点。
+接续 [LLM Studio](../llm-studio/README.md) 与 [AI Infra Studio](../ai-infra/README.md)，面向 SRE、AI Infra 工程师及大模型学习者。建议 12 讲 × 3 小时（36 小时），原理 30%、实操 50%、故障与验收 20%。本模块真实实验独立运行。统一网页构建提供 12 讲独立进阶阅读、交互预测、合成观测回放与下载入口，不计入原 88 讲或 Slidev 课件统计。
 
 ## 课程导航
 
@@ -26,6 +26,12 @@
 - [独立编程练习入口](practice/student.py)：48 个分层公开检查，按课反馈；参考实现单独保存在 `practice/reference.py`。
 - `python -m practice.check --lesson 01` 检查学生实现；`--reference` 仅验证参考答案。
 - [生产排障思维专项：12 个独立故障/恢复回放](INCIDENT-LABS.md) · [学生工作单](INCIDENT-WORKSHEET.md) · [教师参考](INCIDENT-INSTRUCTOR.md)。
+
+## 浏览器学习入口
+
+完整仓库中运行 `python courses/math-for-programmers/courseware/build.py --output /tmp/sre-courseware`，再运行 `python -m http.server 8765 --bind 127.0.0.1 --directory /tmp/sre-courseware`，打开 `http://127.0.0.1:8765/course-agent-engineering.html`。亦可从统一 `learning-path.html` 进入。12 讲共有 24 个分步情境，先读已知条件，预测终态，再逐步揭示教学路径和本地实验导出的 JSON 观测值。观测快照由 `python scripts/export_incident_replays.py --check` 对照实际 Python 回放校验（在本课程根目录执行）。
+
+网页不运行 Python/真实模型，也不直接连 WeKnora；真实 Node、SQLite 和 HTTP 实验下载完整源码包后按本地指南执行。自我完成标记独立保存在当前浏览器 origin，不同步、不评分、不作为正式能力认证。公开预览不等于 Cloudflare 已部署。
 
 ## 课程架构
 

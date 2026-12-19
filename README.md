@@ -46,7 +46,7 @@ Kubernetes 网络故障诊断与**证据化排查实验室**，面向 SRE / 平�
 
 ## Agent Engineering Studio · LangGraph 企业级 Agent 开发实战
 
-[12 讲独立课程与可运行实验](courses/agent-engineering/README.md)：LangGraph、Codex、WeKnora、RAG、工具调用、记忆、审批、多 Agent 与两个合成综合案例。真实框架和 SQLite 实验默认离线，真实 API、PostgreSQL 与生产验收独立；暂不计入统一网页的 88 讲。
+[12 讲独立课程与可运行实验](courses/agent-engineering/README.md)：LangGraph、Codex、WeKnora、RAG、工具调用、记忆、审批、多 Agent 与两个合成综合案例。真实框架和 SQLite 实验默认离线，真实 API、PostgreSQL 与生产验收独立。统一网页构建新增独立进阶入口（course-agent-engineering.html），12 讲教学回放不计入原 6 门 88 讲或浏览器 Python 统计。
 
 [独立技术教案与 Jupyter Notebook](docs/teaching/)（补充课程资料，不属于 Kubernetes 网络故障实验）。
 

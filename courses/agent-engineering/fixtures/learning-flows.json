@@ -1,0 +1,278 @@
+{
+  "01": {
+    "question": "两个并行节点同时更新同一个状态通道，汇合能完成吗？",
+    "incident": {
+      "outcome": "状态写冲突，汇合未完成",
+      "steps": [
+        "START：value=0",
+        "left 与 right：同一 superstep 各写一个值",
+        "普通单值通道无法合并两个更新",
+        "InvalidUpdateError；finish 未执行"
+      ],
+      "condition": "并行两节点各返回 value=1 和 value=2；value 为普通单值字段。"
+    },
+    "recovery": {
+      "outcome": "按 reducer 合并，汇合完成",
+      "steps": [
+        "START：value=0",
+        "left 与 right：同一 superstep 各写一个值",
+        "加法 reducer 合并 1 和 2",
+        "finish 读取 value=3，执行一次"
+      ],
+      "condition": "并行两节点仍各返回相同值；value 使用加法 reducer，初始为 0。"
+    }
+  },
+  "02": {
+    "question": "这次请求没有返回证据，是权限拒绝还是成功检索？",
+    "incident": {
+      "outcome": "服务拒绝请求，不是成功的空检索",
+      "steps": [
+        "客户端提交合成 query 与 HR 范围",
+        "模拟 HTTP 服务验证教学凭据",
+        "HTTP 403 被客户端映射为 ServiceError",
+        "零证据；不得视为 200 空结果"
+      ],
+      "condition": "同一 HR query；模拟请求使用 fixture-denied 凭据。"
+    },
+    "recovery": {
+      "outcome": "HTTP 成功，返回证据",
+      "steps": [
+        "客户端提交相同 query 与 HR 范围",
+        "模拟 HTTP 服务验证事先获准的教学凭据",
+        "HTTP 200；客户端解析及范围校验",
+        "得到一条合成证据"
+      ],
+      "condition": "同一 HR query；模拟请求使用预先获准的 fixture-approved 凭据。"
+    }
+  },
+  "03": {
+    "question": "模型输出合法 JSON，是否意味着引用通过校验？",
+    "incident": {
+      "outcome": "引用不在提供集合，拒绝",
+      "steps": [
+        "提供证据 doc-1",
+        "模拟模型返回 answer + citation_ids",
+        "校验引用 ID 是否属于证据集合",
+        "unknown 不通过校验"
+      ],
+      "condition": "已知证据 ID 为 doc-1；模型返回可解析 JSON，引用 unknown。"
+    },
+    "recovery": {
+      "outcome": "引用存在性校验通过",
+      "steps": [
+        "提供同一证据 doc-1",
+        "模拟模型返回 answer + citation_ids",
+        "校验引用 ID 是否属于证据集合",
+        "doc-1 通过；语义真实性仍待核验"
+      ],
+      "condition": "已知证据 ID 为 doc-1；模型返回可解析 JSON，引用 doc-1。"
+    }
+  },
+  "04": {
+    "question": "经典 RAG 在检索后，是否会调用模型？",
+    "incident": {
+      "outcome": "无证据兜底，模型零调用",
+      "steps": [
+        "classify：选择已授权 HR",
+        "retrieve：模拟索引未就绪",
+        "decide：检查证据覆盖",
+        "fallback：不调用模型"
+      ],
+      "condition": "已授权 HR，query=年假；检索 fixture 返回空数组。"
+    },
+    "recovery": {
+      "outcome": "有证据，模型一次调用",
+      "steps": [
+        "classify：选择已授权 HR",
+        "retrieve：模拟索引已就绪",
+        "decide：证据覆盖通过",
+        "answer：生成并校验引用"
+      ],
+      "condition": "同一问题和授权；索引就绪 fixture 返回一条证据。"
+    }
+  },
+  "05": {
+    "question": "请求中含未授权业务，检索是否可以执行？",
+    "incident": {
+      "outcome": "权限拒绝，检索零调用",
+      "steps": [
+        "请求：年假和报销",
+        "classify：目标 HR + 财务",
+        "授权范围仅 HR",
+        "fallback：拒绝且不调用检索"
+      ],
+      "condition": "允许 HR；用户同时询问年假与报销。"
+    },
+    "recovery": {
+      "outcome": "只检索已授权的 HR",
+      "steps": [
+        "请求：年假；权限仍仅 HR",
+        "classify：目标 HR",
+        "权限预检通过",
+        "retrieve → answer；只访问 HR"
+      ],
+      "condition": "允许 HR；用户只询问年假。"
+    }
+  },
+  "06": {
+    "question": "模型选择的工具是否得到执行许可？",
+    "incident": {
+      "outcome": "未知工具拒绝，没有 ToolMessage",
+      "steps": [
+        "模型接收只读工具 schema",
+        "模拟模型返回 unregistered",
+        "适配器核对允许工具名单",
+        "拒绝；ToolNode 不执行"
+      ],
+      "condition": "工具允许列表只包含只读 lookup、add_numbers；模型返回 unregistered。"
+    },
+    "recovery": {
+      "outcome": "工具产生结果，模型完成",
+      "steps": [
+        "模型接收同一工具 schema",
+        "模拟模型返回 add_numbers",
+        "ToolNode 执行 2+3，回传 ToolMessage",
+        "模型收到结果并结束"
+      ],
+      "condition": "相同工具允许列表；模型请求 add_numbers(a=2,b=3)。"
+    }
+  },
+  "07": {
+    "question": "重新打开数据库，会话历史是否应该恢复？",
+    "incident": {
+      "outcome": "新 thread 独立，原历史未丢",
+      "steps": [
+        "原 thread 写入 first",
+        "关闭并重新打开 SQLite",
+        "以 different thread 写入 new",
+        "新 thread 独立；原 thread 保留 first"
+      ],
+      "condition": "原 thread 已写 first；重开同一数据库后使用 different thread。"
+    },
+    "recovery": {
+      "outcome": "同一 thread 恢复并追加",
+      "steps": [
+        "原 thread 写入 first",
+        "关闭并重新打开 SQLite",
+        "使用同一 thread 写入 new",
+        "历史为 first + new；非身份验证证明"
+      ],
+      "condition": "原 thread 已写 first；重开同一数据库后使用原 thread。"
+    }
+  },
+  "08": {
+    "question": "Agentic RAG 第二次检索之后，质量门应如何选择？",
+    "incident": {
+      "outcome": "质量不足且预算耗尽，兜底",
+      "steps": [
+        "第一次检索：缺少要求",
+        "质量检查拒绝；重写查询",
+        "第二次检索：仍缺少要求",
+        "两次预算耗尽；no_evidence"
+      ],
+      "condition": "最多检索两次；两次合成证据皆缺少适用条件。"
+    },
+    "recovery": {
+      "outcome": "第二次质量门通过，生成回答",
+      "steps": [
+        "第一次检索：缺少要求",
+        "质量检查拒绝；重写查询",
+        "第二次检索：合成资料包含适用条件",
+        "质量门通过；answer"
+      ],
+      "condition": "最多检索两次；重写后第二次证据包含适用条件。"
+    }
+  },
+  "09": {
+    "question": "暂停后明确的审批决定，是否允许写入教学工单？",
+    "incident": {
+      "outcome": "拒绝，无副作用",
+      "steps": [
+        "interrupt 暂停并保存 checkpoint",
+        "检查教学工单数量为零",
+        "独立情境：rejected 恢复",
+        "reject；仍无工单"
+      ],
+      "condition": "独立合成情境：checkpoint 已暂停，明确恢复为 rejected。"
+    },
+    "recovery": {
+      "outcome": "批准后写入一条教学工单",
+      "steps": [
+        "interrupt 暂停并保存 checkpoint",
+        "检查教学工单数量为零",
+        "独立情境：approved 恢复",
+        "execute；一条合成工单"
+      ],
+      "condition": "独立合成情境：checkpoint 已暂停，明确恢复为 approved。"
+    }
+  },
+  "10": {
+    "question": "研究流程评价失败时，是否仍应生成报告？",
+    "incident": {
+      "outcome": "证据不足，报告 NOT_VERIFIED",
+      "steps": [
+        "supervisor 分配研究",
+        "researcher 第一次无证据，evaluator 拒绝",
+        "researcher 第二次仍无证据",
+        "hold；不进入 writer"
+      ],
+      "condition": "研究预算为两次，两次研究器返回空资料。"
+    },
+    "recovery": {
+      "outcome": "第二次取得证据，生成报告",
+      "steps": [
+        "supervisor 分配研究",
+        "researcher 第一次无证据，evaluator 拒绝",
+        "researcher 第二次取得合成证据",
+        "writer 根据非空合成证据生成报告"
+      ],
+      "condition": "研究预算为两次，第二次返回非空合成资料。"
+    }
+  },
+  "11": {
+    "question": "用户第二轮是否补齐办理地区，能否引用有效政策？",
+    "incident": {
+      "outcome": "缺少地区，继续澄清",
+      "steps": [
+        "第一轮：询问居住证",
+        "检查缺少地区，clarify",
+        "第二轮：仍未提供地区",
+        "继续澄清；不引用任何政策"
+      ],
+      "condition": "第一轮问居住证；第二轮仍问居住证而未确认地区。"
+    },
+    "recovery": {
+      "outcome": "地区明确，引用合成政策",
+      "steps": [
+        "第一轮：询问居住证",
+        "检查缺少地区，clarify",
+        "第二轮：显式示例市",
+        "匹配辖区、事项及日期；过期政策仍拒绝"
+      ],
+      "condition": "第一轮问居住证；第二轮明确回复示例市，日期 2026-12-19。"
+    }
+  },
+  "12": {
+    "question": "职位偏好更新时，客户端 revision 是否仍有效？",
+    "incident": {
+      "outcome": "旧版本冲突，不修改偏好",
+      "steps": [
+        "建立合成职位会话并提交第一轮",
+        "当前服务端 turn=1",
+        "客户端仍提交 expected_turn=0",
+        "TurnConflict；turn 和薪资偏好不变"
+      ],
+      "condition": "服务端 turn=1，客户端持有 expected_turn=0，欲更新 min_salary=15。"
+    },
+    "recovery": {
+      "outcome": "读取最新版本后更新成功",
+      "steps": [
+        "建立相同合成职位会话并提交第一轮",
+        "重新读取当前 turn=1",
+        "客户端提交 expected_turn=1",
+        "更新 min_salary；学历硬门槛仍有效"
+      ],
+      "condition": "服务端 turn=1，客户端重新读取 expected_turn=1，欲更新 min_salary=15。"
+    }
+  }
+}
