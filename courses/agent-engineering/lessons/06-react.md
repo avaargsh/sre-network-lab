@@ -40,3 +40,7 @@ Function Calling 与普通文本生成的区别？为什么不使用 eval 执行
 ## 学生独立练习
 
 [本课可执行 Notebook](../notebooks/06-react.ipynb) · [学习与评分指南](../LEARNING-GUIDE.md)。先完成预测和故障实验，再修改 `practice/student.py`，从课程根目录运行 `python -m practice.check --lesson 06`。
+
+## 排障专项
+
+先阅读 [故障任务表](../INCIDENT-LABS.md)，运行 `python -m labs.incidents --lesson 06`，提交两条竞争假设和实际证据后，运行 `python -m labs.incidents --lesson 06 --stage recovery` 对照验证；填写 [工作单](../INCIDENT-WORKSHEET.md)。

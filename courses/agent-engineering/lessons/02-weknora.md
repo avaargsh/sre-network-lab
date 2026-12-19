@@ -41,3 +41,7 @@ python -m labs.clients --live '年假'
 ## 学生独立练习
 
 [本课可执行 Notebook](../notebooks/02-weknora.ipynb) · [学习与评分指南](../LEARNING-GUIDE.md)。先完成预测和故障实验，再修改 `practice/student.py`，从课程根目录运行 `python -m practice.check --lesson 02`。
+
+## 排障专项
+
+先阅读 [故障任务表](../INCIDENT-LABS.md)，运行 `python -m labs.incidents --lesson 02`，提交两条竞争假设和实际证据后，运行 `python -m labs.incidents --lesson 02 --stage recovery` 对照验证；填写 [工作单](../INCIDENT-WORKSHEET.md)。

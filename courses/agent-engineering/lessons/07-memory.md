@@ -41,3 +41,7 @@ SQLite checkpoint 和偏好表真实运行；PostgreSQL 独立实际服务验收
 ## 学生独立练习
 
 [本课可执行 Notebook](../notebooks/07-memory.ipynb) · [学习与评分指南](../LEARNING-GUIDE.md)。先完成预测和故障实验，再修改 `practice/student.py`，从课程根目录运行 `python -m practice.check --lesson 07`。
+
+## 排障专项
+
+先阅读 [故障任务表](../INCIDENT-LABS.md)，运行 `python -m labs.incidents --lesson 07`，提交两条竞争假设和实际证据后，运行 `python -m labs.incidents --lesson 07 --stage recovery` 对照验证；填写 [工作单](../INCIDENT-WORKSHEET.md)。

@@ -25,6 +25,7 @@
 - [12 讲可执行 Notebook](notebooks/)；每课两组实际代码实验，包含断言与故障变式。
 - [独立编程练习入口](practice/student.py)：48 个分层公开检查，按课反馈；参考实现单独保存在 `practice/reference.py`。
 - `python -m practice.check --lesson 01` 检查学生实现；`--reference` 仅验证参考答案。
+- [生产排障思维专项：12 个独立故障/恢复回放](INCIDENT-LABS.md) · [学生工作单](INCIDENT-WORKSHEET.md) · [教师参考](INCIDENT-INSTRUCTOR.md)。
 
 ## 课程架构
 

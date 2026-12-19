@@ -41,3 +41,18 @@ CI 增加独立 postgres:16 job；以 GitHub 当前提交实际检查为准。�
 | 真实学生课堂表现、保持率 | NOT_RUN | 需教师现场与匿名记录，不能由参考测试推断 |
 
 Notebook 依赖单独锁定；不提交运行输出。没有新增真实 API 调用、真实业务数据、个人资料或 Worker 部署改动。
+
+# 第五阶段：生产排障思维专项（P6）
+
+| 命令 / 证据 | 本轮结果 | 边界 |
+|---|---|---|
+| python -m unittest discover -s tests -p test_incidents.py -v | 12/12 PASS | 每课独立断言 incident/recovery 两个对照，另重复运行检查确定性；真实 LangGraph、loopback HTTP、SQLite，合成业务与模拟模型/检索/研究协作者 |
+| python -m unittest discover -s tests -v | 52/52 PASS | P5 的 40 项加 12 项新故障回放 |
+| python -m labs.evaluate | 48/48 PASS | 固定合成 RAG 回归 |
+| python -m labs.evaluate_projects | 政务 50/50、职位 30/30 PASS | 合成数据 |
+| python -m practice.check --reference | 48/48 PASS | 公开参考练习，不代表学生成绩 |
+| python scripts/run_notebooks.py --python-cells | 12/12 PASS | 本地纯 Python 单元；真实内核仍由 GitHub CI 验证 |
+| Markdown 内部链接 | PASS | 课程范围 |
+| 真人课堂、外部真实 WeKnora/模型、线上故障 | NOT_RUN | 禁止根据合成演练宣称生产验收 |
+
+此前 V0.4 对应 e4bd437 的 GitHub Agent Engineering Studio 四个 jobs 均通过，真实内核日志 12/12；本轮新增场景进入原 labs job，无需额外依赖。最新提交 CI 单独核验。恢复均是隔离环境下改变一个条件的独立对照；拒绝、澄清、冲突和证据不足可能是正确保护，不是缺陷。未修改现有六门公开课程、88 讲站点、Worker 配置或业务实装。
