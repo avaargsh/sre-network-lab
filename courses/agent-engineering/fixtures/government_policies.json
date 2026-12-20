@@ -1,0 +1,9 @@
+[
+  {"id":"gov-demo-residence-2026","region":"示例市","topic":"居住证","valid_from":"2026-01-01","valid_until":"2026-12-31","materials":["合成居住记录","合成申请表"],"steps":["确认模拟辖区","提交合成材料"]},
+  {"id":"gov-demo-social-2026","region":"示例市","topic":"社保","valid_from":"2026-01-01","valid_until":"2026-12-31","materials":["合成参保记录"],"steps":["确认模拟参保类型","查看模拟办理流程"]},
+  {"id":"gov-demo-company-2026","region":"示例市","topic":"企业登记","valid_from":"2026-06-01","valid_until":"2026-12-31","materials":["合成企业名称","合成申请表"],"steps":["确认模拟企业类型","提交合成申请"]},
+  {"id":"gov-demo-housing-2027","region":"示例市","topic":"公积金","valid_from":"2027-01-01","valid_until":"2027-12-31","materials":["合成公积金记录"],"steps":["确认模拟事项","提交合成记录"]},
+  {"id":"gov-demo-residence-2025","region":"示例市","topic":"居住证","valid_from":"2025-01-01","valid_until":"2025-12-31","materials":["历史合成证明"],"steps":["历史模拟流程"]},
+  {"id":"gov-second-residence-2026","region":"演示市","topic":"居住证","valid_from":"2026-01-01","valid_until":"2026-12-31","materials":["演示合成申请表"],"steps":["演示市模拟提交"]},
+  {"id":"gov-second-housing-2026","region":"演示市","topic":"公积金","valid_from":"2026-01-01","valid_until":"2026-12-31","materials":["演示合成缴存记录"],"steps":["演示市模拟确认"]}
+]

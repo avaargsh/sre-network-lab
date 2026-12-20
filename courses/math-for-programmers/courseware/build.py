@@ -38,14 +38,15 @@ def href(lesson):
     return f"lesson-{lesson['number']:02d}.html"
 
 
-def page(title, body, *, lesson=None, course=None, course_count=18, brand='MATH STUDIO'):
+def page(title, body, *, lesson=None, course=None, course_count=18, brand='MATH STUDIO',
+         description='数学直觉、公式与可运行 Python 实验：程序员数学通识课。',extra_head=''):
     data = f' data-lesson="{lesson}"' if lesson else ''
     if course:
         data += f' data-course="{H(course,quote=True)}" data-course-count="{course_count}"'
     return f'''<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{H(title)} · SRE Network Lab</title><meta name="description" content="数学直觉、公式与可运行 Python 实验：程序员数学通识课。">
-<link rel="stylesheet" href="style.css"><script src="app.js" defer></script><script src="pedagogy.js" defer></script><script src="practice-progress.js" defer></script><script src="online.js" defer></script><script src="core-ai.js" defer></script></head>
+<title>{H(title)} · SRE Network Lab</title><meta name="description" content="{H(description,quote=True)}">
+<link rel="stylesheet" href="style.css"><script src="app.js" defer></script><script src="pedagogy.js" defer></script><script src="practice-progress.js" defer></script><script src="online.js" defer></script><script src="core-ai.js" defer></script>{extra_head}</head>
 <body{data}><a class="skip" href="#main">跳到课程内容</a><header class="topbar"><a class="brand" href="learning-path.html"><span class="brand-mark" aria-hidden="true">∑</span><span>SRE NETWORK LAB<small> / {H(brand)}</small></span></a><a class="repo" href="https://github.com/avaargsh/sre-network-lab">源代码 ↗</a></header>
 {body}<footer>SRE Network Lab · Notebook 为内容源 · 教学示例非生产模型</footer></body></html>'''
 

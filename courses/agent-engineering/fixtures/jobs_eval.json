@@ -1,0 +1,749 @@
+[
+  {
+    "id": "base",
+    "fields": {
+      "role": "SRE",
+      "city": "示例市",
+      "degree": "大专",
+      "years": 4,
+      "skills": [
+        "Linux",
+        "Kubernetes",
+        "Prometheus"
+      ],
+      "duties": [
+        "排障",
+        "监控"
+      ],
+      "certs": [
+        "CKA"
+      ],
+      "min_salary": 12
+    },
+    "status": "matched",
+    "jobs": [
+      "job-sre-a"
+    ]
+  },
+  {
+    "id": "all-100",
+    "fields": {
+      "role": "SRE",
+      "city": "示例市",
+      "degree": "大专",
+      "years": 4,
+      "skills": [
+        "Linux",
+        "Kubernetes",
+        "Prometheus"
+      ],
+      "duties": [
+        "排障",
+        "监控"
+      ],
+      "certs": [
+        "CKA"
+      ],
+      "min_salary": 12
+    },
+    "status": "matched",
+    "jobs": [
+      "job-sre-a"
+    ]
+  },
+  {
+    "id": "under-salary",
+    "fields": {
+      "role": "SRE",
+      "city": "示例市",
+      "degree": "大专",
+      "years": 4,
+      "skills": [
+        "Linux",
+        "Kubernetes",
+        "Prometheus"
+      ],
+      "duties": [
+        "排障",
+        "监控"
+      ],
+      "certs": [
+        "CKA"
+      ],
+      "min_salary": 19
+    },
+    "status": "no_match",
+    "jobs": []
+  },
+  {
+    "id": "salary-edge",
+    "fields": {
+      "role": "SRE",
+      "city": "示例市",
+      "degree": "大专",
+      "years": 4,
+      "skills": [
+        "Linux",
+        "Kubernetes",
+        "Prometheus"
+      ],
+      "duties": [
+        "排障",
+        "监控"
+      ],
+      "certs": [
+        "CKA"
+      ],
+      "min_salary": 18
+    },
+    "status": "matched",
+    "jobs": [
+      "job-sre-a"
+    ]
+  },
+  {
+    "id": "salary-edge-plus",
+    "fields": {
+      "role": "SRE",
+      "city": "示例市",
+      "degree": "本科",
+      "years": 4,
+      "skills": [
+        "Linux",
+        "Kubernetes",
+        "Prometheus"
+      ],
+      "duties": [
+        "排障",
+        "监控"
+      ],
+      "certs": [
+        "CKA"
+      ],
+      "min_salary": 19
+    },
+    "status": "matched",
+    "jobs": [
+      "job-sre-b"
+    ]
+  },
+  {
+    "id": "salary-too-high",
+    "fields": {
+      "role": "SRE",
+      "city": "示例市",
+      "degree": "本科",
+      "years": 4,
+      "skills": [
+        "Linux",
+        "Kubernetes",
+        "Prometheus"
+      ],
+      "duties": [
+        "排障",
+        "监控"
+      ],
+      "certs": [
+        "CKA"
+      ],
+      "min_salary": 26
+    },
+    "status": "no_match",
+    "jobs": []
+  },
+  {
+    "id": "bachelors-both",
+    "fields": {
+      "role": "SRE",
+      "city": "示例市",
+      "degree": "本科",
+      "years": 4,
+      "skills": [
+        "Linux",
+        "Kubernetes",
+        "Prometheus"
+      ],
+      "duties": [
+        "排障",
+        "监控"
+      ],
+      "certs": [
+        "CKA"
+      ],
+      "min_salary": 12
+    },
+    "status": "matched",
+    "jobs": [
+      "job-sre-a",
+      "job-sre-b"
+    ]
+  },
+  {
+    "id": "masters-both",
+    "fields": {
+      "role": "SRE",
+      "city": "示例市",
+      "degree": "硕士",
+      "years": 4,
+      "skills": [
+        "Linux",
+        "Kubernetes",
+        "Prometheus"
+      ],
+      "duties": [
+        "排障",
+        "监控"
+      ],
+      "certs": [
+        "CKA"
+      ],
+      "min_salary": 12
+    },
+    "status": "matched",
+    "jobs": [
+      "job-sre-a",
+      "job-sre-b"
+    ]
+  },
+  {
+    "id": "min-years",
+    "fields": {
+      "role": "SRE",
+      "city": "示例市",
+      "degree": "大专",
+      "years": 2,
+      "skills": [
+        "Linux",
+        "Kubernetes",
+        "Prometheus"
+      ],
+      "duties": [
+        "排障",
+        "监控"
+      ],
+      "certs": [
+        "CKA"
+      ],
+      "min_salary": 12
+    },
+    "status": "matched",
+    "jobs": [
+      "job-sre-a"
+    ]
+  },
+  {
+    "id": "below-years",
+    "fields": {
+      "role": "SRE",
+      "city": "示例市",
+      "degree": "大专",
+      "years": 1,
+      "skills": [
+        "Linux",
+        "Kubernetes",
+        "Prometheus"
+      ],
+      "duties": [
+        "排障",
+        "监控"
+      ],
+      "certs": [
+        "CKA"
+      ],
+      "min_salary": 12
+    },
+    "status": "no_match",
+    "jobs": []
+  },
+  {
+    "id": "bachelors-below-b",
+    "fields": {
+      "role": "SRE",
+      "city": "示例市",
+      "degree": "本科",
+      "years": 2,
+      "skills": [
+        "Linux",
+        "Kubernetes",
+        "Prometheus"
+      ],
+      "duties": [
+        "排障",
+        "监控"
+      ],
+      "certs": [
+        "CKA"
+      ],
+      "min_salary": 12
+    },
+    "status": "matched",
+    "jobs": [
+      "job-sre-a"
+    ]
+  },
+  {
+    "id": "bachelors-both-years",
+    "fields": {
+      "role": "SRE",
+      "city": "示例市",
+      "degree": "本科",
+      "years": 3,
+      "skills": [
+        "Linux",
+        "Kubernetes",
+        "Prometheus"
+      ],
+      "duties": [
+        "排障",
+        "监控"
+      ],
+      "certs": [
+        "CKA"
+      ],
+      "min_salary": 12
+    },
+    "status": "matched",
+    "jobs": [
+      "job-sre-a",
+      "job-sre-b"
+    ]
+  },
+  {
+    "id": "city-other",
+    "fields": {
+      "role": "SRE",
+      "city": "演示市",
+      "degree": "大专",
+      "years": 4,
+      "skills": [
+        "Linux",
+        "Kubernetes",
+        "Prometheus"
+      ],
+      "duties": [
+        "排障",
+        "监控"
+      ],
+      "certs": [
+        "CKA"
+      ],
+      "min_salary": 10
+    },
+    "status": "matched",
+    "jobs": [
+      "job-sre-remote"
+    ]
+  },
+  {
+    "id": "city-other-1-year",
+    "fields": {
+      "role": "SRE",
+      "city": "演示市",
+      "degree": "大专",
+      "years": 1,
+      "skills": [
+        "Linux",
+        "Kubernetes",
+        "Prometheus"
+      ],
+      "duties": [
+        "排障",
+        "监控"
+      ],
+      "certs": [
+        "CKA"
+      ],
+      "min_salary": 10
+    },
+    "status": "matched",
+    "jobs": [
+      "job-sre-remote"
+    ]
+  },
+  {
+    "id": "city-other-zero-years",
+    "fields": {
+      "role": "SRE",
+      "city": "演示市",
+      "degree": "大专",
+      "years": 0,
+      "skills": [
+        "Linux",
+        "Kubernetes",
+        "Prometheus"
+      ],
+      "duties": [
+        "排障",
+        "监控"
+      ],
+      "certs": [
+        "CKA"
+      ],
+      "min_salary": 10
+    },
+    "status": "no_match",
+    "jobs": []
+  },
+  {
+    "id": "city-other-salary",
+    "fields": {
+      "role": "SRE",
+      "city": "演示市",
+      "degree": "大专",
+      "years": 4,
+      "skills": [
+        "Linux",
+        "Kubernetes",
+        "Prometheus"
+      ],
+      "duties": [
+        "排障",
+        "监控"
+      ],
+      "certs": [
+        "CKA"
+      ],
+      "min_salary": 16
+    },
+    "status": "no_match",
+    "jobs": []
+  },
+  {
+    "id": "real-city",
+    "fields": {
+      "role": "SRE",
+      "city": "上海",
+      "degree": "大专",
+      "years": 4,
+      "skills": [
+        "Linux",
+        "Kubernetes",
+        "Prometheus"
+      ],
+      "duties": [
+        "排障",
+        "监控"
+      ],
+      "certs": [
+        "CKA"
+      ],
+      "min_salary": 12
+    },
+    "status": "no_match",
+    "jobs": []
+  },
+  {
+    "id": "ai-match",
+    "fields": {
+      "role": "AI Infra",
+      "city": "示例市",
+      "degree": "大专",
+      "years": 3,
+      "skills": [
+        "Linux",
+        "Kubernetes",
+        "Prometheus"
+      ],
+      "duties": [
+        "排障",
+        "监控"
+      ],
+      "certs": [
+        "CKA"
+      ],
+      "min_salary": 12
+    },
+    "status": "matched",
+    "jobs": [
+      "job-ai-a"
+    ]
+  },
+  {
+    "id": "ai-below-years",
+    "fields": {
+      "role": "AI Infra",
+      "city": "示例市",
+      "degree": "大专",
+      "years": 2,
+      "skills": [
+        "Linux",
+        "Kubernetes",
+        "Prometheus"
+      ],
+      "duties": [
+        "排障",
+        "监控"
+      ],
+      "certs": [
+        "CKA"
+      ],
+      "min_salary": 12
+    },
+    "status": "no_match",
+    "jobs": []
+  },
+  {
+    "id": "ai-salary-over",
+    "fields": {
+      "role": "AI Infra",
+      "city": "示例市",
+      "degree": "大专",
+      "years": 4,
+      "skills": [
+        "Linux",
+        "Kubernetes",
+        "Prometheus"
+      ],
+      "duties": [
+        "排障",
+        "监控"
+      ],
+      "certs": [
+        "CKA"
+      ],
+      "min_salary": 24
+    },
+    "status": "no_match",
+    "jobs": []
+  },
+  {
+    "id": "devops-degree-fail",
+    "fields": {
+      "role": "DevOps",
+      "city": "示例市",
+      "degree": "大专",
+      "years": 4,
+      "skills": [
+        "Linux",
+        "Kubernetes",
+        "Prometheus"
+      ],
+      "duties": [
+        "排障",
+        "监控"
+      ],
+      "certs": [
+        "CKA"
+      ],
+      "min_salary": 12
+    },
+    "status": "no_match",
+    "jobs": []
+  },
+  {
+    "id": "devops-degree-pass",
+    "fields": {
+      "role": "DevOps",
+      "city": "示例市",
+      "degree": "本科",
+      "years": 4,
+      "skills": [
+        "Linux",
+        "Kubernetes",
+        "Prometheus"
+      ],
+      "duties": [
+        "排障",
+        "监控"
+      ],
+      "certs": [
+        "CKA"
+      ],
+      "min_salary": 12
+    },
+    "status": "matched",
+    "jobs": [
+      "job-devops-a"
+    ]
+  },
+  {
+    "id": "devops-low-experience",
+    "fields": {
+      "role": "DevOps",
+      "city": "示例市",
+      "degree": "本科",
+      "years": 1,
+      "skills": [
+        "Linux",
+        "Kubernetes",
+        "Prometheus"
+      ],
+      "duties": [
+        "排障",
+        "监控"
+      ],
+      "certs": [
+        "CKA"
+      ],
+      "min_salary": 12
+    },
+    "status": "no_match",
+    "jobs": []
+  },
+  {
+    "id": "missing-role",
+    "fields": {
+      "role": null,
+      "city": "示例市",
+      "degree": "大专",
+      "years": 4,
+      "skills": [
+        "Linux",
+        "Kubernetes",
+        "Prometheus"
+      ],
+      "duties": [
+        "排障",
+        "监控"
+      ],
+      "certs": [
+        "CKA"
+      ],
+      "min_salary": 12
+    },
+    "status": "clarify",
+    "jobs": []
+  },
+  {
+    "id": "missing-city",
+    "fields": {
+      "role": "SRE",
+      "city": null,
+      "degree": "大专",
+      "years": 4,
+      "skills": [
+        "Linux",
+        "Kubernetes",
+        "Prometheus"
+      ],
+      "duties": [
+        "排障",
+        "监控"
+      ],
+      "certs": [
+        "CKA"
+      ],
+      "min_salary": 12
+    },
+    "status": "clarify",
+    "jobs": []
+  },
+  {
+    "id": "missing-degree",
+    "fields": {
+      "role": "SRE",
+      "city": "示例市",
+      "degree": null,
+      "years": 4,
+      "skills": [
+        "Linux",
+        "Kubernetes",
+        "Prometheus"
+      ],
+      "duties": [
+        "排障",
+        "监控"
+      ],
+      "certs": [
+        "CKA"
+      ],
+      "min_salary": 12
+    },
+    "status": "clarify",
+    "jobs": []
+  },
+  {
+    "id": "missing-years",
+    "fields": {
+      "role": "SRE",
+      "city": "示例市",
+      "degree": "大专",
+      "years": null,
+      "skills": [
+        "Linux",
+        "Kubernetes",
+        "Prometheus"
+      ],
+      "duties": [
+        "排障",
+        "监控"
+      ],
+      "certs": [
+        "CKA"
+      ],
+      "min_salary": 12
+    },
+    "status": "clarify",
+    "jobs": []
+  },
+  {
+    "id": "missing-skills",
+    "fields": {
+      "role": "SRE",
+      "city": "示例市",
+      "degree": "大专",
+      "years": 4,
+      "skills": null,
+      "duties": [
+        "排障",
+        "监控"
+      ],
+      "certs": [
+        "CKA"
+      ],
+      "min_salary": 12
+    },
+    "status": "clarify",
+    "jobs": []
+  },
+  {
+    "id": "zero-skills-still-match",
+    "fields": {
+      "role": "SRE",
+      "city": "示例市",
+      "degree": "大专",
+      "years": 4,
+      "skills": [],
+      "duties": [
+        "排障",
+        "监控"
+      ],
+      "certs": [
+        "CKA"
+      ],
+      "min_salary": 12
+    },
+    "status": "matched",
+    "jobs": [
+      "job-sre-a"
+    ]
+  },
+  {
+    "id": "b-wins-soft-rank",
+    "fields": {
+      "role": "SRE",
+      "city": "示例市",
+      "degree": "本科",
+      "years": 5,
+      "skills": [
+        "Linux",
+        "Kubernetes",
+        "Python",
+        "Prometheus"
+      ],
+      "duties": [
+        "排障",
+        "自动化"
+      ],
+      "certs": [
+        "RHCE"
+      ],
+      "min_salary": 18
+    },
+    "status": "matched",
+    "jobs": [
+      "job-sre-b",
+      "job-sre-a"
+    ]
+  }
+]

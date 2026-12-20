@@ -1,0 +1,363 @@
+{
+  "schema": 1,
+  "boundary": "synthetic local incident replay; not browser execution",
+  "lessons": {
+    "01": {
+      "incident": {
+        "lesson": "01",
+        "stage": "incident",
+        "component": "parallel state",
+        "boundary": "real LangGraph",
+        "evidence": {
+          "exception": "InvalidUpdateError",
+          "finished": false
+        }
+      },
+      "recovery": {
+        "lesson": "01",
+        "stage": "recovery",
+        "component": "parallel state",
+        "boundary": "real LangGraph",
+        "evidence": {
+          "exception": null,
+          "value": 3,
+          "finished": true
+        }
+      }
+    },
+    "02": {
+      "incident": {
+        "lesson": "02",
+        "stage": "incident",
+        "component": "knowledge search HTTP",
+        "boundary": "real loopback HTTP; synthetic server",
+        "evidence": {
+          "http_status": 403,
+          "error": "HTTP 403",
+          "evidence_count": 0
+        }
+      },
+      "recovery": {
+        "lesson": "02",
+        "stage": "recovery",
+        "component": "knowledge search HTTP",
+        "boundary": "real loopback HTTP; synthetic server",
+        "evidence": {
+          "http_status": 200,
+          "error": null,
+          "evidence_count": 1
+        }
+      }
+    },
+    "03": {
+      "incident": {
+        "lesson": "03",
+        "stage": "incident",
+        "component": "structured answer",
+        "boundary": "injected model response; real validator",
+        "evidence": {
+          "status": "rejected",
+          "supplied_ids": [
+            "doc-1"
+          ],
+          "returned_ids": [
+            "unknown"
+          ]
+        }
+      },
+      "recovery": {
+        "lesson": "03",
+        "stage": "recovery",
+        "component": "structured answer",
+        "boundary": "injected model response; real validator",
+        "evidence": {
+          "status": "accepted",
+          "supplied_ids": [
+            "doc-1"
+          ],
+          "returned_ids": [
+            "doc-1"
+          ]
+        }
+      }
+    },
+    "04": {
+      "incident": {
+        "lesson": "04",
+        "stage": "incident",
+        "component": "RAG pipeline",
+        "boundary": "real LangGraph; simulated index readiness",
+        "evidence": {
+          "status": "no_evidence",
+          "search_calls": 1,
+          "model_calls": 0,
+          "evidence_count": 0
+        }
+      },
+      "recovery": {
+        "lesson": "04",
+        "stage": "recovery",
+        "component": "RAG pipeline",
+        "boundary": "real LangGraph; simulated index readiness",
+        "evidence": {
+          "status": "answered",
+          "search_calls": 1,
+          "model_calls": 1,
+          "evidence_count": 1
+        }
+      }
+    },
+    "05": {
+      "incident": {
+        "lesson": "05",
+        "stage": "incident",
+        "component": "scope and routing",
+        "boundary": "real LangGraph; fixed authorized fixture",
+        "evidence": {
+          "status": "denied",
+          "searched_kbs": [],
+          "authorized": [
+            "hr"
+          ]
+        }
+      },
+      "recovery": {
+        "lesson": "05",
+        "stage": "recovery",
+        "component": "scope and routing",
+        "boundary": "real LangGraph; fixed authorized fixture",
+        "evidence": {
+          "status": "answered",
+          "searched_kbs": [
+            [
+              "hr"
+            ]
+          ],
+          "authorized": [
+            "hr"
+          ]
+        }
+      }
+    },
+    "06": {
+      "incident": {
+        "lesson": "06",
+        "stage": "incident",
+        "component": "tool selection",
+        "boundary": "real LangGraph and ToolNode; injected model",
+        "evidence": {
+          "status": "rejected",
+          "tool_messages": [],
+          "attempted_tool": "unregistered",
+          "final": null
+        }
+      },
+      "recovery": {
+        "lesson": "06",
+        "stage": "recovery",
+        "component": "tool selection",
+        "boundary": "real LangGraph and ToolNode; injected model",
+        "evidence": {
+          "status": "answered",
+          "tool_messages": [
+            "5"
+          ],
+          "attempted_tool": "add_numbers",
+          "final": "5"
+        }
+      }
+    },
+    "07": {
+      "incident": {
+        "lesson": "07",
+        "stage": "incident",
+        "component": "memory checkpoint",
+        "boundary": "real SQLite and LangGraph; reopened connections",
+        "evidence": {
+          "history": [
+            "new"
+          ],
+          "original_history": [
+            "first"
+          ],
+          "same_thread": false
+        }
+      },
+      "recovery": {
+        "lesson": "07",
+        "stage": "recovery",
+        "component": "memory checkpoint",
+        "boundary": "real SQLite and LangGraph; reopened connections",
+        "evidence": {
+          "history": [
+            "first",
+            "new"
+          ],
+          "original_history": [
+            "first",
+            "new"
+          ],
+          "same_thread": true
+        }
+      }
+    },
+    "08": {
+      "incident": {
+        "lesson": "08",
+        "stage": "incident",
+        "component": "quality and retry",
+        "boundary": "real LangGraph; scripted quality gate",
+        "evidence": {
+          "status": "no_evidence",
+          "attempts": 2,
+          "quality_checks": [
+            false,
+            false
+          ],
+          "distinct_queries": 2
+        }
+      },
+      "recovery": {
+        "lesson": "08",
+        "stage": "recovery",
+        "component": "quality and retry",
+        "boundary": "real LangGraph; scripted quality gate",
+        "evidence": {
+          "status": "answered",
+          "attempts": 2,
+          "quality_checks": [
+            false,
+            true
+          ],
+          "distinct_queries": 2
+        }
+      }
+    },
+    "09": {
+      "incident": {
+        "lesson": "09",
+        "stage": "incident",
+        "component": "human approval",
+        "boundary": "real SQLite and interrupt; synthetic separate decisions",
+        "evidence": {
+          "paused": true,
+          "before_tickets": 0,
+          "decision": "rejected",
+          "after_tickets": 0,
+          "status": "rejected"
+        }
+      },
+      "recovery": {
+        "lesson": "09",
+        "stage": "recovery",
+        "component": "human approval",
+        "boundary": "real SQLite and interrupt; synthetic separate decisions",
+        "evidence": {
+          "paused": true,
+          "before_tickets": 0,
+          "decision": "approved",
+          "after_tickets": 1,
+          "status": "executed"
+        }
+      }
+    },
+    "10": {
+      "incident": {
+        "lesson": "10",
+        "stage": "incident",
+        "component": "research and evaluation",
+        "boundary": "real LangGraph; scripted evidence source",
+        "evidence": {
+          "report": "NOT_VERIFIED",
+          "attempts": 2,
+          "evidence_count": 0
+        }
+      },
+      "recovery": {
+        "lesson": "10",
+        "stage": "recovery",
+        "component": "research and evaluation",
+        "boundary": "real LangGraph; scripted evidence source",
+        "evidence": {
+          "report": "教学证据",
+          "attempts": 2,
+          "evidence_count": 1
+        }
+      }
+    },
+    "11": {
+      "incident": {
+        "lesson": "11",
+        "stage": "incident",
+        "component": "policy dialogue",
+        "boundary": "real SQLite and LangGraph; fictional policies",
+        "evidence": {
+          "first_status": "clarify",
+          "first_missing": [
+            "region"
+          ],
+          "status": "clarify",
+          "citation_ids": [],
+          "turn": 2,
+          "expired_status": "no_evidence"
+        }
+      },
+      "recovery": {
+        "lesson": "11",
+        "stage": "recovery",
+        "component": "policy dialogue",
+        "boundary": "real SQLite and LangGraph; fictional policies",
+        "evidence": {
+          "first_status": "clarify",
+          "first_missing": [
+            "region"
+          ],
+          "status": "answered",
+          "citation_ids": [
+            "gov-demo-residence-2026"
+          ],
+          "turn": 2,
+          "expired_status": "no_evidence"
+        }
+      }
+    },
+    "12": {
+      "incident": {
+        "lesson": "12",
+        "stage": "incident",
+        "component": "job revision",
+        "boundary": "real SQLite and LangGraph; fictional profiles",
+        "evidence": {
+          "status": "conflict",
+          "turn_before": 1,
+          "turn_after": 1,
+          "min_salary": null,
+          "matched_ids": [
+            "job-sre-a"
+          ],
+          "excluded_sre_b": [
+            "degree"
+          ]
+        }
+      },
+      "recovery": {
+        "lesson": "12",
+        "stage": "recovery",
+        "component": "job revision",
+        "boundary": "real SQLite and LangGraph; fictional profiles",
+        "evidence": {
+          "status": "matched",
+          "turn_before": 1,
+          "turn_after": 2,
+          "min_salary": 15,
+          "matched_ids": [
+            "job-sre-a"
+          ],
+          "excluded_sre_b": [
+            "degree"
+          ]
+        }
+      }
+    }
+  }
+}
