@@ -1,0 +1,7 @@
+[
+  {"id":"hr-1","kb":"hr","title":"合成年假制度","content":"年假申请需提前提交主管审批。"},
+  {"id":"finance-1","kb":"finance","title":"合成报销制度","content":"差旅报销需发票与出差审批单。"},
+  {"id":"legal-1","kb":"legal","title":"合成合同制度","content":"合同签署前需要法务审查。"},
+  {"id":"it-1","kb":"it","title":"合成 VPN 手册","content":"VPN 无法连接时先检查网络和认证状态。"},
+  {"id":"gov-1","kb":"government","title":"虚构示例市办事指南（仅教学）","content":"示例居住证办理要求申请人先确认办理地区。"}
+]

@@ -1,0 +1,7 @@
+[
+  {"id":"job-sre-a","title":"合成 SRE 工程师 A","role":"SRE","city":"示例市","degrees":["大专","本科","硕士"],"min_years":2,"preferred_years":4,"skills":["Linux","Kubernetes","Prometheus"],"duties":["排障","监控"],"certs":["CKA"],"salary_min":12,"salary_max":18},
+  {"id":"job-sre-b","title":"合成 SRE 工程师 B","role":"SRE","city":"示例市","degrees":["本科","硕士"],"min_years":3,"preferred_years":5,"skills":["Linux","Kubernetes","Python","Prometheus"],"duties":["排障","自动化"],"certs":["RHCE"],"salary_min":18,"salary_max":25},
+  {"id":"job-ai-a","title":"合成 AI Infra 工程师","role":"AI Infra","city":"示例市","degrees":["大专","本科","硕士"],"min_years":3,"preferred_years":5,"skills":["Linux","Kubernetes","GPU","Python"],"duties":["推理部署","排障"],"certs":["CKA"],"salary_min":16,"salary_max":23},
+  {"id":"job-sre-remote","title":"合成 SRE 工程师 C","role":"SRE","city":"演示市","degrees":["大专","本科","硕士"],"min_years":1,"preferred_years":3,"skills":["Linux","Prometheus"],"duties":["监控"],"certs":[],"salary_min":10,"salary_max":15},
+  {"id":"job-devops-a","title":"合成 DevOps 工程师","role":"DevOps","city":"示例市","degrees":["本科","硕士"],"min_years":2,"preferred_years":4,"skills":["Linux","Git","CI/CD"],"duties":["自动化","发布"],"certs":[],"salary_min":13,"salary_max":20}
+]

@@ -44,7 +44,8 @@ def verify(root: Path) -> dict:
     if result.get("result") != "PASS" or result.get("namespaces_remaining") != []:
         raise ValueError(f"lab not cleanly recovered: {result}")
     env = read_object(root / "environment.json")
-    if not env.get("scope", "").startswith("one isolated VM/runner"):
+    scope = env.get("scope")
+    if not isinstance(scope, str) or not scope.startswith("one isolated VM/runner"):
         raise ValueError("unexpected lab scope")
     hashes = verify_hashes(root)
     phases = {}
@@ -70,7 +71,7 @@ def verify(root: Path) -> dict:
                 raise ValueError(f"{phase}: empty/truncated {side} pcap")
         phases[phase] = {"status": "PASS", "files_hashed": verify_hashes(folder)}
         hashes += phases[phase]["files_hashed"]
-    return {"status": "PASS", "scope": env["scope"],
+    return {"status": "PASS", "scope": scope,
             "phase_count": len(phases), "checksums_verified": hashes, "phases": phases}
 
 

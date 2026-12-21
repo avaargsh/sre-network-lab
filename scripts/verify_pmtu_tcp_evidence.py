@@ -27,10 +27,16 @@ def verify(root: Path) -> dict:
         status = read_object(directory / "status.json")
         if status.get("phase") != phase or status.get("status") != "PASS":
             raise ValueError(f"no phase PASS evidence for {phase}")
+        result_path = directory / "http.json"
+        results = read_object(result_path)
+        required = ("upload",) if phase in ("baseline", "recovery") else ("upload", "health")
+        for operation in required:
+            response = results.get(operation)
+            if not isinstance(response, dict) or type(response.get("ok")) is not bool:
+                raise ValueError(f"{result_path}: {operation}.ok must be a boolean")
         for side in ("ingress", "egress"):
             if (directory / f"{side}.pcap").stat().st_size <= 40:
                 raise ValueError(f"{phase}: truncated {side} pcap")
-        results = json.loads((directory / "http.json").read_text())
         ingress = parse_tcpdump((directory / "ingress.decoded.txt").read_text())
         egress = parse_tcpdump((directory / "egress.decoded.txt").read_text())
         assert_phase(phase, results, ingress, egress)

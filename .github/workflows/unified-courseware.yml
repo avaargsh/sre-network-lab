@@ -5,12 +5,14 @@ on:
     paths:
       - 'courses/**'
       - 'tests/test_unified_courseware.py'
+      - 'tests/test_agent_courseware.py'
       - '.github/workflows/unified-courseware.yml'
   push:
     branches: [main]
     paths:
       - 'courses/**'
       - 'tests/test_unified_courseware.py'
+      - 'tests/test_agent_courseware.py'
       - '.github/workflows/unified-courseware.yml'
   workflow_dispatch:
 
@@ -27,6 +29,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m unittest discover -s tests -p 'test_unified_courseware.py' -v
+      - run: python -m unittest discover -s tests -p 'test_agent_courseware.py' -v
   browser:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -42,4 +45,5 @@ jobs:
       - run: python -m playwright install --with-deps chromium
       - run: python courses/math-for-programmers/courseware/build.py
       - run: python courses/math-for-programmers/courseware/stage_runtime.py --output courses/math-for-programmers/dist
+      - run: python courses/math-for-programmers/courseware/agent_browser_check.py courses/math-for-programmers/dist
       - run: python courses/math-for-programmers/courseware/unified_browser_check.py courses/math-for-programmers/dist

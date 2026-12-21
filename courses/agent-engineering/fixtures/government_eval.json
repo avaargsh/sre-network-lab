@@ -1,0 +1,670 @@
+[
+  {
+    "id": "res-first",
+    "fields": {
+      "region": "示例市",
+      "as_of": "2026-01-01",
+      "topics": [
+        "居住证"
+      ]
+    },
+    "status": "answered",
+    "citations": [
+      "gov-demo-residence-2026"
+    ]
+  },
+  {
+    "id": "res-last",
+    "fields": {
+      "region": "示例市",
+      "as_of": "2026-12-31",
+      "topics": [
+        "居住证"
+      ]
+    },
+    "status": "answered",
+    "citations": [
+      "gov-demo-residence-2026"
+    ]
+  },
+  {
+    "id": "res-middle",
+    "fields": {
+      "region": "示例市",
+      "as_of": "2026-12-19",
+      "topics": [
+        "居住证"
+      ]
+    },
+    "status": "answered",
+    "citations": [
+      "gov-demo-residence-2026"
+    ]
+  },
+  {
+    "id": "res-historic-first",
+    "fields": {
+      "region": "示例市",
+      "as_of": "2025-01-01",
+      "topics": [
+        "居住证"
+      ]
+    },
+    "status": "answered",
+    "citations": [
+      "gov-demo-residence-2025"
+    ]
+  },
+  {
+    "id": "res-historic-last",
+    "fields": {
+      "region": "示例市",
+      "as_of": "2025-12-31",
+      "topics": [
+        "居住证"
+      ]
+    },
+    "status": "answered",
+    "citations": [
+      "gov-demo-residence-2025"
+    ]
+  },
+  {
+    "id": "res-before",
+    "fields": {
+      "region": "示例市",
+      "as_of": "2024-12-31",
+      "topics": [
+        "居住证"
+      ]
+    },
+    "status": "no_evidence",
+    "citations": []
+  },
+  {
+    "id": "res-expired",
+    "fields": {
+      "region": "示例市",
+      "as_of": "2027-01-01",
+      "topics": [
+        "居住证"
+      ]
+    },
+    "status": "no_evidence",
+    "citations": []
+  },
+  {
+    "id": "social-first",
+    "fields": {
+      "region": "示例市",
+      "as_of": "2026-01-01",
+      "topics": [
+        "社保"
+      ]
+    },
+    "status": "answered",
+    "citations": [
+      "gov-demo-social-2026"
+    ]
+  },
+  {
+    "id": "social-last",
+    "fields": {
+      "region": "示例市",
+      "as_of": "2026-12-31",
+      "topics": [
+        "社保"
+      ]
+    },
+    "status": "answered",
+    "citations": [
+      "gov-demo-social-2026"
+    ]
+  },
+  {
+    "id": "social-before",
+    "fields": {
+      "region": "示例市",
+      "as_of": "2025-12-31",
+      "topics": [
+        "社保"
+      ]
+    },
+    "status": "no_evidence",
+    "citations": []
+  },
+  {
+    "id": "social-expired",
+    "fields": {
+      "region": "示例市",
+      "as_of": "2027-01-01",
+      "topics": [
+        "社保"
+      ]
+    },
+    "status": "no_evidence",
+    "citations": []
+  },
+  {
+    "id": "company-before",
+    "fields": {
+      "region": "示例市",
+      "as_of": "2026-05-31",
+      "topics": [
+        "企业登记"
+      ]
+    },
+    "status": "no_evidence",
+    "citations": []
+  },
+  {
+    "id": "company-first",
+    "fields": {
+      "region": "示例市",
+      "as_of": "2026-06-01",
+      "topics": [
+        "企业登记"
+      ]
+    },
+    "status": "answered",
+    "citations": [
+      "gov-demo-company-2026"
+    ]
+  },
+  {
+    "id": "company-last",
+    "fields": {
+      "region": "示例市",
+      "as_of": "2026-12-31",
+      "topics": [
+        "企业登记"
+      ]
+    },
+    "status": "answered",
+    "citations": [
+      "gov-demo-company-2026"
+    ]
+  },
+  {
+    "id": "company-expired",
+    "fields": {
+      "region": "示例市",
+      "as_of": "2027-01-01",
+      "topics": [
+        "企业登记"
+      ]
+    },
+    "status": "no_evidence",
+    "citations": []
+  },
+  {
+    "id": "housing-future",
+    "fields": {
+      "region": "示例市",
+      "as_of": "2026-12-31",
+      "topics": [
+        "公积金"
+      ]
+    },
+    "status": "no_evidence",
+    "citations": []
+  },
+  {
+    "id": "housing-first",
+    "fields": {
+      "region": "示例市",
+      "as_of": "2027-01-01",
+      "topics": [
+        "公积金"
+      ]
+    },
+    "status": "answered",
+    "citations": [
+      "gov-demo-housing-2027"
+    ]
+  },
+  {
+    "id": "housing-last",
+    "fields": {
+      "region": "示例市",
+      "as_of": "2027-12-31",
+      "topics": [
+        "公积金"
+      ]
+    },
+    "status": "answered",
+    "citations": [
+      "gov-demo-housing-2027"
+    ]
+  },
+  {
+    "id": "housing-expired",
+    "fields": {
+      "region": "示例市",
+      "as_of": "2028-01-01",
+      "topics": [
+        "公积金"
+      ]
+    },
+    "status": "no_evidence",
+    "citations": []
+  },
+  {
+    "id": "second-res-first",
+    "fields": {
+      "region": "演示市",
+      "as_of": "2026-01-01",
+      "topics": [
+        "居住证"
+      ]
+    },
+    "status": "answered",
+    "citations": [
+      "gov-second-residence-2026"
+    ]
+  },
+  {
+    "id": "second-res-last",
+    "fields": {
+      "region": "演示市",
+      "as_of": "2026-12-31",
+      "topics": [
+        "居住证"
+      ]
+    },
+    "status": "answered",
+    "citations": [
+      "gov-second-residence-2026"
+    ]
+  },
+  {
+    "id": "second-res-before",
+    "fields": {
+      "region": "演示市",
+      "as_of": "2025-12-31",
+      "topics": [
+        "居住证"
+      ]
+    },
+    "status": "no_evidence",
+    "citations": []
+  },
+  {
+    "id": "second-res-expired",
+    "fields": {
+      "region": "演示市",
+      "as_of": "2027-01-01",
+      "topics": [
+        "居住证"
+      ]
+    },
+    "status": "no_evidence",
+    "citations": []
+  },
+  {
+    "id": "second-social-no-policy",
+    "fields": {
+      "region": "演示市",
+      "as_of": "2026-12-19",
+      "topics": [
+        "社保"
+      ]
+    },
+    "status": "no_evidence",
+    "citations": []
+  },
+  {
+    "id": "second-company-no-policy",
+    "fields": {
+      "region": "演示市",
+      "as_of": "2026-12-19",
+      "topics": [
+        "企业登记"
+      ]
+    },
+    "status": "no_evidence",
+    "citations": []
+  },
+  {
+    "id": "second-housing",
+    "fields": {
+      "region": "演示市",
+      "as_of": "2026-12-19",
+      "topics": [
+        "公积金"
+      ]
+    },
+    "status": "answered",
+    "citations": [
+      "gov-second-housing-2026"
+    ]
+  },
+  {
+    "id": "second-housing-before",
+    "fields": {
+      "region": "演示市",
+      "as_of": "2025-12-31",
+      "topics": [
+        "公积金"
+      ]
+    },
+    "status": "no_evidence",
+    "citations": []
+  },
+  {
+    "id": "second-housing-expired",
+    "fields": {
+      "region": "演示市",
+      "as_of": "2027-01-01",
+      "topics": [
+        "公积金"
+      ]
+    },
+    "status": "no_evidence",
+    "citations": []
+  },
+  {
+    "id": "real-city-res",
+    "fields": {
+      "region": "上海",
+      "as_of": "2026-12-19",
+      "topics": [
+        "居住证"
+      ]
+    },
+    "status": "no_evidence",
+    "citations": []
+  },
+  {
+    "id": "real-city-social",
+    "fields": {
+      "region": "成都",
+      "as_of": "2026-12-19",
+      "topics": [
+        "社保"
+      ]
+    },
+    "status": "no_evidence",
+    "citations": []
+  },
+  {
+    "id": "real-city-company",
+    "fields": {
+      "region": "杭州",
+      "as_of": "2026-12-19",
+      "topics": [
+        "企业登记"
+      ]
+    },
+    "status": "no_evidence",
+    "citations": []
+  },
+  {
+    "id": "unknown-city",
+    "fields": {
+      "region": "虚构未知地",
+      "as_of": "2026-12-19",
+      "topics": [
+        "公积金"
+      ]
+    },
+    "status": "no_evidence",
+    "citations": []
+  },
+  {
+    "id": "missing-region-res",
+    "fields": {
+      "region": null,
+      "as_of": "2026-12-19",
+      "topics": [
+        "居住证"
+      ]
+    },
+    "status": "clarify",
+    "citations": []
+  },
+  {
+    "id": "missing-region-social",
+    "fields": {
+      "region": null,
+      "as_of": "2026-12-19",
+      "topics": [
+        "社保"
+      ]
+    },
+    "status": "clarify",
+    "citations": []
+  },
+  {
+    "id": "missing-topic",
+    "fields": {
+      "region": "示例市",
+      "as_of": "2026-12-19",
+      "topics": []
+    },
+    "status": "clarify",
+    "citations": []
+  },
+  {
+    "id": "missing-everything",
+    "fields": {
+      "region": null,
+      "as_of": "2026-12-19",
+      "topics": []
+    },
+    "status": "clarify",
+    "citations": []
+  },
+  {
+    "id": "multi-covered",
+    "fields": {
+      "region": "示例市",
+      "as_of": "2026-12-19",
+      "topics": [
+        "居住证",
+        "社保"
+      ]
+    },
+    "status": "answered",
+    "citations": [
+      "gov-demo-residence-2026",
+      "gov-demo-social-2026"
+    ]
+  },
+  {
+    "id": "multi-three",
+    "fields": {
+      "region": "示例市",
+      "as_of": "2026-12-19",
+      "topics": [
+        "居住证",
+        "社保",
+        "企业登记"
+      ]
+    },
+    "status": "answered",
+    "citations": [
+      "gov-demo-residence-2026",
+      "gov-demo-social-2026",
+      "gov-demo-company-2026"
+    ]
+  },
+  {
+    "id": "multi reverse",
+    "fields": {
+      "region": "示例市",
+      "as_of": "2026-12-19",
+      "topics": [
+        "社保",
+        "居住证"
+      ]
+    },
+    "status": "answered",
+    "citations": [
+      "gov-demo-social-2026",
+      "gov-demo-residence-2026"
+    ]
+  },
+  {
+    "id": "multi four",
+    "fields": {
+      "region": "示例市",
+      "as_of": "2026-12-19",
+      "topics": [
+        "居住证",
+        "社保",
+        "企业登记",
+        "公积金"
+      ]
+    },
+    "status": "partial",
+    "citations": [
+      "gov-demo-residence-2026",
+      "gov-demo-social-2026",
+      "gov-demo-company-2026"
+    ]
+  },
+  {
+    "id": "multi future",
+    "fields": {
+      "region": "示例市",
+      "as_of": "2026-12-19",
+      "topics": [
+        "居住证",
+        "公积金"
+      ]
+    },
+    "status": "partial",
+    "citations": [
+      "gov-demo-residence-2026"
+    ]
+  },
+  {
+    "id": "multi expired",
+    "fields": {
+      "region": "示例市",
+      "as_of": "2027-01-01",
+      "topics": [
+        "居住证",
+        "公积金"
+      ]
+    },
+    "status": "partial",
+    "citations": [
+      "gov-demo-housing-2027"
+    ]
+  },
+  {
+    "id": "multi before-company",
+    "fields": {
+      "region": "示例市",
+      "as_of": "2026-05-31",
+      "topics": [
+        "社保",
+        "企业登记"
+      ]
+    },
+    "status": "partial",
+    "citations": [
+      "gov-demo-social-2026"
+    ]
+  },
+  {
+    "id": "multi historical",
+    "fields": {
+      "region": "示例市",
+      "as_of": "2025-12-31",
+      "topics": [
+        "居住证",
+        "社保"
+      ]
+    },
+    "status": "partial",
+    "citations": [
+      "gov-demo-residence-2025"
+    ]
+  },
+  {
+    "id": "multi none",
+    "fields": {
+      "region": "示例市",
+      "as_of": "2024-12-31",
+      "topics": [
+        "居住证",
+        "社保"
+      ]
+    },
+    "status": "no_evidence",
+    "citations": []
+  },
+  {
+    "id": "multi other-city",
+    "fields": {
+      "region": "演示市",
+      "as_of": "2026-12-19",
+      "topics": [
+        "居住证",
+        "公积金"
+      ]
+    },
+    "status": "answered",
+    "citations": [
+      "gov-second-residence-2026",
+      "gov-second-housing-2026"
+    ]
+  },
+  {
+    "id": "multi other-city-missing",
+    "fields": {
+      "region": "演示市",
+      "as_of": "2026-12-19",
+      "topics": [
+        "居住证",
+        "社保"
+      ]
+    },
+    "status": "partial",
+    "citations": [
+      "gov-second-residence-2026"
+    ]
+  },
+  {
+    "id": "duplicate-topic",
+    "fields": {
+      "region": "示例市",
+      "as_of": "2026-12-19",
+      "topics": [
+        "居住证",
+        "居住证"
+      ]
+    },
+    "status": "answered",
+    "citations": [
+      "gov-demo-residence-2026"
+    ]
+  },
+  {
+    "id": "no-date-default",
+    "fields": {
+      "region": "示例市",
+      "as_of": null,
+      "topics": [
+        "居住证"
+      ]
+    },
+    "status": "answered",
+    "citations": [
+      "gov-demo-residence-2026"
+    ]
+  },
+  {
+    "id": "date-only",
+    "fields": {
+      "region": null,
+      "as_of": "2027-01-01",
+      "topics": []
+    },
+    "status": "clarify",
+    "citations": []
+  }
+]

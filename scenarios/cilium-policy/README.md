@@ -1,6 +1,6 @@
 # LAB-07 — Cilium NetworkPolicy 与 Hubble 证据练习
 
-状态：Provider、Local Observer、Relay 聚合健康已通过历史验收（[真实 Kind CI](https://github.com/avaargsh/sre-network-lab/actions/runs/48239018192)）；正常业务 PodIP、ClusterIP、Service DNS 已通过 [独立业务基线 CI](https://github.com/avaargsh/sre-network-lab/actions/runs/48247563735)，详见 [回执契约](baseline-receipt.md)。本实验尚无真实策略/流记录 E2E。聚合计数本身不证明逐节点身份、流覆盖、请求结果或恢复。
+状态：Provider、Local Observer、Relay 聚合健康已通过历史验收（[真实 Kind CI](https://github.com/avaargsh/sre-network-lab/actions/runs/48239018192)）；不同 Worker 正常业务 PodIP、ClusterIP、Service DNS、快照审计和 22 文件 SHA256 已通过 [跨 Worker CI](https://github.com/avaargsh/sre-network-lab/actions/runs/48283954777)，详见 [回执契约](baseline-receipt.md) 与 [离线报告](baseline-report.md)。本实验尚无真实策略/流记录 E2E。聚合计数本身不证明逐节点身份、流覆盖、请求结果或恢复。
 
 环境：[独立 Cilium Kind Provider](../../environments/kind/cilium.md)。仅使用专用可回收实验环境和合成业务，不连接生产集群。保留 kube-proxy；不把本实验解释为 kube-proxy replacement 验收。
 
@@ -11,6 +11,8 @@
 - 根据允许、拒绝、恢复对照排除竞争假设，而非仅凭 Hubble 中出现或缺少某个事件断定根因。
 
 ## 课堂实验设计
+
+真实策略实验尚未实施，下一阶段的前置条件、对照及停止条件见 [验收设计](policy-acceptance.md)。
 
 三个阶段均应使用相同合成业务请求、源与目的工作负载及目标端口。实验前记录版本、模式和实验资源归属；任何前置条件不满足时停止。未来自动化必须在一次性隔离集群执行，具备资源所有权校验、超时及恢复/清理验收。
 
@@ -24,7 +26,7 @@
 
 ## 证据合同（规划）
 
-保留原始结构化流、采集状态、观察时间窗及源目的身份，并使用已合并的 [Evidence Plane](../../docs/network-lab-status.md) 作为离线报告参考。现有报告只支持旧场景，LAB-07 需要显式新增契约及测试，不能伪装成 Calico NetworkPolicy。
+保留原始结构化流、采集状态、观察时间窗及源目的身份，并使用已合并的 [Evidence Plane](../../docs/network-lab-status.md) 作为离线报告参考。通用旧场景报告不支持 LAB-07；已合并的 LAB-07 专用报告仅覆盖正常业务基线，策略和恢复需要独立契约及测试。
 
 - Provider readiness：历史真实安装记录。
 - 文件完整性：清单与文件一致性，不是来源真实性。
